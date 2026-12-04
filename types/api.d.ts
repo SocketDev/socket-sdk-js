@@ -98,7 +98,7 @@ export interface paths {
      *
      * This endpoint requires the following org token scopes:
      *
-     * - No Scopes Required, but authentication is required
+     * - Dependencies:list
      */
     post: operations['searchDependencies']
   }
@@ -765,8 +765,10 @@ export interface paths {
     /**
      * Update API Token.
      *
-     * Update an API Token. The API Token created must use a subset of
-     * permissions the API token creating them.
+     * Update an API token. The caller must have all requested scopes. Set
+     * repository access when creating the token. Omit `resources` when updating
+     * other settings. Including the field, even as an empty array or null,
+     * rejects the entire update with HTTP 400.
      *
      * This endpoint consumes 10 units of your quota.
      *
@@ -848,6 +850,12 @@ export interface paths {
      * `notFound` artifacts, evaluated by the organization's policy, while every
      * other purlError stays: a timed-out input remains a `retryable` purlError,
      * so "no record" and "no answer" stay distinguishable.
+     *
+     * Inputs whose purl type is a valid spec type that Socket does not yet
+     * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+     * up. With `purlErrors=true` each returns a `purlError` naming the
+     * unsupported type, and `summary=true` counts them in
+     * `errors.purl_ecosystem_unsupported`.
      *
      * Use `poll=false` (default) to fail open and return the current known
      * state quickly. Use `poll=true` to fail closed and wait up to `timeoutSec`
@@ -967,6 +975,12 @@ export interface paths {
      * `notFound` artifacts, evaluated by the organization's policy, while every
      * other purlError stays: a timed-out input remains a `retryable` purlError,
      * so "no record" and "no answer" stay distinguishable.
+     *
+     * Inputs whose purl type is a valid spec type that Socket does not yet
+     * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+     * up. With `purlErrors=true` each returns a `purlError` naming the
+     * unsupported type, and `summary=true` counts them in
+     * `errors.purl_ecosystem_unsupported`.
      *
      * Use `poll=false` (default) to fail open and return the current known
      * state quickly. Use `poll=true` to fail closed and wait up to `timeoutSec`
@@ -1555,9 +1569,13 @@ export interface paths {
      *
      * Stream all SBOM artifacts for a full scan.
      *
-     * This endpoint returns the latest, available alert data for artifacts in
-     * the full scan (stale while revalidate). Actively running analysis will be
-     * returned when available on subsequent runs.
+     * Every read returns a snapshot of the result from when the scan was built.
+     * Alerts and policy decisions are not recomputed on read. If the result is
+     * not built yet, the request waits for it, returning 202 if the build does
+     * not finish in time. To get an updated build with the current alerts,
+     * create a new scan with: POST
+     * /orgs/{org_slug}/full-scans/{full_scan_id}/rescan?mode=deep and read that
+     * scan.
      *
      * A vulnerability alert reports two statuses of its own:
      *
@@ -8317,6 +8335,10 @@ export interface components {
         /**
          * @default 0
          */
+        purl_ecosystem_unsupported: number
+        /**
+         * @default 0
+         */
         purl_ecosystem_not_enabled: number
         /**
          * @default 0
@@ -8644,6 +8666,15 @@ export interface components {
        * @default
        */
       action?: string
+      /**
+       * Action this alert keeps when a pull or merge request comment ignores
+       * its package (error, warn or monitor). Set on GET diff-scans/{id}, GET
+       * full-scans/diff and GET full-scans/{id}; absent when the ignore removes
+       * the alert.
+       *
+       * @default
+       */
+      actionAfterPullRequestIgnore?: string
       actionSource?: {
         /**
          * Type of action source (e.g., policy, override)
@@ -11054,7 +11085,8 @@ export interface operations {
                * Format: uuid.
                *
                * The stable group UUID that remains constant across token
-               * rotations.
+               * rotations. OAuth tokens in one refresh family may share this
+               * UUID; use id or hash to identify one token.
                *
                * @default
                */
@@ -11577,7 +11609,7 @@ export interface operations {
    *
    * This endpoint requires the following org token scopes:
    *
-   * - No Scopes Required, but authentication is required
+   * - Dependencies:list
    */
   searchDependencies: {
     requestBody?: {
@@ -15452,8 +15484,9 @@ export interface operations {
       }
     }
     /**
-     * The API token identifier to revoke. Provide uuid (recommended), id,
-     * token, or hash. May provide uuid+hash together for validation.
+     * The API token identifier to revoke. Provide id, token, hash, or an
+     * unambiguous uuid. Use uuid+hash to select one token within a shared
+     * group.
      */
     requestBody?: {
       content: {
@@ -15527,8 +15560,9 @@ export interface operations {
       }
     }
     /**
-     * The API Token identifier to rotate. Provide uuid (recommended), id,
-     * token, or hash. May provide uuid+hash together for validation.
+     * The API Token identifier to rotate. Provide id, token, hash, or an
+     * unambiguous uuid. Use uuid+hash to select one token within a shared
+     * group.
      */
     requestBody?: {
       content: {
@@ -15658,8 +15692,10 @@ export interface operations {
   /**
    * Update API Token.
    *
-   * Update an API Token. The API Token created must use a subset of permissions
-   * the API token creating them.
+   * Update an API token. The caller must have all requested scopes. Set
+   * repository access when creating the token. Omit `resources` when updating
+   * other settings. Including the field, even as an empty array or null,
+   * rejects the entire update with HTTP 400.
    *
    * This endpoint consumes 10 units of your quota.
    *
@@ -15855,8 +15891,8 @@ export interface operations {
           /**
            * Format: uuid.
            *
-           * The stable group UUID to update (provide uuid, id, token, or hash.
-           * May provide uuid+hash together for validation)
+           * The stable group UUID to update. Shared groups require a matching
+           * hash; id, token, or hash alone also identify one token.
            *
            * @default
            */
@@ -15899,6 +15935,7 @@ export interface operations {
           }
         }
       }
+      400: components['responses']['SocketBadRequest']
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
@@ -16074,6 +16111,12 @@ export interface operations {
    * `notFound` artifacts, evaluated by the organization's policy, while every
    * other purlError stays: a timed-out input remains a `retryable` purlError,
    * so "no record" and "no answer" stay distinguishable.
+   *
+   * Inputs whose purl type is a valid spec type that Socket does not yet
+   * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+   * up. With `purlErrors=true` each returns a `purlError` naming the
+   * unsupported type, and `summary=true` counts them in
+   * `errors.purl_ecosystem_unsupported`.
    *
    * Use `poll=false` (default) to fail open and return the current known state
    * quickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for
@@ -16294,6 +16337,12 @@ export interface operations {
    * `notFound` artifacts, evaluated by the organization's policy, while every
    * other purlError stays: a timed-out input remains a `retryable` purlError,
    * so "no record" and "no answer" stay distinguishable.
+   *
+   * Inputs whose purl type is a valid spec type that Socket does not yet
+   * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+   * up. With `purlErrors=true` each returns a `purlError` naming the
+   * unsupported type, and `summary=true` counts them in
+   * `errors.purl_ecosystem_unsupported`.
    *
    * Use `poll=false` (default) to fail open and return the current known state
    * quickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for
@@ -21687,6 +21736,19 @@ export interface operations {
        * The difference between the two Full Scans in the diff scan.
        */
       200: {
+        headers: {
+          /**
+           * Set to 1 when the response is served from the stored result. Only
+           * sent with cached or if_cached.
+           */
+          'X-Socket-Immutable-Scan-Cached'?: '1'
+          /**
+           * When the stored result was built, as an ISO 8601 timestamp. Only
+           * sent with cached or if_cached, and absent when the build time is
+           * unknown.
+           */
+          'X-Socket-Scanned-At'?: string
+        }
         content: {
           'application/json': {
             diff_scan: {
@@ -21985,9 +22047,13 @@ export interface operations {
    *
    * Stream all SBOM artifacts for a full scan.
    *
-   * This endpoint returns the latest, available alert data for artifacts in the
-   * full scan (stale while revalidate). Actively running analysis will be
-   * returned when available on subsequent runs.
+   * Every read returns a snapshot of the result from when the scan was built.
+   * Alerts and policy decisions are not recomputed on read. If the result is
+   * not built yet, the request waits for it, returning 202 if the build does
+   * not finish in time. To get an updated build with the current alerts, create
+   * a new scan with: POST
+   * /orgs/{org_slug}/full-scans/{full_scan_id}/rescan?mode=deep and read that
+   * scan.
    *
    * A vulnerability alert reports two statuses of its own:
    *
@@ -22006,7 +22072,7 @@ export interface operations {
    */
   getOrgFullScan: {
     parameters: {
-      query: {
+      query?: {
         /**
          * Control which alert priority fields to include in the response. Set
          * to "true" to include all fields, "false" to exclude all fields, or
@@ -22018,7 +22084,7 @@ export interface operations {
          * Include scores event in the response. include_scores_details implies
          * this flag.
          */
-        include_scores: boolean
+        include_scores?: boolean
         /**
          * Control which score detail fields to include in the scores event. Set
          * to "true" to include all fields, "false" to exclude all fields, or
@@ -22030,16 +22096,15 @@ export interface operations {
          * Include license details in the response. This can increase the
          * response size significantly.
          */
-        include_license_details: boolean
+        include_license_details?: boolean
         /**
-         * Return cached immutable scan results. When enabled and results are
-         * cached, returns the pre-computed scan. When results are not yet
-         * cached, returns 202 Accepted and enqueues a background job.
+         * Return the cached immutable scan results when they exist, otherwise
+         * return 202 Accepted and enqueue a background job.
          */
         cached?: boolean
         /**
-         * Return the cached immutable scan results when they exist, otherwise 404.
-         * Never enqueues a scan job. Implies cached.
+         * Return the cached immutable scan results when they exist, otherwise
+         * return 404 Not Found. Never enqueues a scan job. Implies cached.
          */
         if_cached?: boolean
       }
@@ -22056,10 +22121,23 @@ export interface operations {
     }
     responses: {
       /**
-       * Socket issue lists and scores for all packages, followed by a final
-       * scores event.
+       * Socket issue lists for all packages. With include_scores or
+       * include_scores_details, a scores event is always the last line, except
+       * for results stored before 2026-03-25 (see X-Socket-Scanned-At), which
+       * have none. Without said flags there is no scores event.
        */
       200: {
+        headers: {
+          /**
+           * Set to 1 when the response is served from the stored result.
+           */
+          'X-Socket-Immutable-Scan-Cached': '1'
+          /**
+           * When the stored result was built, as an ISO 8601 timestamp. Absent
+           * when the build time is unknown.
+           */
+          'X-Socket-Scanned-At'?: string
+        }
         content: {
           'application/x-ndjson':
             | components['schemas']['SocketScanArtifact']
@@ -26652,6 +26730,26 @@ export interface operations {
                */
               incomplete: boolean
               /**
+               * Counts of the new alerts the alerts comment reports, by action.
+               * Null when incomplete is true, because alerts are not computed
+               * from an imbalanced diff.
+               */
+              alert_counts: {
+                /**
+                 * Number of new alerts with the Block action.
+                 *
+                 * @default 0
+                 */
+                blocking: number
+                /**
+                 * Number of new alerts with the Warn action.
+                 *
+                 * @default 0
+                 */
+                warning: number
+                [key: string]: unknown
+              } | null
+              /**
                * The platform the comments were rendered for.
                *
                * @default github
@@ -29607,6 +29705,29 @@ export interface operations {
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
+      /**
+       * This socket-cli version cannot apply this organization's Policies.
+       */
+      409: {
+        content: {
+          'application/json': {
+            error: {
+              /**
+               * @default
+               */
+              message: string
+              /**
+               * @default null
+               */
+              details: {
+                [key: string]: unknown
+              } | null
+              [key: string]: unknown
+            }
+            [key: string]: unknown
+          }
+        }
+      }
       429: components['responses']['SocketTooManyRequestsResponse']
     }
   }
@@ -33556,10 +33677,10 @@ export interface operations {
           | 'AdminOauthClientUpdated'
           | 'AdminOauthClientDeleted'
           | 'AdminOauthClientSecretRotated'
+          | 'AdminOauthClientTokensRevoked'
           | 'AdminSyncGithubInstall'
           | 'AdminTriggerFullScan'
           | 'AdminUnlinkGithubInstall'
-          | 'AdminUpdateCustomerCampaignAlerts'
           | 'AdminUpdateGithubInstallWorkspace'
           | 'AdminUpdateGithubInstallationSettings'
           | 'AdminUpdateOrganizationSetting'
@@ -33594,6 +33715,7 @@ export interface operations {
           | 'CreateTicket'
           | 'CreateTicketingConfiguration'
           | 'CreateTicketingDestination'
+          | 'BulkMigrateTicketingDestinations'
           | 'CoanaCliLegacyModeCutoffUpdated'
           | 'CoanaCliLegacyModeDemoteOrg'
           | 'CoanaCliLegacyModePromoteOrg'
@@ -33615,6 +33737,7 @@ export interface operations {
           | 'DeleteRepoAccessRule'
           | 'DeleteReport'
           | 'DeleteRepository'
+          | 'CloseArchivedRepositoryAlerts'
           | 'DeleteTicketingConfiguration'
           | 'DeleteTicketingDestination'
           | 'DeleteWebhook'
@@ -33631,6 +33754,7 @@ export interface operations {
           | 'EndPolicyException'
           | 'EnqueueAutopatchMergeRun'
           | 'EnqueueAutopatchPrepareJob'
+          | 'ExpireAlertResolution'
           | 'FinalizeAlertPolicyMigration'
           | 'OrganizationIpPolicyDenied'
           | 'OptOutRulesAndPolicies'
@@ -33687,6 +33811,7 @@ export interface operations {
           | 'SvdImportLegacyGithubMatches'
           | 'SvdImportLegacyOnlyGhsas'
           | 'SvdImportLegacyOverlay'
+          | 'SvdReemitGithubRepoAdvisories'
           | 'SvdReprocessClusters'
           | 'SvdRetransformGhsaMirror'
           | 'SvdSeedLegacyGithubMatches'
@@ -33734,6 +33859,7 @@ export interface operations {
           | 'OAuthClientDisabled'
           | 'OAuthClientEnabled'
           | 'OAuthClientDeleted'
+          | 'OAuthClientEnrollmentDeleted'
         /**
          * Number of events per page.
          */

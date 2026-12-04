@@ -18,6 +18,7 @@
   "paths": {
     "/v1/openapi": {
       "get": {
+        "operationId": "getV1OpenApi",
         "summary": "Returns the OpenAPI definition",
         "tags": ["meta"],
         "description": "Returns the OpenAPI 3.1 specification for the v1 API. No authentication required.",
@@ -30,6 +31,7 @@
     },
     "/v1/openapi.json": {
       "get": {
+        "operationId": "getV1OpenApiJson",
         "summary": "Returns the OpenAPI definition",
         "tags": ["meta"],
         "description": "Returns the OpenAPI 3.1 specification for the v1 API. No authentication required.",
@@ -42,6 +44,7 @@
     },
     "/v1/oauth2/device/authorize": {
       "post": {
+        "operationId": "createV1OAuthDeviceAuthorization",
         "requestBody": {
           "required": true,
           "content": {
@@ -186,6 +189,7 @@
     },
     "/v1/oauth2/device/verify": {
       "post": {
+        "operationId": "verifyV1OAuthDevice",
         "requestBody": {
           "required": true,
           "content": {
@@ -5327,6 +5331,7 @@
     },
     "/v1/orgs/{org_slug}/events/": {
       "post": {
+        "operationId": "createV1OrgEvents",
         "summary": "Post organization events",
         "tags": ["events"],
         "description": "Send events directly to Socket.\n\nAuthentication: Organization API token only.\nRequired token scopes: *",
@@ -5663,6 +5668,7 @@
     },
     "/v1/orgs/{org_slug}/packages/checks": {
       "post": {
+        "operationId": "checkV1OrgPackages",
         "summary": "Evaluate package versions against organization policy",
         "tags": ["packages"],
         "description": "Evaluates cached facts for published, explicitly versioned public npm and PyPI packages against the organization default policy. This endpoint does not start scans.",
@@ -6083,6 +6089,7 @@
     },
     "/v1/orgs/{org_slug}/packages/summaries": {
       "post": {
+        "operationId": "getV1OrgPackageSummaries",
         "summary": "Summarize package intelligence and findings",
         "tags": ["packages"],
         "description": "Returns organization-default policy decisions, per-artifact scores, findings, and detail links for cached published public npm and PyPI artifacts. This endpoint does not start scans.",
@@ -6643,6 +6650,7 @@
     },
     "/v1/orgs/{org_slug}/purl/versions/{purl}": {
       "get": {
+        "operationId": "getV1OrgPurlVersions",
         "summary": "List published versions for a package by PURL",
         "tags": ["packages"],
         "description": "Given a package URL (PURL) *without* a version, returns every version\nSocket knows about for that package along with its publish date, sorted\nnewest-first by publish date.\n\nThis lets you enforce version policies such as \"N-1\" (allow the previous\nrelease, block the newest) without querying a package registry directly.\nVersions with no known publish date are listed last.\n\n**Ordering includes prereleases.** Sorting is by publish date only, so\nindex 0 is the most recently *published* version, not necessarily the\nnewest stable release. On npm in particular the newest publishes are\noften canaries or release candidates, so a consumer that reads index 1\nas \"N-1\" can land on a prerelease. Each entry carries a `prerelease`\nflag for this: filter out entries where `prerelease` is `true` before\napplying an N-1 rule. `prerelease` is `null` when the ecosystem's\nversion grammar has no canonical prerelease parser, or when the version\nstring itself does not parse — treat null according to your own policy\nrather than as an error.\n\nPass `limit` to cap how many entries come back; it is applied after\nsorting, so `limit=2` is all the N-1 use case needs. A `limit` that\nis not a positive integer is rejected with a 400 rather than clamped.\n\nThe PURL must be percent-encoded as a single path segment\n(`encodeURIComponent`); an unencoded `/` will not match this route.\nAny version on the PURL is ignored — the full history always comes back.\nThe HuggingFace `type` qualifier (model, dataset, or space) is honored.\n\nA well-formed PURL for an ecosystem that does not support version\nlisting returns a 400 rather than a server error.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `packages:list`. Costs 100 quota units.",
@@ -6853,6 +6861,7 @@
     },
     "/v1/orgs/{org_slug}/threat-campaigns/": {
       "get": {
+        "operationId": "listV1OrgThreatCampaigns",
         "summary": "List threat campaigns",
         "tags": ["threat-campaigns"],
         "description": "Returns a paginated list of supply chain attack campaigns. Supports filtering\nby status, ecosystem, and an incremental sync parameter (`updated_after`).\n\nPackage PURLs are not inlined on the campaign object — they are their own\npaginated resource. Fetch them per campaign from\n`/threat-campaigns/:campaign_id/packages`.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
@@ -7143,6 +7152,7 @@
     },
     "/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/": {
       "get": {
+        "operationId": "getV1OrgThreatCampaign",
         "summary": "Get a threat campaign",
         "tags": ["threat-campaigns"],
         "description": "Returns a single supply chain attack campaign by ID. Same shape as one item\nfrom the campaigns list; package PURLs are not inlined — fetch them from the\npaginated `/threat-campaigns/:campaign_id/packages` resource instead.\n\nUseful for filling in cached campaign metadata client-side when crawling the\ncampaigns list or packages feed.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
@@ -7381,6 +7391,7 @@
     },
     "/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/packages": {
       "get": {
+        "operationId": "listV1OrgThreatCampaignPackages",
         "summary": "List packages for a threat campaign",
         "tags": ["threat-campaigns"],
         "description": "Returns a cursor-paginated list of package PURLs affected by a single supply\nchain attack campaign. This is the primary way to retrieve all packages for a\nknown campaign without an inline, unbounded list on the campaign object.\n\nPagination follows the same `{ items, endCursor }` envelope as the campaigns\nlist. Pass the `endCursor` value back as `cursor` to fetch the next page.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
@@ -7584,6 +7595,7 @@
     },
     "/v1/packages/malware/checks": {
       "post": {
+        "operationId": "checkV1Malware",
         "summary": "Check public npm packages for known malware",
         "tags": ["packages"],
         "description": "Returns bounded public malware observations for exact npm releases. Results are for this request only and are not cached.",
