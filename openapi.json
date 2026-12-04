@@ -10433,6 +10433,11 @@
                 "description": "",
                 "default": 0
               },
+              "purl_ecosystem_unsupported": {
+                "type": "integer",
+                "description": "",
+                "default": 0
+              },
               "purl_ecosystem_not_enabled": {
                 "type": "integer",
                 "description": "",
@@ -10447,6 +10452,7 @@
             "required": [
               "package_not_found",
               "purl_ecosystem_not_enabled",
+              "purl_ecosystem_unsupported",
               "purl_malformed"
             ]
           }
@@ -10847,6 +10853,11 @@
           "action": {
             "type": "string",
             "description": "Action to take for this alert (e.g., error, warn, ignore)",
+            "default": ""
+          },
+          "actionAfterPullRequestIgnore": {
+            "type": "string",
+            "description": "Action this alert keeps when a pull or merge request comment ignores its package (error, warn or monitor). Set on GET diff-scans/{id}, GET full-scans/diff and GET full-scans/{id}; absent when the ignore removes the alert",
             "default": ""
           },
           "actionSource": {
@@ -14561,7 +14572,7 @@
                           },
                           "group_uuid": {
                             "type": "string",
-                            "description": "The stable group UUID that remains constant across token rotations",
+                            "description": "The stable group UUID that remains constant across token rotations. OAuth tokens in one refresh family may share this UUID; use id or hash to identify one token.",
                             "default": "",
                             "format": "uuid"
                           },
@@ -14897,13 +14908,13 @@
         },
         "security": [
           {
-            "bearerAuth": []
+            "bearerAuth": ["dependencies:list"]
           },
           {
-            "basicAuth": []
+            "basicAuth": ["dependencies:list"]
           }
         ],
-        "description": "Search for any dependency that is being used in your organization.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- No Scopes Required, but authentication is required",
+        "description": "Search for any dependency that is being used in your organization.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- dependencies:list",
         "responses": {
           "200": {
             "content": {
@@ -21412,11 +21423,11 @@
                     "default": ""
                   }
                 },
-                "description": "The API token identifier to revoke. Provide uuid (recommended), id, token, or hash. May provide uuid+hash together for validation."
+                "description": "The API token identifier to revoke. Provide id, token, hash, or an unambiguous uuid. Use uuid+hash to select one token within a shared group."
               }
             }
           },
-          "description": "The API token identifier to revoke. Provide uuid (recommended), id, token, or hash. May provide uuid+hash together for validation.",
+          "description": "The API token identifier to revoke. Provide id, token, hash, or an unambiguous uuid. Use uuid+hash to select one token within a shared group.",
           "required": false
         },
         "security": [
@@ -21510,11 +21521,11 @@
                     "default": ""
                   }
                 },
-                "description": "The API Token identifier to rotate. Provide uuid (recommended), id, token, or hash. May provide uuid+hash together for validation."
+                "description": "The API Token identifier to rotate. Provide id, token, hash, or an unambiguous uuid. Use uuid+hash to select one token within a shared group."
               }
             }
           },
-          "description": "The API Token identifier to rotate. Provide uuid (recommended), id, token, or hash. May provide uuid+hash together for validation.",
+          "description": "The API Token identifier to rotate. Provide id, token, hash, or an unambiguous uuid. Use uuid+hash to select one token within a shared group.",
           "required": false
         },
         "security": [
@@ -21860,7 +21871,7 @@
                   },
                   "uuid": {
                     "type": "string",
-                    "description": "The stable group UUID to update (provide uuid, id, token, or hash. May provide uuid+hash together for validation)",
+                    "description": "The stable group UUID to update. Shared groups require a matching hash; id, token, or hash alone also identify one token.",
                     "default": "",
                     "format": "uuid"
                   },
@@ -21895,7 +21906,7 @@
             "basicAuth": ["api-tokens:create"]
           }
         ],
-        "description": "Update an API Token. The API Token created must use a subset of permissions the API token creating them.\n\nThis endpoint consumes 10 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- api-tokens:create",
+        "description": "Update an API token. The caller must have all requested scopes. Set repository access when creating the token. Omit `resources` when updating other settings. Including the field, even as an empty array or null, rejects the entire update with HTTP 400.\n\nThis endpoint consumes 10 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- api-tokens:create",
         "responses": {
           "200": {
             "content": {
@@ -21916,6 +21927,9 @@
               }
             },
             "description": "The updated token."
+          },
+          "400": {
+            "$ref": "#/components/responses/SocketBadRequest"
           },
           "401": {
             "$ref": "#/components/responses/SocketUnauthorized"
@@ -22308,7 +22322,7 @@
             "basicAuth": ["packages:list"]
           }
         ],
-        "description": "**This endpoint is deprecated.** Deprecated since 2026-01-05.\n\nBatch retrieval of package metadata and alerts by PURL strings. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up an PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
+        "description": "**This endpoint is deprecated.** Deprecated since 2026-01-05.\n\nBatch retrieval of package metadata and alerts by PURL strings. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up an PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
         "responses": {
           "200": {
             "content": {
@@ -22532,7 +22546,7 @@
             "basicAuth": ["packages:list"]
           }
         ],
-        "description": "Batch retrieval of package metadata and alerts by PURL strings for a specific organization. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Query Parameters\n\nThis endpoint supports all query parameters from `POST /v0/purl` including: `alerts`, `actions`, `compact`, `mode`, `fixable`, `licenseattrib`, `licensedetails`, `purlErrors`, `poll`, `cachedResultsOnly`, and `summary`.\n\nAdditionally, you may provide a `labels` query parameter to apply a repository label's security policies. Pass the label slug as the value (e.g., `?labels=production`). Only one label is currently supported.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up a PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### With label and options (query parameters):\n\n```\nPOST /v0/orgs/{org_slug}/purl?labels=production&alerts=true&compact=true\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
+        "description": "Batch retrieval of package metadata and alerts by PURL strings for a specific organization. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Query Parameters\n\nThis endpoint supports all query parameters from `POST /v0/purl` including: `alerts`, `actions`, `compact`, `mode`, `fixable`, `licenseattrib`, `licensedetails`, `purlErrors`, `poll`, `cachedResultsOnly`, and `summary`.\n\nAdditionally, you may provide a `labels` query parameter to apply a repository label's security policies. Pass the label slug as the value (e.g., `?labels=production`). Only one label is currently supported.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up a PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### With label and options (query parameters):\n\n```\nPOST /v0/orgs/{org_slug}/purl?labels=production&alerts=true&compact=true\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
         "responses": {
           "200": {
             "content": {
@@ -29890,7 +29904,25 @@
                 }
               }
             },
-            "description": "The difference between the two Full Scans in the diff scan."
+            "description": "The difference between the two Full Scans in the diff scan.",
+            "headers": {
+              "X-Socket-Immutable-Scan-Cached": {
+                "description": "Set to 1 when the response is served from the stored result. Only sent with cached or if_cached.",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "enum": ["1"]
+                }
+              },
+              "X-Socket-Scanned-At": {
+                "description": "When the stored result was built, as an ISO 8601 timestamp. Only sent with cached or if_cached, and absent when the build time is unknown.",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           },
           "202": {
             "content": {
@@ -30057,7 +30089,7 @@
           {
             "name": "include_scores",
             "in": "query",
-            "required": true,
+            "required": false,
             "description": "Include scores event in the response. include_scores_details implies this flag",
             "schema": {
               "type": "boolean",
@@ -30089,18 +30121,18 @@
           {
             "name": "include_license_details",
             "in": "query",
-            "required": true,
+            "required": false,
             "description": "Include license details in the response. This can increase the response size significantly.",
             "schema": {
               "type": "boolean",
-              "default": false
+              "default": true
             }
           },
           {
             "name": "cached",
             "in": "query",
             "required": false,
-            "description": "Return cached immutable scan results. When enabled and results are cached, returns the pre-computed scan. When results are not yet cached, returns 202 Accepted and enqueues a background job.",
+            "description": "Return the cached immutable scan results when they exist, otherwise return 202 Accepted and enqueue a background job",
             "schema": {
               "type": "boolean",
               "default": false
@@ -30110,7 +30142,7 @@
             "name": "if_cached",
             "in": "query",
             "required": false,
-            "description": "Return the cached immutable scan results when they exist, otherwise 404. Never enqueues a scan job. Implies cached.",
+            "description": "Return the cached immutable scan results when they exist, otherwise return 404 Not Found. Never enqueues a scan job. Implies cached.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -30125,7 +30157,7 @@
             "basicAuth": ["full-scans:list"]
           }
         ],
-        "description": "Stream all SBOM artifacts for a full scan.\n\nThis endpoint returns the latest, available alert data for artifacts in the full scan (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nA vulnerability alert reports two statuses of its own:\n\n- \"reachability\": the result of reachability analysis, under \"head\"\n- \"patch\": the Socket patch applied in the scanned project that fixes the alert, when there is one\n\nA package with an applied Socket patch also names it under \"patch.appliedPatch\".\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:list",
+        "description": "Stream all SBOM artifacts for a full scan.\n\nEvery read returns a snapshot of the result from when the scan was built. Alerts and policy decisions are not recomputed on read.\nIf the result is not built yet, the request waits for it, returning 202 if the build does not finish in time.\nTo get an updated build with the current alerts, create a new scan with:\nPOST /orgs/{org_slug}/full-scans/{full_scan_id}/rescan?mode=deep and read that scan.\n\nA vulnerability alert reports two statuses of its own:\n\n- \"reachability\": the result of reachability analysis, under \"head\"\n- \"patch\": the Socket patch applied in the scanned project that fixes the alert, when there is one\n\nA package with an applied Socket patch also names it under \"patch.appliedPatch\".\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:list",
         "responses": {
           "200": {
             "content": {
@@ -30153,7 +30185,25 @@
                 }
               }
             },
-            "description": "Socket issue lists and scores for all packages, followed by a final scores event"
+            "description": "Socket issue lists for all packages. With include_scores or include_scores_details, a scores event is always the last line, except for results stored before 2026-03-25 (see X-Socket-Scanned-At), which have none. Without said flags there is no scores event.",
+            "headers": {
+              "X-Socket-Immutable-Scan-Cached": {
+                "description": "Set to 1 when the response is served from the stored result.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": ["1"]
+                }
+              },
+              "X-Socket-Scanned-At": {
+                "description": "When the stored result was built, as an ISO 8601 timestamp. Absent when the build time is unknown.",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           },
           "202": {
             "content": {
@@ -38266,6 +38316,27 @@
                           "default": false,
                           "description": "True when either side of the diff was truncated at the plan's dependency limit. When set, the comments contain a limit-exceeded notice instead of a report rendered from the imbalanced diff."
                         },
+                        "alert_counts": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Counts of the new alerts the alerts comment reports, by action. Null when incomplete is true, because alerts are not computed from an imbalanced diff.",
+                          "properties": {
+                            "blocking": {
+                              "type": "integer",
+                              "description": "Number of new alerts with the Block action.",
+                              "default": 0,
+                              "minimum": 0
+                            },
+                            "warning": {
+                              "type": "integer",
+                              "description": "Number of new alerts with the Warn action.",
+                              "default": 0,
+                              "minimum": 0
+                            }
+                          },
+                          "required": ["blocking", "warning"],
+                          "nullable": true
+                        },
                         "platform": {
                           "type": "string",
                           "enum": ["github", "gitlab", "origin"],
@@ -38293,6 +38364,7 @@
                       },
                       "required": [
                         "after_full_scan",
+                        "alert_counts",
                         "api_url",
                         "before_full_scan",
                         "comments",
@@ -43192,6 +43264,41 @@
           },
           "404": {
             "$ref": "#/components/responses/SocketNotFoundResponse"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "",
+                          "default": null,
+                          "nullable": true
+                        }
+                      },
+                      "required": ["details", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            },
+            "description": "This socket-cli version cannot apply this organization's Policies"
           },
           "429": {
             "$ref": "#/components/responses/SocketTooManyRequestsResponse"
@@ -50105,10 +50212,10 @@
                 "AdminOauthClientUpdated",
                 "AdminOauthClientDeleted",
                 "AdminOauthClientSecretRotated",
+                "AdminOauthClientTokensRevoked",
                 "AdminSyncGithubInstall",
                 "AdminTriggerFullScan",
                 "AdminUnlinkGithubInstall",
-                "AdminUpdateCustomerCampaignAlerts",
                 "AdminUpdateGithubInstallWorkspace",
                 "AdminUpdateGithubInstallationSettings",
                 "AdminUpdateOrganizationSetting",
@@ -50143,6 +50250,7 @@
                 "CreateTicket",
                 "CreateTicketingConfiguration",
                 "CreateTicketingDestination",
+                "BulkMigrateTicketingDestinations",
                 "CoanaCliLegacyModeCutoffUpdated",
                 "CoanaCliLegacyModeDemoteOrg",
                 "CoanaCliLegacyModePromoteOrg",
@@ -50164,6 +50272,7 @@
                 "DeleteRepoAccessRule",
                 "DeleteReport",
                 "DeleteRepository",
+                "CloseArchivedRepositoryAlerts",
                 "DeleteTicketingConfiguration",
                 "DeleteTicketingDestination",
                 "DeleteWebhook",
@@ -50180,6 +50289,7 @@
                 "EndPolicyException",
                 "EnqueueAutopatchMergeRun",
                 "EnqueueAutopatchPrepareJob",
+                "ExpireAlertResolution",
                 "FinalizeAlertPolicyMigration",
                 "OrganizationIpPolicyDenied",
                 "OptOutRulesAndPolicies",
@@ -50236,6 +50346,7 @@
                 "SvdImportLegacyGithubMatches",
                 "SvdImportLegacyOnlyGhsas",
                 "SvdImportLegacyOverlay",
+                "SvdReemitGithubRepoAdvisories",
                 "SvdReprocessClusters",
                 "SvdRetransformGhsaMirror",
                 "SvdSeedLegacyGithubMatches",
@@ -50282,7 +50393,8 @@
                 "OAuthClientSecretRotated",
                 "OAuthClientDisabled",
                 "OAuthClientEnabled",
-                "OAuthClientDeleted"
+                "OAuthClientDeleted",
+                "OAuthClientEnrollmentDeleted"
               ]
             }
           },

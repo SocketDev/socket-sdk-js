@@ -24,16 +24,7 @@ export interface paths {
      * Returns the OpenAPI 3.1 specification for the v1 API. No authentication
      * required.
      */
-    get: {
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: never
-        }
-      }
-    }
+    get: operations['getV1OpenApi']
   }
   '/v1/openapi.json': {
     /**
@@ -42,138 +33,13 @@ export interface paths {
      * Returns the OpenAPI 3.1 specification for the v1 API. No authentication
      * required.
      */
-    get: {
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: never
-        }
-      }
-    }
+    get: operations['getV1OpenApiJson']
   }
   '/v1/oauth2/device/authorize': {
-    post: {
-      requestBody: {
-        content: {
-          'application/x-www-form-urlencoded': {
-            client_id: string
-            scope?: string
-            [key: string]: unknown
-          }
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              device_code: string
-              user_code: string
-              verification_uri: string
-              verification_uri_complete: string
-              expires_in: number
-              interval: number
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode?: number
-              error: string
-              message?: string
-              error_description?: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        500: {
-          content: {
-            'application/json': {
-              statusCode?: number
-              error: string
-              message?: string
-              error_description?: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        503: {
-          content: {
-            'application/json': {
-              statusCode?: number
-              error: string
-              message?: string
-              error_description?: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['createV1OAuthDeviceAuthorization']
   }
   '/v1/oauth2/device/verify': {
-    post: {
-      requestBody: {
-        content: {
-          'application/x-www-form-urlencoded': {
-            user_code: string
-            organization_id?: string
-          }
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        302: {
-          content: never
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': ''
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': ''
-          }
-        }
-        /**
-         * Default Response.
-         */
-        503: {
-          content: {
-            'application/json': {
-              statusCode?: number
-              error: string
-              message?: string
-              error_description?: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['verifyV1OAuthDevice']
   }
   '/v1/orgs/{org_slug}/access-management/members/': {
     /**
@@ -284,169 +150,7 @@ export interface paths {
      * Authentication: Organization API token only.
      * Required token scopes: *
      */
-    post: {
-      parameters: {
-        path: {
-          /**
-           * Organization slug.
-           */
-          org_slug: string
-        }
-      }
-      /**
-       * Array of event payloads.
-       */
-      requestBody: {
-        content: {
-          'application/json': {
-            action?: string
-            alert_action?: string
-            alert_count?: number
-            api_error?: string
-            artifact_purl?: string
-            block_reason?: string
-            block_source?: string
-            blocked_alert_count?: number
-            cached?: boolean
-            client_action?: string
-            client_ip?: string
-            decision?: string
-            event_category?: string
-            event_id?: string
-            event_kind?: string
-            event_sender_created_at?: string
-            event_type?: string
-            ignore_reason?: string
-            input_purl?: string
-            machine_id?: string
-            monitor_reason?: string
-            parser_name?: string
-            parser_version?: string
-            private_registry_request_id?: string
-            purlCheckLatencyMs?: number
-            purl_check_latency_ms?: number
-            registryFqdn?: string
-            repo?: string
-            request_id?: string
-            response_code?: number
-            socket_api_response_code?: number
-            socket_client_version?: string
-            source_path?: string
-            stale?: boolean
-            trace_id?: string
-            upstream_host?: string
-            upstream_path?: string
-            upstream_status?: number
-            user_agent?: string
-            versions?: {
-              [key: string]: string
-            }
-            warn_reason?: string
-            [key: string]: unknown
-          }[]
-        }
-      }
-      responses: {
-        /**
-         * Events ingestion metadata.
-         */
-        200: {
-          content: {
-            'application/json': {
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Events ingestion metadata.
-         */
-        201: {
-          content: {
-            'application/json': {
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        413: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        500: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['createV1OrgEvents']
   }
   '/v1/orgs/{org_slug}/packages/checks': {
     /**
@@ -456,224 +160,7 @@ export interface paths {
      * PyPI packages against the organization default policy. This endpoint does
      * not start scans.
      */
-    post: {
-      parameters: {
-        path: {
-          org_slug: string
-        }
-      }
-      requestBody: {
-        content: {
-          'application/json': {
-            packages: {
-              purl: string
-            }[]
-          }
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              context: {
-                /**
-                 * @enum {unknown}
-                 */
-                mode: 'organization'
-                organizationSlug: string
-                /**
-                 * @enum {unknown}
-                 */
-                policyScope: 'organization-default'
-                policyRevision: number
-                [key: string]: unknown
-              }
-              results: {
-                index: number
-                inputPurl: string
-                resolvedPurls: string[]
-                /**
-                 * @enum {unknown}
-                 */
-                status:
-                  | 'complete'
-                  | 'pending'
-                  | 'unknown'
-                  | 'unsupported'
-                  | 'error'
-                /**
-                 * @enum {unknown}
-                 */
-                action: 'block' | 'warn' | 'monitor' | 'allow' | 'indeterminate'
-                reasons: {
-                  /**
-                   * @enum {unknown}
-                   */
-                  code:
-                    | 'invalid_purl'
-                    | 'version_required'
-                    | 'unsupported_ecosystem'
-                    | 'unsupported_identity'
-                    | 'metadata_unavailable'
-                    | 'analysis_pending'
-                    | 'analysis_stale'
-                    | 'artifact_limit'
-                    | 'result_limit'
-                    | 'deadline_exceeded'
-                    | 'lookup_failed'
-                    | 'policy_action_unavailable'
-                    | 'policy_block'
-                    | 'policy_warn'
-                    | 'policy_monitor'
-                  alertKey?: string
-                  alertType?: string
-                  artifactPurls?: string[]
-                  [key: string]: unknown
-                }[]
-                coverage: {
-                  /**
-                   * @enum {unknown}
-                   */
-                  scope: 'published-artifacts'
-                  complete: boolean
-                  artifactCount: number
-                  evaluatedArtifactCount: number
-                  /**
-                   * @enum {null|string}
-                   */
-                  reason:
-                    | 'metadata_unavailable'
-                    | 'analysis_incomplete'
-                    | 'artifact_limit'
-                    | 'result_limit'
-                    | 'deadline_exceeded'
-                    | 'lookup_failed'
-                    | null
-                  [key: string]: unknown
-                }
-                freshness: {
-                  /**
-                   * Format: date-time.
-                   */
-                  evaluatedAt: string
-                  analysisAt: null
-                  /**
-                   * @enum {unknown}
-                   */
-                  source: 'artifact-state'
-                  /**
-                   * @enum {unknown}
-                   */
-                  state: 'current' | 'stale' | 'unknown'
-                  [key: string]: unknown
-                }
-                [key: string]: unknown
-              }[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        413: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        503: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['checkV1OrgPackages']
   }
   '/v1/orgs/{org_slug}/packages/summaries': {
     /**
@@ -683,270 +170,7 @@ export interface paths {
      * findings, and detail links for cached published public npm and PyPI
      * artifacts. This endpoint does not start scans.
      */
-    post: {
-      parameters: {
-        path: {
-          org_slug: string
-        }
-      }
-      requestBody: {
-        content: {
-          'application/json': {
-            packages: {
-              purl: string
-            }[]
-          }
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              context: {
-                /**
-                 * @enum {unknown}
-                 */
-                mode: 'organization'
-                organizationSlug: string
-                /**
-                 * @enum {unknown}
-                 */
-                policyScope: 'organization-default'
-                policyRevision: number
-                [key: string]: unknown
-              }
-              results: {
-                index: number
-                inputPurl: string
-                resolvedPurls: string[]
-                /**
-                 * @enum {unknown}
-                 */
-                status:
-                  | 'complete'
-                  | 'pending'
-                  | 'unknown'
-                  | 'unsupported'
-                  | 'error'
-                /**
-                 * @enum {unknown}
-                 */
-                action: 'block' | 'warn' | 'monitor' | 'allow' | 'indeterminate'
-                reasons: {
-                  /**
-                   * @enum {unknown}
-                   */
-                  code:
-                    | 'invalid_purl'
-                    | 'version_required'
-                    | 'unsupported_ecosystem'
-                    | 'unsupported_identity'
-                    | 'metadata_unavailable'
-                    | 'analysis_pending'
-                    | 'analysis_stale'
-                    | 'artifact_limit'
-                    | 'result_limit'
-                    | 'deadline_exceeded'
-                    | 'lookup_failed'
-                    | 'policy_action_unavailable'
-                    | 'policy_block'
-                    | 'policy_warn'
-                    | 'policy_monitor'
-                  alertKey?: string
-                  alertType?: string
-                  artifactPurls?: string[]
-                  [key: string]: unknown
-                }[]
-                coverage: {
-                  /**
-                   * @enum {unknown}
-                   */
-                  scope: 'published-artifacts'
-                  complete: boolean
-                  artifactCount: number
-                  evaluatedArtifactCount: number
-                  /**
-                   * @enum {null|string}
-                   */
-                  reason:
-                    | 'metadata_unavailable'
-                    | 'analysis_incomplete'
-                    | 'artifact_limit'
-                    | 'result_limit'
-                    | 'deadline_exceeded'
-                    | 'lookup_failed'
-                    | null
-                  [key: string]: unknown
-                }
-                freshness: {
-                  /**
-                   * Format: date-time.
-                   */
-                  evaluatedAt: string
-                  analysisAt: null
-                  /**
-                   * @enum {unknown}
-                   */
-                  source: 'artifact-state'
-                  /**
-                   * @enum {unknown}
-                   */
-                  state: 'current' | 'stale' | 'unknown'
-                  [key: string]: unknown
-                }
-                artifacts: {
-                  reference: string
-                  purl: string
-                  /**
-                   * @enum {unknown}
-                   */
-                  state:
-                    | 'complete'
-                    | 'pending'
-                    | 'revalidate'
-                    | 'error'
-                    | 'unknown'
-                  scores: null | {
-                    supplyChain: number
-                    quality: number
-                    maintenance: number
-                    vulnerability: number
-                    license: number
-                    overall: number
-                    [key: string]: unknown
-                  }
-                  alerts: {
-                    key: string
-                    type: string
-                    /**
-                     * @enum {null|string}
-                     */
-                    action: 'error' | 'warn' | 'monitor' | 'ignore' | null
-                    [key: string]: unknown
-                  }[]
-                  /**
-                   * Format: uri.
-                   */
-                  detailUrl: string
-                  [key: string]: unknown
-                }[]
-                alerts: {
-                  key: string
-                  type: string
-                  /**
-                   * @enum {null|string}
-                   */
-                  action: 'error' | 'warn' | 'monitor' | 'ignore' | null
-                  artifactPurls: string[]
-                  [key: string]: unknown
-                }[]
-                [key: string]: unknown
-              }[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        413: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        503: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['getV1OrgPackageSummaries']
   }
   '/v1/orgs/{org_slug}/purl/versions/{purl}': {
     /**
@@ -986,137 +210,7 @@ export interface paths {
      * Authentication: Organization API token, OAuth2, or NextAuth session.
      * Required token scope: `packages:list`. Costs 100 quota units.
      */
-    get: {
-      parameters: {
-        query?: {
-          /**
-           * Maximum number of version entries to return, applied after sorting.
-           * Omit for the full history.
-           */
-          limit?: number
-        }
-        path: {
-          /**
-           * Organization slug.
-           */
-          org_slug: string
-          /**
-           * Package URL, percent-encoded as a single path segment. Example:
-           * pkg%3Anpm%2F%40babel%2Fcore.
-           */
-          purl: string
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              /**
-               * The PURL as received, echoed back.
-               */
-              purl: string
-              /**
-               * Known versions, newest-first by publish date. Ordering includes
-               * prereleases, so index 0 is the most recent publish rather than
-               * the newest stable release.
-               */
-              versions: {
-                /**
-                 * The version string as the ecosystem reports it.
-                 */
-                version: string
-                /**
-                 * ISO-8601 publish date, or null when the ecosystem reports
-                 * none. Undated versions are listed last.
-                 */
-                publishedAt: null | string
-                /**
-                 * True when this version is a prerelease (canary, release
-                 * candidate, dev, beta) according to the ecosystem's own
-                 * version grammar. Null means unknown — either the ecosystem
-                 * has no canonical prerelease parser, or this version string
-                 * does not parse. Null is not an error.
-                 */
-                prerelease: null | boolean
-              }[]
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    get: operations['getV1OrgPurlVersions']
   }
   '/v1/orgs/{org_slug}/threat-campaigns/': {
     /**
@@ -1135,159 +229,7 @@ export interface paths {
      *
      * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
      */
-    get: {
-      parameters: {
-        query?: {
-          /**
-           * Filter by campaign status. Defaults to ongoing.
-           */
-          status?: 'ongoing' | 'past'
-          /**
-           * Filter by ecosystem (e.g. npm, pypi, maven).
-           */
-          ecosystem?: string
-          /**
-           * Unix timestamp in seconds. Only return campaigns updated after this
-           * time. Omit to return all matching campaigns.
-           */
-          updated_after?: string
-          /**
-           * Number of campaigns per page. Default 30, max 100.
-           */
-          per_page?: number
-          /**
-           * Opaque cursor for pagination. Use the endCursor value from the
-           * previous response.
-           */
-          cursor?: string
-        }
-        path: {
-          /**
-           * Organization slug.
-           */
-          org_slug: string
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              items: {
-                id: string
-                name: string
-                description: string
-                /**
-                 * @enum {string}
-                 */
-                status: 'ongoing' | 'past'
-                ecosystem: null | string[]
-                firstDiscovered: null | string
-                lastActivity: null | string
-                blogUrls: string[]
-                /**
-                 * Number of threat feed entries linked to this campaign.
-                 */
-                linkedThreatCount: number
-                /**
-                 * Number of distinct package artifacts linked to this
-                 * campaign.
-                 */
-                linkedPackageArtifactsCount: number
-                /**
-                 * URL of the public campaign page on socket.dev, or null if
-                 * the campaign has no public page.
-                 */
-                htmlUrl: null | string
-                /**
-                 * Format: date-time.
-                 */
-                createdAt: string
-                /**
-                 * Format: date-time.
-                 */
-                updatedAt: string
-                [key: string]: unknown
-              }[]
-              endCursor?: null | string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    get: operations['listV1OrgThreatCampaigns']
   }
   '/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/': {
     /**
@@ -1306,134 +248,7 @@ export interface paths {
      *
      * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
      */
-    get: {
-      parameters: {
-        path: {
-          /**
-           * Organization slug.
-           */
-          org_slug: string
-          /**
-           * Campaign ID.
-           */
-          campaign_id: string
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              id: string
-              name: string
-              description: string
-              /**
-               * @enum {string}
-               */
-              status: 'ongoing' | 'past'
-              ecosystem: null | string[]
-              firstDiscovered: null | string
-              lastActivity: null | string
-              blogUrls: string[]
-              /**
-               * Number of threat feed entries linked to this campaign.
-               */
-              linkedThreatCount: number
-              /**
-               * Number of distinct package artifacts linked to this campaign.
-               */
-              linkedPackageArtifactsCount: number
-              /**
-               * URL of the public campaign page on socket.dev, or null if the
-               * campaign has no public page.
-               */
-              htmlUrl: null | string
-              /**
-               * Format: date-time.
-               */
-              createdAt: string
-              /**
-               * Format: date-time.
-               */
-              updatedAt: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    get: operations['getV1OrgThreatCampaign']
   }
   '/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/packages': {
     /**
@@ -1453,118 +268,7 @@ export interface paths {
      *
      * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
      */
-    get: {
-      parameters: {
-        query?: {
-          /**
-           * Number of packages per page. Default 100, max 1000.
-           */
-          per_page?: number
-          /**
-           * Opaque cursor for pagination. Use the endCursor value from the
-           * previous response.
-           */
-          cursor?: string
-        }
-        path: {
-          /**
-           * Organization slug.
-           */
-          org_slug: string
-          /**
-           * Campaign ID.
-           */
-          campaign_id: string
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              /**
-               * Package PURLs associated with this campaign.
-               */
-              items: string[]
-              endCursor?: null | string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        401: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        403: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              /**
-               * @enum {string}
-               */
-              code?: 'missing_scope' | 'missing_capability'
-              requiredScopes?: string[]
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    get: operations['listV1OrgThreatCampaignPackages']
   }
   '/v1/packages/malware/checks': {
     /**
@@ -1573,291 +277,7 @@ export interface paths {
      * Returns bounded public malware observations for exact npm releases.
      * Results are for this request only and are not cached.
      */
-    post: {
-      requestBody: {
-        content: {
-          'application/json': {
-            packages: {
-              purl: string
-            }[]
-            candidateRevision?: string
-          }
-        }
-      }
-      responses: {
-        /**
-         * Default Response.
-         */
-        200: {
-          content: {
-            'application/json': {
-              context: {
-                /**
-                 * @enum {unknown}
-                 */
-                mode: 'public-malware'
-                /**
-                 * @enum {unknown}
-                 */
-                evaluatorVersion: 'public-malware-v1'
-                /**
-                 * @enum {unknown}
-                 */
-                consistency: 'request-observation'
-                intelligenceRevision: null
-                /**
-                 * Format: date-time.
-                 */
-                observedAt: string
-                /**
-                 * @enum {unknown}
-                 */
-                reuse: 'none'
-                expiresAt: null
-                sourceAsOf: null
-              }
-              results: OneOf<
-                [
-                  {
-                    index: number
-                    inputPurl: string
-                    canonicalPurl: string | null
-                    /**
-                     * @enum {unknown}
-                     */
-                    status: 'confirmed_malware'
-                    reasonCodes: unknown[]
-                    findings: {
-                      /**
-                       * @enum {unknown}
-                       */
-                      scope: 'version' | 'package' | 'author'
-                      /**
-                       * @enum {unknown}
-                       */
-                      code:
-                        | 'reviewed_malware'
-                        | 'package_bad_intent'
-                        | 'author_bad_intent'
-                      /**
-                       * Format: uri.
-                       */
-                      url: string
-                    }[]
-                    findingsTruncated: boolean
-                    coverage: {
-                      /**
-                       * @enum {unknown}
-                       */
-                      registry: 'https://registry.npmjs.org'
-                      /**
-                       * @enum {unknown}
-                       */
-                      reviewedThreats: 'complete' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      packageVerdicts: 'complete' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      authorVerdicts: 'complete' | 'unknown' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      identity: 'known' | 'unknown'
-                    }
-                  },
-                  {
-                    index: number
-                    inputPurl: string
-                    canonicalPurl: string | null
-                    /**
-                     * @enum {unknown}
-                     */
-                    status: 'no_known_malware'
-                    reasonCodes: unknown[]
-                    findings: unknown[]
-                    /**
-                     * @enum {unknown}
-                     */
-                    findingsTruncated: ''
-                    coverage: {
-                      /**
-                       * @enum {unknown}
-                       */
-                      registry: 'https://registry.npmjs.org'
-                      /**
-                       * @enum {unknown}
-                       */
-                      reviewedThreats: 'complete'
-                      /**
-                       * @enum {unknown}
-                       */
-                      packageVerdicts: 'complete'
-                      /**
-                       * @enum {unknown}
-                       */
-                      authorVerdicts: 'complete'
-                      /**
-                       * @enum {unknown}
-                       */
-                      identity: 'known'
-                    }
-                  },
-                  {
-                    index: number
-                    inputPurl: string
-                    canonicalPurl: string | null
-                    /**
-                     * @enum {unknown}
-                     */
-                    status: 'unknown'
-                    reasonCodes: (
-                      | 'identity_not_observed'
-                      | 'author_evidence_missing'
-                      | 'coverage_incomplete'
-                    )[]
-                    findings: unknown[]
-                    /**
-                     * @enum {unknown}
-                     */
-                    findingsTruncated: ''
-                    coverage: {
-                      /**
-                       * @enum {unknown}
-                       */
-                      registry: 'https://registry.npmjs.org'
-                      /**
-                       * @enum {unknown}
-                       */
-                      reviewedThreats: 'complete' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      packageVerdicts: 'complete' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      authorVerdicts: 'complete' | 'unknown' | 'unavailable'
-                      /**
-                       * @enum {unknown}
-                       */
-                      identity: 'known' | 'unknown'
-                    }
-                  },
-                  {
-                    index: number
-                    inputPurl: string
-                    canonicalPurl: string | null
-                    /**
-                     * @enum {unknown}
-                     */
-                    status: 'unsupported'
-                    reasonCodes: (
-                      | 'unsupported_ecosystem'
-                      | 'unsupported_identity'
-                    )[]
-                    findings: unknown[]
-                    /**
-                     * @enum {unknown}
-                     */
-                    findingsTruncated: ''
-                    coverage: null
-                  },
-                  {
-                    index: number
-                    inputPurl: string
-                    canonicalPurl: string | null
-                    /**
-                     * @enum {unknown}
-                     */
-                    status: 'error'
-                    reasonCodes: (
-                      | 'invalid_purl'
-                      | 'version_required'
-                      | 'lookup_failed'
-                      | 'deadline_exceeded'
-                    )[]
-                    findings: unknown[]
-                    /**
-                     * @enum {unknown}
-                     */
-                    findingsTruncated: ''
-                    coverage: null
-                  },
-                ]
-              >[]
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        400: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        404: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        413: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        429: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-        /**
-         * Default Response.
-         */
-        503: {
-          content: {
-            'application/json': {
-              statusCode: number
-              error: string
-              message: string
-              [key: string]: unknown
-            }
-          }
-        }
-      }
-    }
+    post: operations['checkV1Malware']
   }
 }
 
@@ -1877,6 +297,156 @@ export type $defs = Record<string, never>
 export type external = Record<string, never>
 
 export interface operations {
+  /**
+   * Returns the OpenAPI definition.
+   *
+   * Returns the OpenAPI 3.1 specification for the v1 API. No authentication
+   * required.
+   */
+  getV1OpenApi: {
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: never
+      }
+    }
+  }
+  /**
+   * Returns the OpenAPI definition.
+   *
+   * Returns the OpenAPI 3.1 specification for the v1 API. No authentication
+   * required.
+   */
+  getV1OpenApiJson: {
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: never
+      }
+    }
+  }
+  createV1OAuthDeviceAuthorization: {
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          client_id: string
+          scope?: string
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            device_code: string
+            user_code: string
+            verification_uri: string
+            verification_uri_complete: string
+            expires_in: number
+            interval: number
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode?: number
+            error: string
+            message?: string
+            error_description?: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      500: {
+        content: {
+          'application/json': {
+            statusCode?: number
+            error: string
+            message?: string
+            error_description?: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      503: {
+        content: {
+          'application/json': {
+            statusCode?: number
+            error: string
+            message?: string
+            error_description?: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  verifyV1OAuthDevice: {
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          user_code: string
+          organization_id?: string
+        }
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      302: {
+        content: never
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': ''
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': ''
+        }
+      }
+      /**
+       * Default Response.
+       */
+      503: {
+        content: {
+          'application/json': {
+            statusCode?: number
+            error: string
+            message?: string
+            error_description?: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
   /**
    * Discover organization members and access restrictions.
    *
@@ -4075,6 +2645,1572 @@ export interface operations {
               suggestion?: string
               [key: string]: unknown
             }[]
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Post organization events.
+   *
+   * Send events directly to Socket.
+   *
+   * Authentication: Organization API token only.
+   * Required token scopes: *
+   */
+  createV1OrgEvents: {
+    parameters: {
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+      }
+    }
+    /**
+     * Array of event payloads.
+     */
+    requestBody: {
+      content: {
+        'application/json': {
+          action?: string
+          alert_action?: string
+          alert_count?: number
+          api_error?: string
+          artifact_purl?: string
+          block_reason?: string
+          block_source?: string
+          blocked_alert_count?: number
+          cached?: boolean
+          client_action?: string
+          client_ip?: string
+          decision?: string
+          event_category?: string
+          event_id?: string
+          event_kind?: string
+          event_sender_created_at?: string
+          event_type?: string
+          ignore_reason?: string
+          input_purl?: string
+          machine_id?: string
+          monitor_reason?: string
+          parser_name?: string
+          parser_version?: string
+          private_registry_request_id?: string
+          purlCheckLatencyMs?: number
+          purl_check_latency_ms?: number
+          registryFqdn?: string
+          repo?: string
+          request_id?: string
+          response_code?: number
+          socket_api_response_code?: number
+          socket_client_version?: string
+          source_path?: string
+          stale?: boolean
+          trace_id?: string
+          upstream_host?: string
+          upstream_path?: string
+          upstream_status?: number
+          user_agent?: string
+          versions?: {
+            [key: string]: string
+          }
+          warn_reason?: string
+          [key: string]: unknown
+        }[]
+      }
+    }
+    responses: {
+      /**
+       * Events ingestion metadata.
+       */
+      200: {
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Events ingestion metadata.
+       */
+      201: {
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      413: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      500: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Evaluate package versions against organization policy.
+   *
+   * Evaluates cached facts for published, explicitly versioned public npm and
+   * PyPI packages against the organization default policy. This endpoint does
+   * not start scans.
+   */
+  checkV1OrgPackages: {
+    parameters: {
+      path: {
+        org_slug: string
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          packages: {
+            purl: string
+          }[]
+        }
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            context: {
+              /**
+               * @enum {unknown}
+               */
+              mode: 'organization'
+              organizationSlug: string
+              /**
+               * @enum {unknown}
+               */
+              policyScope: 'organization-default'
+              policyRevision: number
+              [key: string]: unknown
+            }
+            results: {
+              index: number
+              inputPurl: string
+              resolvedPurls: string[]
+              /**
+               * @enum {unknown}
+               */
+              status:
+                | 'complete'
+                | 'pending'
+                | 'unknown'
+                | 'unsupported'
+                | 'error'
+              /**
+               * @enum {unknown}
+               */
+              action: 'block' | 'warn' | 'monitor' | 'allow' | 'indeterminate'
+              reasons: {
+                /**
+                 * @enum {unknown}
+                 */
+                code:
+                  | 'invalid_purl'
+                  | 'version_required'
+                  | 'unsupported_ecosystem'
+                  | 'unsupported_identity'
+                  | 'metadata_unavailable'
+                  | 'analysis_pending'
+                  | 'analysis_stale'
+                  | 'artifact_limit'
+                  | 'result_limit'
+                  | 'deadline_exceeded'
+                  | 'lookup_failed'
+                  | 'policy_action_unavailable'
+                  | 'policy_block'
+                  | 'policy_warn'
+                  | 'policy_monitor'
+                alertKey?: string
+                alertType?: string
+                artifactPurls?: string[]
+                [key: string]: unknown
+              }[]
+              coverage: {
+                /**
+                 * @enum {unknown}
+                 */
+                scope: 'published-artifacts'
+                complete: boolean
+                artifactCount: number
+                evaluatedArtifactCount: number
+                /**
+                 * @enum {null|string}
+                 */
+                reason:
+                  | 'metadata_unavailable'
+                  | 'analysis_incomplete'
+                  | 'artifact_limit'
+                  | 'result_limit'
+                  | 'deadline_exceeded'
+                  | 'lookup_failed'
+                  | null
+                [key: string]: unknown
+              }
+              freshness: {
+                /**
+                 * Format: date-time.
+                 */
+                evaluatedAt: string
+                analysisAt: null
+                /**
+                 * @enum {unknown}
+                 */
+                source: 'artifact-state'
+                /**
+                 * @enum {unknown}
+                 */
+                state: 'current' | 'stale' | 'unknown'
+                [key: string]: unknown
+              }
+              [key: string]: unknown
+            }[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      413: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      503: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Summarize package intelligence and findings.
+   *
+   * Returns organization-default policy decisions, per-artifact scores,
+   * findings, and detail links for cached published public npm and PyPI
+   * artifacts. This endpoint does not start scans.
+   */
+  getV1OrgPackageSummaries: {
+    parameters: {
+      path: {
+        org_slug: string
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          packages: {
+            purl: string
+          }[]
+        }
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            context: {
+              /**
+               * @enum {unknown}
+               */
+              mode: 'organization'
+              organizationSlug: string
+              /**
+               * @enum {unknown}
+               */
+              policyScope: 'organization-default'
+              policyRevision: number
+              [key: string]: unknown
+            }
+            results: {
+              index: number
+              inputPurl: string
+              resolvedPurls: string[]
+              /**
+               * @enum {unknown}
+               */
+              status:
+                | 'complete'
+                | 'pending'
+                | 'unknown'
+                | 'unsupported'
+                | 'error'
+              /**
+               * @enum {unknown}
+               */
+              action: 'block' | 'warn' | 'monitor' | 'allow' | 'indeterminate'
+              reasons: {
+                /**
+                 * @enum {unknown}
+                 */
+                code:
+                  | 'invalid_purl'
+                  | 'version_required'
+                  | 'unsupported_ecosystem'
+                  | 'unsupported_identity'
+                  | 'metadata_unavailable'
+                  | 'analysis_pending'
+                  | 'analysis_stale'
+                  | 'artifact_limit'
+                  | 'result_limit'
+                  | 'deadline_exceeded'
+                  | 'lookup_failed'
+                  | 'policy_action_unavailable'
+                  | 'policy_block'
+                  | 'policy_warn'
+                  | 'policy_monitor'
+                alertKey?: string
+                alertType?: string
+                artifactPurls?: string[]
+                [key: string]: unknown
+              }[]
+              coverage: {
+                /**
+                 * @enum {unknown}
+                 */
+                scope: 'published-artifacts'
+                complete: boolean
+                artifactCount: number
+                evaluatedArtifactCount: number
+                /**
+                 * @enum {null|string}
+                 */
+                reason:
+                  | 'metadata_unavailable'
+                  | 'analysis_incomplete'
+                  | 'artifact_limit'
+                  | 'result_limit'
+                  | 'deadline_exceeded'
+                  | 'lookup_failed'
+                  | null
+                [key: string]: unknown
+              }
+              freshness: {
+                /**
+                 * Format: date-time.
+                 */
+                evaluatedAt: string
+                analysisAt: null
+                /**
+                 * @enum {unknown}
+                 */
+                source: 'artifact-state'
+                /**
+                 * @enum {unknown}
+                 */
+                state: 'current' | 'stale' | 'unknown'
+                [key: string]: unknown
+              }
+              artifacts: {
+                reference: string
+                purl: string
+                /**
+                 * @enum {unknown}
+                 */
+                state:
+                  | 'complete'
+                  | 'pending'
+                  | 'revalidate'
+                  | 'error'
+                  | 'unknown'
+                scores: null | {
+                  supplyChain: number
+                  quality: number
+                  maintenance: number
+                  vulnerability: number
+                  license: number
+                  overall: number
+                  [key: string]: unknown
+                }
+                alerts: {
+                  key: string
+                  type: string
+                  /**
+                   * @enum {null|string}
+                   */
+                  action: 'error' | 'warn' | 'monitor' | 'ignore' | null
+                  [key: string]: unknown
+                }[]
+                /**
+                 * Format: uri.
+                 */
+                detailUrl: string
+                [key: string]: unknown
+              }[]
+              alerts: {
+                key: string
+                type: string
+                /**
+                 * @enum {null|string}
+                 */
+                action: 'error' | 'warn' | 'monitor' | 'ignore' | null
+                artifactPurls: string[]
+                [key: string]: unknown
+              }[]
+              [key: string]: unknown
+            }[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      413: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      503: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * List published versions for a package by PURL.
+   *
+   * Given a package URL (PURL) *without* a version, returns every version
+   * Socket knows about for that package along with its publish date, sorted
+   * newest-first by publish date.
+   *
+   * This lets you enforce version policies such as "N-1" (allow the previous
+   * release, block the newest) without querying a package registry directly.
+   * Versions with no known publish date are listed last.
+   *
+   * **Ordering includes prereleases.** Sorting is by publish date only, so
+   * index 0 is the most recently *published* version, not necessarily the
+   * newest stable release. On npm in particular the newest publishes are
+   * often canaries or release candidates, so a consumer that reads index 1
+   * as "N-1" can land on a prerelease. Each entry carries a `prerelease`
+   * flag for this: filter out entries where `prerelease` is `true` before
+   * applying an N-1 rule. `prerelease` is `null` when the ecosystem's
+   * version grammar has no canonical prerelease parser, or when the version
+   * string itself does not parse — treat null according to your own policy
+   * rather than as an error.
+   *
+   * Pass `limit` to cap how many entries come back; it is applied after
+   * sorting, so `limit=2` is all the N-1 use case needs. A `limit` that
+   * is not a positive integer is rejected with a 400 rather than clamped.
+   *
+   * The PURL must be percent-encoded as a single path segment
+   * (`encodeURIComponent`); an unencoded `/` will not match this route.
+   * Any version on the PURL is ignored — the full history always comes back.
+   * The HuggingFace `type` qualifier (model, dataset, or space) is honored.
+   *
+   * A well-formed PURL for an ecosystem that does not support version
+   * listing returns a 400 rather than a server error.
+   *
+   * Authentication: Organization API token, OAuth2, or NextAuth session.
+   * Required token scope: `packages:list`. Costs 100 quota units.
+   */
+  getV1OrgPurlVersions: {
+    parameters: {
+      query?: {
+        /**
+         * Maximum number of version entries to return, applied after sorting.
+         * Omit for the full history.
+         */
+        limit?: number
+      }
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+        /**
+         * Package URL, percent-encoded as a single path segment. Example:
+         * pkg%3Anpm%2F%40babel%2Fcore.
+         */
+        purl: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            /**
+             * The PURL as received, echoed back.
+             */
+            purl: string
+            /**
+             * Known versions, newest-first by publish date. Ordering includes
+             * prereleases, so index 0 is the most recent publish rather than
+             * the newest stable release.
+             */
+            versions: {
+              /**
+               * The version string as the ecosystem reports it.
+               */
+              version: string
+              /**
+               * ISO-8601 publish date, or null when the ecosystem reports
+               * none. Undated versions are listed last.
+               */
+              publishedAt: null | string
+              /**
+               * True when this version is a prerelease (canary, release
+               * candidate, dev, beta) according to the ecosystem's own
+               * version grammar. Null means unknown — either the ecosystem
+               * has no canonical prerelease parser, or this version string
+               * does not parse. Null is not an error.
+               */
+              prerelease: null | boolean
+            }[]
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * List threat campaigns.
+   *
+   * Returns a paginated list of supply chain attack campaigns. Supports
+   * filtering by status, ecosystem, and an incremental sync parameter
+   * (`updated_after`).
+   *
+   * Package PURLs are not inlined on the campaign object — they are their own
+   * paginated resource. Fetch them per campaign from
+   * `/threat-campaigns/:campaign_id/packages`.
+   *
+   * Authentication: Organization API token, OAuth2, or NextAuth session.
+   * Required token scope: `threat-campaigns:list`.
+   *
+   * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
+   */
+  listV1OrgThreatCampaigns: {
+    parameters: {
+      query?: {
+        /**
+         * Filter by campaign status. Defaults to ongoing.
+         */
+        status?: 'ongoing' | 'past'
+        /**
+         * Filter by ecosystem (e.g. npm, pypi, maven).
+         */
+        ecosystem?: string
+        /**
+         * Unix timestamp in seconds. Only return campaigns updated after this
+         * time. Omit to return all matching campaigns.
+         */
+        updated_after?: string
+        /**
+         * Number of campaigns per page. Default 30, max 100.
+         */
+        per_page?: number
+        /**
+         * Opaque cursor for pagination. Use the endCursor value from the
+         * previous response.
+         */
+        cursor?: string
+      }
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            items: {
+              id: string
+              name: string
+              description: string
+              /**
+               * @enum {string}
+               */
+              status: 'ongoing' | 'past'
+              ecosystem: null | string[]
+              firstDiscovered: null | string
+              lastActivity: null | string
+              blogUrls: string[]
+              /**
+               * Number of threat feed entries linked to this campaign.
+               */
+              linkedThreatCount: number
+              /**
+               * Number of distinct package artifacts linked to this campaign.
+               */
+              linkedPackageArtifactsCount: number
+              /**
+               * URL of the public campaign page on socket.dev, or null if the
+               * campaign has no public page.
+               */
+              htmlUrl: null | string
+              /**
+               * Format: date-time.
+               */
+              createdAt: string
+              /**
+               * Format: date-time.
+               */
+              updatedAt: string
+              [key: string]: unknown
+            }[]
+            endCursor?: null | string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Get a threat campaign.
+   *
+   * Returns a single supply chain attack campaign by ID. Same shape as one item
+   * from the campaigns list; package PURLs are not inlined — fetch them from
+   * the paginated `/threat-campaigns/:campaign_id/packages` resource instead.
+   *
+   * Useful for filling in cached campaign metadata client-side when crawling
+   * the campaigns list or packages feed.
+   *
+   * Authentication: Organization API token, OAuth2, or NextAuth session.
+   * Required token scope: `threat-campaigns:list`.
+   *
+   * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
+   */
+  getV1OrgThreatCampaign: {
+    parameters: {
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+        /**
+         * Campaign ID.
+         */
+        campaign_id: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            id: string
+            name: string
+            description: string
+            /**
+             * @enum {string}
+             */
+            status: 'ongoing' | 'past'
+            ecosystem: null | string[]
+            firstDiscovered: null | string
+            lastActivity: null | string
+            blogUrls: string[]
+            /**
+             * Number of threat feed entries linked to this campaign.
+             */
+            linkedThreatCount: number
+            /**
+             * Number of distinct package artifacts linked to this campaign.
+             */
+            linkedPackageArtifactsCount: number
+            /**
+             * URL of the public campaign page on socket.dev, or null if the
+             * campaign has no public page.
+             */
+            htmlUrl: null | string
+            /**
+             * Format: date-time.
+             */
+            createdAt: string
+            /**
+             * Format: date-time.
+             */
+            updatedAt: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * List packages for a threat campaign.
+   *
+   * Returns a cursor-paginated list of package PURLs affected by a single
+   * supply chain attack campaign. This is the primary way to retrieve all
+   * packages for a known campaign without an inline, unbounded list on the
+   * campaign object.
+   *
+   * Pagination follows the same `{ items, endCursor }` envelope as the
+   * campaigns list. Pass the `endCursor` value back as `cursor` to fetch the
+   * next page.
+   *
+   * Authentication: Organization API token, OAuth2, or NextAuth session.
+   * Required token scope: `threat-campaigns:list`.
+   *
+   * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
+   */
+  listV1OrgThreatCampaignPackages: {
+    parameters: {
+      query?: {
+        /**
+         * Number of packages per page. Default 100, max 1000.
+         */
+        per_page?: number
+        /**
+         * Opaque cursor for pagination. Use the endCursor value from the
+         * previous response.
+         */
+        cursor?: string
+      }
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+        /**
+         * Campaign ID.
+         */
+        campaign_id: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            /**
+             * Package PURLs associated with this campaign.
+             */
+            items: string[]
+            endCursor?: null | string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            /**
+             * @enum {string}
+             */
+            code?: 'missing_scope' | 'missing_capability'
+            requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Check public npm packages for known malware.
+   *
+   * Returns bounded public malware observations for exact npm releases. Results
+   * are for this request only and are not cached.
+   */
+  checkV1Malware: {
+    requestBody: {
+      content: {
+        'application/json': {
+          packages: {
+            purl: string
+          }[]
+          candidateRevision?: string
+        }
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            context: {
+              /**
+               * @enum {unknown}
+               */
+              mode: 'public-malware'
+              /**
+               * @enum {unknown}
+               */
+              evaluatorVersion: 'public-malware-v1'
+              /**
+               * @enum {unknown}
+               */
+              consistency: 'request-observation'
+              intelligenceRevision: null
+              /**
+               * Format: date-time.
+               */
+              observedAt: string
+              /**
+               * @enum {unknown}
+               */
+              reuse: 'none'
+              expiresAt: null
+              sourceAsOf: null
+            }
+            results: OneOf<
+              [
+                {
+                  index: number
+                  inputPurl: string
+                  canonicalPurl: string | null
+                  /**
+                   * @enum {unknown}
+                   */
+                  status: 'confirmed_malware'
+                  reasonCodes: unknown[]
+                  findings: {
+                    /**
+                     * @enum {unknown}
+                     */
+                    scope: 'version' | 'package' | 'author'
+                    /**
+                     * @enum {unknown}
+                     */
+                    code:
+                      | 'reviewed_malware'
+                      | 'package_bad_intent'
+                      | 'author_bad_intent'
+                    /**
+                     * Format: uri.
+                     */
+                    url: string
+                  }[]
+                  findingsTruncated: boolean
+                  coverage: {
+                    /**
+                     * @enum {unknown}
+                     */
+                    registry: 'https://registry.npmjs.org'
+                    /**
+                     * @enum {unknown}
+                     */
+                    reviewedThreats: 'complete' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    packageVerdicts: 'complete' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    authorVerdicts: 'complete' | 'unknown' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    identity: 'known' | 'unknown'
+                  }
+                },
+                {
+                  index: number
+                  inputPurl: string
+                  canonicalPurl: string | null
+                  /**
+                   * @enum {unknown}
+                   */
+                  status: 'no_known_malware'
+                  reasonCodes: unknown[]
+                  findings: unknown[]
+                  /**
+                   * @enum {unknown}
+                   */
+                  findingsTruncated: ''
+                  coverage: {
+                    /**
+                     * @enum {unknown}
+                     */
+                    registry: 'https://registry.npmjs.org'
+                    /**
+                     * @enum {unknown}
+                     */
+                    reviewedThreats: 'complete'
+                    /**
+                     * @enum {unknown}
+                     */
+                    packageVerdicts: 'complete'
+                    /**
+                     * @enum {unknown}
+                     */
+                    authorVerdicts: 'complete'
+                    /**
+                     * @enum {unknown}
+                     */
+                    identity: 'known'
+                  }
+                },
+                {
+                  index: number
+                  inputPurl: string
+                  canonicalPurl: string | null
+                  /**
+                   * @enum {unknown}
+                   */
+                  status: 'unknown'
+                  reasonCodes: (
+                    | 'identity_not_observed'
+                    | 'author_evidence_missing'
+                    | 'coverage_incomplete'
+                  )[]
+                  findings: unknown[]
+                  /**
+                   * @enum {unknown}
+                   */
+                  findingsTruncated: ''
+                  coverage: {
+                    /**
+                     * @enum {unknown}
+                     */
+                    registry: 'https://registry.npmjs.org'
+                    /**
+                     * @enum {unknown}
+                     */
+                    reviewedThreats: 'complete' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    packageVerdicts: 'complete' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    authorVerdicts: 'complete' | 'unknown' | 'unavailable'
+                    /**
+                     * @enum {unknown}
+                     */
+                    identity: 'known' | 'unknown'
+                  }
+                },
+                {
+                  index: number
+                  inputPurl: string
+                  canonicalPurl: string | null
+                  /**
+                   * @enum {unknown}
+                   */
+                  status: 'unsupported'
+                  reasonCodes: (
+                    | 'unsupported_ecosystem'
+                    | 'unsupported_identity'
+                  )[]
+                  findings: unknown[]
+                  /**
+                   * @enum {unknown}
+                   */
+                  findingsTruncated: ''
+                  coverage: null
+                },
+                {
+                  index: number
+                  inputPurl: string
+                  canonicalPurl: string | null
+                  /**
+                   * @enum {unknown}
+                   */
+                  status: 'error'
+                  reasonCodes: (
+                    | 'invalid_purl'
+                    | 'version_required'
+                    | 'lookup_failed'
+                    | 'deadline_exceeded'
+                  )[]
+                  findings: unknown[]
+                  /**
+                   * @enum {unknown}
+                   */
+                  findingsTruncated: ''
+                  coverage: null
+                },
+              ]
+            >[]
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      413: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      503: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
             [key: string]: unknown
           }
         }
