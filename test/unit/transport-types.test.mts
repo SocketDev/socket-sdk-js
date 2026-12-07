@@ -3,6 +3,12 @@
  */
 import { expectTypeOf, it } from 'vitest'
 
+import type {
+  SocketPatchClient,
+  SocketPublicMalwareClient,
+  SocketPurlClient,
+  SocketSdkOptions,
+} from '../../src/index.mts'
 import type { httpRequest as browserRequest } from '../../src/transport/request-browser.mts'
 import type { httpRequest as nodeRequest } from '../../src/transport/request.mts'
 import type { SocketSdkHttpResponse } from '../../src/types/http.mts'
@@ -29,4 +35,18 @@ it('allows nested JSON but excludes undefined values', () => {
 it('preserves optional properties when remapping SDK types', () => {
   type Fields = { name: string; revision?: number | undefined }
   expectTypeOf<RemapSdkType<Fields>>().toEqualTypeOf<Fields>()
+})
+
+it('exposes both Node agents on each standalone client', () => {
+  type Options = NonNullable<
+    ConstructorParameters<
+      | typeof SocketPatchClient
+      | typeof SocketPublicMalwareClient
+      | typeof SocketPurlClient
+    >[0]
+  >
+  type Agents = 'httpAgent' | 'httpsAgent'
+  expectTypeOf<Pick<Options, Agents>>().toEqualTypeOf<
+    Pick<SocketSdkOptions, Agents>
+  >()
 })

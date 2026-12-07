@@ -50,7 +50,15 @@ export function send(
   url: URL,
   options: SdkHttpRequestOptions,
 ): Promise<IncomingMessage> {
-  const { body, method = 'GET', signal, stream, timeout = 30_000 } = options
+  const {
+    body,
+    httpAgent,
+    httpsAgent,
+    method = 'GET',
+    signal,
+    stream,
+    timeout = 30_000,
+  } = options
   const headers = {
     ...(stream ? {} : { 'Accept-Encoding': 'gzip, br' }),
     ...(typeof body === 'object' &&
@@ -65,6 +73,7 @@ export function send(
   return new Promise((resolve, reject) => {
     const req = transport.request(
       {
+        agent: url.protocol === 'https:' ? httpsAgent : httpAgent,
         headers,
         hostname: url.hostname.startsWith('[')
           ? url.hostname.slice(1, -1)

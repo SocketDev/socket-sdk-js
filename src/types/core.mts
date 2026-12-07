@@ -10,9 +10,15 @@ import type { MalwareCheckEntry } from './malware.mts'
 import type { components, operations } from '../../types/api.d.ts'
 import type { OpReturnType } from '../../types/api-helpers.d.ts'
 import type { RemapSdkType as Remap } from './util.mts'
-import type { RequestOptions as HttpRequestOptions } from 'node:http'
+import type {
+  Agent as HttpAgent,
+  RequestOptions as HttpRequestOptions,
+} from 'node:http'
 import type { ClientSessionRequestOptions } from 'node:http2'
-import type { RequestOptions as HttpsRequestOptions } from 'node:https'
+import type {
+  Agent as HttpsAgent,
+  RequestOptions as HttpsRequestOptions,
+} from 'node:https'
 
 export type ALERT_ACTION = 'error' | 'monitor' | 'warn' | 'ignore'
 
@@ -109,6 +115,8 @@ export type RequestOptions = (
   | (HttpRequestOptions & { headers?: HeadersRecord | undefined })
   | (ClientSessionRequestOptions & { headers?: HeadersRecord | undefined })
 ) & {
+  httpAgent?: HttpAgent | undefined
+  httpsAgent?: HttpsAgent | undefined
   signal?: AbortSignal | undefined
   timeout?: number | undefined
 }
@@ -314,6 +322,16 @@ export interface SocketSdkOptions {
    * Explicit v1 base URL for custom API deployments.
    */
   apiV1BaseUrl?: string | undefined
+  /**
+   * Override the default Node agent for HTTP requests and redirects to HTTP.
+   * The browser build ignores this option.
+   */
+  httpAgent?: RequestOptions['httpAgent']
+  /**
+   * Override the default Node agent for HTTPS requests and redirects to HTTPS.
+   * The browser build ignores this option.
+   */
+  httpsAgent?: RequestOptions['httpsAgent']
   /**
    * Cancel requests and retry waits.
    */

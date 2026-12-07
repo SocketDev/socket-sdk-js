@@ -4,7 +4,9 @@
  *   public Socket blob store.
  */
 
-import { describe, expect, it } from 'vitest'
+import { Agent } from 'node:http'
+
+import { describe, expect, it, vi } from 'vitest'
 
 import { SocketSdk } from '../../src/index.mts'
 import { setupLocalHttpServer } from '../utils/local-server.mts'
@@ -71,6 +73,20 @@ describe('SocketSdk - downloadPatch', () => {
   )
 
   const getClient = () => new SocketSdk('test-token', { baseUrl: getBaseUrl() })
+
+  it('uses the configured Node agent for patch downloads', async () => {
+    const agent = new Agent()
+    const createConnection = vi.spyOn(agent, 'createConnection')
+    try {
+      const sdk = new SocketSdk('test-token', { httpAgent: agent })
+      await expect(
+        sdk.downloadPatch('sha256-example', { baseUrl: getBaseUrl() }),
+      ).resolves.toBe('mock content')
+      expect(createConnection).toHaveBeenCalledOnce()
+    } finally {
+      agent.destroy()
+    }
+  })
 
   it('should download patch with SSRI hash format', async () => {
     const mockContent = 'console.log("patched code")'
