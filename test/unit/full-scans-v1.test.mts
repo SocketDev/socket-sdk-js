@@ -22,7 +22,7 @@ import {
 } from '../utils/environment.mts'
 
 import type { FullScanManifest } from '../../src/full-scans-v1.mts'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 /**
  * Nock hands multipart request bodies back hex-encoded when they aren't

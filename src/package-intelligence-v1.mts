@@ -1,7 +1,7 @@
 /**
  * @file Organization package checks and summaries from the v1 API.
  */
-import { isPlainObject } from '@socketsecurity/lib-stable/objects/predicates'
+import { isPlainObject } from './utils/values.mts'
 
 import { requestSdkJson } from './api-client.mts'
 import { deriveApiV1BaseUrl } from './full-scans-v1.mts'

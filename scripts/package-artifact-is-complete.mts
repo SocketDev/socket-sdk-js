@@ -8,6 +8,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   symlink,
   writeFile,
 } from 'node:fs/promises'
@@ -15,12 +16,8 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
-import {
-  extractPackage,
-  packPackage,
-} from '@socketsecurity/lib-stable/packages/tarball'
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { safeDelete } from './utils/files.mts'
+import { spawn } from './utils/child.mts'
 
 import { isMainModule } from './cli.mts'
 import { runMain } from './cli.mts'
@@ -118,21 +115,38 @@ export async function checkPackageArtifact(rootPath: string): Promise<void> {
     path.join(os.tmpdir(), 'sdk-package-artifact-'),
   )
   try {
-    const packOptions = {
-      ignoreScripts: true,
-      offline: true,
-      preferOffline: true,
-    }
-    const tarball = await packPackage(rootPath, packOptions)
-    if (!Buffer.isBuffer(tarball)) {
-      throw new TypeError(
-        'Package packing failed: expected tarball bytes. Check the package files and rebuild.',
-      )
-    }
-    const tarballPath = path.join(directory, 'sdk.tgz')
-    await writeFile(tarballPath, tarball)
+    await spawn(
+      'pnpm',
+      [
+        'pack',
+        '--config.ignore-scripts=true',
+        '--config.offline=true',
+        '--pack-destination',
+        // On Windows pnpm can be a cmd shim. Expand the path as one quoted
+        // argument even when the user profile or temp directory contains spaces.
+        process.platform === 'win32' ? '"%SDK_PACK_DESTINATION%"' : directory,
+      ],
+      {
+        cwd: rootPath,
+        env: { ...process.env, SDK_PACK_DESTINATION: directory },
+        shell: process.platform === 'win32',
+      },
+    )
+    const tarballs = (await readdir(directory)).filter(name =>
+      name.endsWith('.tgz'),
+    )
+    if (tarballs.length !== 1)
+      throw new Error('Expected one SDK package tarball')
+    const tarballPath = path.join(directory, tarballs[0]!)
     const packagePath = path.join(directory, 'node_modules/sdk-artifact')
-    await extractPackage(tarballPath, { dest: packagePath })
+    await mkdir(packagePath, { recursive: true })
+    await spawn('tar', [
+      '-xf',
+      tarballPath,
+      '-C',
+      packagePath,
+      '--strip-components=1',
+    ])
     const manifest = JSON.parse(
       await readFile(path.join(packagePath, 'package.json'), 'utf8'),
     ) as ArtifactManifest

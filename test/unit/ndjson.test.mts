@@ -95,3 +95,9 @@ describe('iterateNdjsonLines', () => {
     await iterator.return(undefined)
   })
 })
+
+it('flushes an incomplete final UTF-8 sequence using the replacement character', async () => {
+  expect(
+    await Array.fromAsync(iterateNdjsonLines([Uint8Array.of(0x61, 0xc3)])),
+  ).toEqual(['a\uFFFD'])
+})

@@ -6,7 +6,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
+import { getDefaultLogger } from '../../src/utils/diagnostics.mts'
 
 import { isMainModule } from '../cli.mts'
 import { runMain } from '../cli.mts'

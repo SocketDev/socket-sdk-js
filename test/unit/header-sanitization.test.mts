@@ -263,3 +263,9 @@ describe('header-sanitization/sanitizeHeaders (fuzz)', () => {
     )
   })
 })
+
+it('handles header values without a string representation', () => {
+  expect(sanitizeHeaders({ 'X-Fixture': Object.create(null) })).toEqual({
+    'X-Fixture': '[unstringifiable]',
+  })
+})

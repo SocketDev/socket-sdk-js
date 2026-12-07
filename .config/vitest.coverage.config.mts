@@ -3,6 +3,8 @@
  *   consistent coverage thresholds and exclusions across test modes.
  */
 
+import coveragePolicy from './cover.json' with { type: 'json' }
+
 import type { CoverageOptions } from 'vitest'
 
 /**
@@ -42,15 +44,4 @@ export const baseCoverageConfig: CoverageOptions = {
 /**
  * Standard coverage thresholds for main test suite.
  */
-export const mainCoverageThresholds = {
-  branches: 82,
-  functions: 98,
-  lines: 93,
-  statements: 93,
-}
-
-// The isolated tier carries no coverage thresholds of its own: its 12-test
-// roster covers a narrow slice of src/ while the coverage denominator is all
-// of src/, so any tier-level global threshold fails whenever unrelated code
-// grows. The enforced gate is the merged main+isolated aggregate in
-// `.config/cover.json`, checked by `scripts/fleet/cover.mts`.
+export const mainCoverageThresholds = coveragePolicy.thresholds

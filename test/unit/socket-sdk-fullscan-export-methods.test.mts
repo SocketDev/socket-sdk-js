@@ -10,7 +10,7 @@ import nock from 'nock'
 import { describe, expect, it } from 'vitest'
 
 import { setupTestClient } from '../utils/environment.mts'
-import { safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDeleteSync } from '../../scripts/utils/files.mts'
 
 describe('Socket SDK - Full-scan export & repo diff methods', () => {
   const getClient = setupTestClient('test-api-token', { retries: 0 })

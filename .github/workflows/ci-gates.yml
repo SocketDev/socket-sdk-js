@@ -71,5 +71,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: pnpm run build
+      - name: Run tests with SDK coverage
+        if: runner.os == 'Linux'
+        run: pnpm run cover
       - name: Run tests
+        if: runner.os != 'Linux'
         run: pnpm test

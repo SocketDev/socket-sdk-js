@@ -5,16 +5,22 @@
 
 import path from 'node:path'
 
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { runMain } from '../../../scripts/cli.mts'
 
-const logger = getDefaultLogger()
-
 const mocks = vi.hoisted(() => ({
+  error: vi.fn(),
   generate: vi.fn<() => Promise<string[]>>(),
   runMain: vi.fn<typeof runMain>(),
+}))
+
+vi.mock(import('../../../src/utils/diagnostics.mts'), async importOriginal => ({
+  ...(await importOriginal()),
+  getDefaultLogger: () =>
+    ({ error: mocks.error }) as ReturnType<
+      Awaited<ReturnType<typeof importOriginal>>['getDefaultLogger']
+    >,
 }))
 
 vi.mock(import('../../../scripts/cli.mts'), () => ({
@@ -36,7 +42,6 @@ describe('API contract freshness entry', () => {
     vi.clearAllMocks()
     vi.resetModules()
     mocks.generate.mockResolvedValue([])
-    vi.spyOn(logger, 'error').mockImplementation(() => logger)
   })
 
   it('checks both local contracts without writing when artifacts are current', async () => {
@@ -47,14 +52,14 @@ describe('API contract freshness entry', () => {
       offline: true,
       check: true,
     })
-    expect(logger.error).not.toHaveBeenCalled()
+    expect(mocks.error).not.toHaveBeenCalled()
   })
 
   it('returns a failing status when any generated contract differs', async () => {
     mocks.generate.mockResolvedValue(['types/api-v1.d.ts'])
     await expect(runContractCheck()).resolves.toBe(1)
     expect(mocks.runMain).toHaveBeenCalledOnce()
-    expect(logger.error).toHaveBeenCalledOnce()
+    expect(mocks.error).toHaveBeenCalledOnce()
   })
 
   it('propagates a generator failure to the CLI runner', async () => {
@@ -64,6 +69,6 @@ describe('API contract freshness entry', () => {
     mocks.generate.mockRejectedValue(failure)
     await expect(runContractCheck()).rejects.toBe(failure)
     expect(mocks.runMain).toHaveBeenCalledOnce()
-    expect(logger.error).not.toHaveBeenCalled()
+    expect(mocks.error).not.toHaveBeenCalled()
   })
 })

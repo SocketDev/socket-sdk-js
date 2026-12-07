@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { createSdkApiContext } from '../../src/api-client.mts'
 import { MAX_RESPONSE_SIZE } from '../../src/constants.mts'
 import {
+  createPurlCancellation,
   fetchPurlRecords,
   parsePurlRecord,
   readPurlResponse,
@@ -18,7 +19,7 @@ import {
 import { promiseWithResolvers } from '../../src/utils.mts'
 import { createPublicApiServer } from '../utils/public-api-server.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 import type { IncomingMessage } from 'node:http'
 
 const ARTIFACT = {
@@ -306,4 +307,62 @@ describe('PURL HTTP streaming', () => {
       ).rejects.toBeInstanceOf(RangeError)
     },
   )
+})
+
+it('inherits an already-aborted request signal', () => {
+  const ctx = createSdkApiContext({
+    baseUrl: 'https://api.test/v0/',
+    signal: AbortSignal.abort(),
+  })
+  const lifetime = createPurlCancellation(ctx)
+  expect(lifetime.context.requestOptions.signal.aborted).toBe(true)
+  lifetime.cancel()
+})
+
+it.each(['{"_type":"summary"}', '{"_type":"summary","value":{}}'])(
+  'rejects an incomplete summary: %s',
+  text => {
+    expect(() => parsePurlRecord(text)).toThrow('Invalid PURL record')
+  },
+)
+
+it('transforms records buffered without a raw response', async () => {
+  const transform = () => ({ ...ARTIFACT, name: 'renamed' })
+  const records = readPurlResponse(
+    createPurlResponse(undefined, JSON.stringify(ARTIFACT)),
+    transform,
+  )
+  expect((await records.next()).value).toEqual(transform())
+  expect((await records.next()).done).toBe(true)
+})
+
+it('does not schedule another batch after cancellation between batch results', async () => {
+  const controller = new AbortController()
+  let requests = 0
+  const server = await createPublicApiServer((request, response) => {
+    requests += 1
+    request.resume()
+    response.writeHead(404, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({ message: 'missing' }))
+  })
+  try {
+    const context = createSdkApiContext({ baseUrl: server.baseUrl, retries: 0 })
+    const records = streamBatchPurlRecords(
+      context,
+      'batch',
+      {
+        components: [{ purl: 'pkg:npm/first' }, { purl: 'pkg:npm/second' }],
+      },
+      { chunkSize: 1, concurrencyLimit: 1, signal: controller.signal },
+    )
+    expect((await records.next()).value).toMatchObject({
+      success: false,
+      status: 404,
+    })
+    controller.abort()
+    expect((await records.next()).done).toBe(true)
+    expect(requests).toBe(1)
+  } finally {
+    await server.close()
+  }
 })

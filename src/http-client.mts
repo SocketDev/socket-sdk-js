@@ -1,14 +1,14 @@
 /**
  * @file HTTP request helpers for the Socket SDK.
  */
-import { debugLog } from '@socketsecurity/lib/debug/output'
-import { isError } from '@socketsecurity/lib/errors/predicates'
-import { httpRequest } from '@socketsecurity/lib/http-request'
-import { parseJson } from '@socketsecurity/lib/json/parse'
-import { perfTimer } from '@socketsecurity/lib/perf/timer'
-import { DateNow } from '@socketsecurity/lib/primordials/date'
-import { SetCtor } from '@socketsecurity/lib/primordials/map-set'
-import { StringPrototypeTrim } from '@socketsecurity/lib/primordials/string'
+import { debugLog } from './utils/diagnostics.mts'
+import { isError } from './utils/values.mts'
+import { httpRequest } from './transport/request.mts'
+import { parseJson } from './utils/values.mts'
+import { perfTimer } from './utils/diagnostics.mts'
+import { DateNow } from './utils/primitives.mts'
+import { SetCtor } from './utils/primitives.mts'
+import { StringPrototypeTrim } from './utils/primitives.mts'
 
 import {
   MAX_RESPONSE_SIZE,
@@ -292,7 +292,7 @@ export async function getResponseJson(
       const responseJson = parseJson(responseBody)
       debugLog('API response:', responseJson)
       stopTimer({ success: true })
-      return responseJson
+      return responseJson as JsonValue
     } catch (e) {
       stopTimer({ error: true })
       if (e instanceof SyntaxError) {
@@ -317,9 +317,6 @@ export async function getResponseJson(
             '→ Response appears to be HTML, not JSON.',
             '→ This may indicate an API endpoint error or network interception.',
           )
-          /* c8 ignore next 3 - Empty responses are handled before JSON parsing, making this branch unreachable */
-        } else if (responseBody.length === 0) {
-          messageParts.push('→ Response body is empty when JSON was expected.')
         } else if (
           responseBody.includes('502 Bad Gateway') ||
           responseBody.includes('503 Service')

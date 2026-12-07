@@ -6,13 +6,13 @@ import crypto from 'node:crypto'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { httpJson } from '@socketsecurity/lib-stable/http-request'
-import { normalizePath } from '@socketsecurity/lib-stable/paths/normalize'
+import { httpRequest } from '../src/transport/request.mts'
+import { normalizePath } from '../src/utils/file-paths.mts'
 import { format } from 'oxfmt'
 
 import type { OpenAPI3 } from 'openapi-typescript'
 import type { FormatConfig } from 'oxfmt'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from './utils/files.mts'
 
 export type OpenApiVersion = 'v0' | 'v1'
 
@@ -203,7 +203,16 @@ export async function readOpenApiInputs(
   options: OpenApiInputOptions,
 ): Promise<OpenApiInput[]> {
   const opts = { __proto__: null, ...options } as typeof options
-  const download = opts.download ?? httpJson
+  const download =
+    opts.download ??
+    (async (url: string) => {
+      const response = await httpRequest(url, {
+        maxResponseSize: 50 * 1024 * 1024,
+      })
+      if (!response.ok)
+        throw new Error(`OpenAPI request failed (HTTP ${response.status})`)
+      return response.json()
+    })
   return Promise.all(
     OPENAPI_CONTRACTS.map(async contract => {
       const source = opts.sources?.[contract.version]

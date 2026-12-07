@@ -6,8 +6,8 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
-import { expect, it } from 'vitest'
+import { safeDelete } from '../../scripts/utils/files.mts'
+import { expect, it, vi } from 'vitest'
 
 import { checkPackageArtifact } from '../../scripts/package-artifact-is-complete.mts'
 
@@ -35,7 +35,7 @@ async function createPackageFixture(
   const files = {
     ...declarationFiles,
     'dist/index.js': 'export {}\n',
-    'dist/index.browser.js': 'export {}\n',
+    'dist/browser.js': 'export {}\n',
     'dist/testing.js': 'export {}\n',
     'dist/testing.d.mts': 'export {}\n',
     'dist/external/form-data.js': 'export {}\n',
@@ -83,7 +83,14 @@ async function withPackageFixture(
 
 it('ships declarations and resolves their imports without running package lifecycle scripts', async () => {
   await withPackageFixture(async sourcePath => {
-    await expect(checkPackageArtifact(sourcePath)).resolves.toBeUndefined()
+    const temp = path.join(path.dirname(sourcePath), 'temp with spaces')
+    await mkdir(temp)
+    const tmpdir = vi.spyOn(os, 'tmpdir').mockReturnValue(temp)
+    try {
+      await expect(checkPackageArtifact(sourcePath)).resolves.toBeUndefined()
+    } finally {
+      tmpdir.mockRestore()
+    }
   })
 })
 

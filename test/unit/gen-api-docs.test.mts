@@ -1,6 +1,6 @@
 import process from 'node:process'
 
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { spawn } from '../../scripts/utils/child.mts'
 import { describe, expect, it } from 'vitest'
 
 describe('API documentation generation', () => {

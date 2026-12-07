@@ -3,7 +3,12 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { validatePackageIntelligenceRequest } from '../../src/package-intelligence-v1.mts'
+import { createSdkApiContext } from '../../src/api-client.mts'
+import {
+  requireApiV1BaseUrl,
+  validatePackageIntelligenceRequestSize,
+  validatePackageIntelligenceRequest,
+} from '../../src/package-intelligence-v1.mts'
 
 function bodyWithUtf8Size(size: number): { packages: { purl: string }[] } {
   const packages = Array.from({ length: 100 }, () => ({ purl: 'a' }))
@@ -133,4 +138,23 @@ describe('package intelligence request validation', () => {
       ),
     ).toThrow(TypeError)
   })
+})
+
+it('derives the v1 API URL and rejects a custom base with no v0 path', () => {
+  expect(
+    requireApiV1BaseUrl(
+      createSdkApiContext({ baseUrl: 'https://api.test/v0/' }),
+    ),
+  ).toBe('https://api.test/v1/')
+  expect(() =>
+    requireApiV1BaseUrl(
+      createSdkApiContext({ baseUrl: 'https://api.test/custom/' }),
+    ),
+  ).toThrow('Missing v1 API URL')
+})
+
+it('rejects an unserializable package intelligence body', () => {
+  expect(() => validatePackageIntelligenceRequestSize(undefined)).toThrow(
+    'not serializable',
+  )
 })

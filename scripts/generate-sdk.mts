@@ -9,7 +9,7 @@ import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
+import { getDefaultLogger } from '../src/utils/diagnostics.mts'
 
 import { isMainModule } from './cli.mts'
 import { runMain } from './cli.mts'

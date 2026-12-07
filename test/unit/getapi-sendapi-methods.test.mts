@@ -19,7 +19,7 @@ import type {
   CustomResponseType,
   SocketSdkGenericResult,
 } from '../../src/index.mts'
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 import type { IncomingHttpHeaders } from 'node:http'
 
 describe('getApi and sendApi Methods', () => {

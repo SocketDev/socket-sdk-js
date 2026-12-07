@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 import { bufferStreamedErrorResponse } from '../../src/utils/response-stream.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 import type { IncomingMessage } from 'node:http'
 
 function streamingResponse(chunks: Iterable<Buffer>): HttpResponse {

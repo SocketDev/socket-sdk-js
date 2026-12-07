@@ -11,7 +11,7 @@ import {
   ResponseError,
 } from '../../src/http-client.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 
 export function mockHttpResponse(
   overrides: Partial<Omit<HttpResponse, 'body'>> & {

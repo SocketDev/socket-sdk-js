@@ -5,12 +5,12 @@
  *   until a 200 arrives. This helper drives that loop behind the scenes so
  *   callers only ever observe the final 200 result (or a bounded timeout).
  */
-import { debugLog } from '@socketsecurity/lib/debug/output'
-import { parseJson } from '@socketsecurity/lib/json/parse'
-import { isObject } from '@socketsecurity/lib/objects/predicates'
-import { DateNow } from '@socketsecurity/lib/primordials/date'
-import { ErrorCtor } from '@socketsecurity/lib/primordials/error'
-import { sleep as defaultSleep } from '@socketsecurity/lib/promises/timers'
+import { debugLog } from './diagnostics.mts'
+import { parseJson } from './values.mts'
+import { isObject } from './values.mts'
+import { DateNow } from './primitives.mts'
+import { ErrorCtor } from './primitives.mts'
+import { sleep as defaultSleep } from './lifecycle.mts'
 
 import { DEFAULT_POLL_INTERVAL, DEFAULT_POLL_TIMEOUT } from '../constants.mts'
 import { getResponseJson } from '../http-client.mts'
@@ -42,7 +42,7 @@ export type PollCachedScanOptions = {
   // DEFAULT_POLL_INTERVAL.
   pollIntervalMs?: number | undefined
   // Injectable clock and sleep for deterministic tests. Default to the real
-  // clock and the lib sleep helper. Fake timers advance that helper correctly.
+  // clock and the SDK sleep helper. Fake timers advance that helper correctly.
   now?: (() => number) | undefined
   sleep?: ((ms: number) => Promise<void>) | undefined
 }

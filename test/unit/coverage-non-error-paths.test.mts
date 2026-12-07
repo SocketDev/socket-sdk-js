@@ -25,7 +25,7 @@ import { promiseWithResolvers } from '../../src/utils.mts'
 import { setupLocalHttpServer } from '../utils/local-server.mts'
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 // =============================================================================
 // 1. file-upload.ts — createUploadRequest hooks and multi-file form data

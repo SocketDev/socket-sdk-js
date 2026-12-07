@@ -4,9 +4,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { memoize } from '@socketsecurity/lib/memo/memoize'
-import { once } from '@socketsecurity/lib/memo/once'
-import { ErrorCtor } from '@socketsecurity/lib/primordials/error'
+import { memoize } from './utils/cache.mts'
+import { once } from './utils/cache.mts'
+import { ErrorCtor } from './utils/primitives.mts'
 
 import type { SocketSdkOperations } from './types/core.mts'
 import type { ApiMethodName, QuotaCost } from './types/keys.mts'

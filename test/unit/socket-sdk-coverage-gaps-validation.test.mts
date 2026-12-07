@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
+import { getDefaultLogger } from '../../src/utils/diagnostics.mts'
 
 import { SocketSdk } from '../../src/index.mts'
 
@@ -274,5 +274,50 @@ describe('SocketSdk - File validation callbacks', () => {
       expect(result.success).toBe(false)
       warnSpy.mockRestore()
     })
+  })
+})
+
+it.each(['snapshot', 'scan', 'manifest'])(
+  'summarizes long unreadable file lists for %s uploads',
+  async operation => {
+    const sdk = new SocketSdk('token')
+    const files = Array.from(
+      { length: 6 },
+      (_, index) => `missing-manifest-${index}.json`,
+    )
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    try {
+      const result =
+        operation === 'snapshot'
+          ? await sdk.createDependenciesSnapshot(files)
+          : operation === 'scan'
+            ? await sdk.createFullScan('fixture', files, { repo: 'test-repo' })
+            : await sdk.uploadManifestFiles('fixture', files)
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('... and 3 more'),
+      )
+      expect(result).toMatchObject({
+        success: false,
+        status: 400,
+        cause: expect.stringContaining('... and 1 more'),
+      })
+    } finally {
+      warn.mockRestore()
+    }
+  },
+)
+
+it('uses the default error when a file validation callback rejects a full scan without a message', async () => {
+  const sdk = new SocketSdk('token', {
+    onFileValidation: () => ({ shouldContinue: false }),
+  })
+  expect(
+    await sdk.createFullScan('fixture', ['missing.json'], {
+      repo: 'test-repo',
+    }),
+  ).toMatchObject({
+    success: false,
+    status: 400,
+    error: 'File validation failed',
   })
 })

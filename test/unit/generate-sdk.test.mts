@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { generateSdkContracts } from '../../scripts/generate-sdk.mts'

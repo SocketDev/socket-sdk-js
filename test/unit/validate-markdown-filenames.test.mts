@@ -4,7 +4,7 @@
 
 import { fileURLToPath } from 'node:url'
 
-import { normalizePath } from '@socketsecurity/lib-stable/paths/normalize'
+import { normalizePath } from '../../src/utils/file-paths.mts'
 import { describe, expect, it } from 'vitest'
 
 import {

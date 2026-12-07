@@ -7,7 +7,7 @@ import { rolldown } from 'rolldown'
 import { afterAll } from 'vitest'
 
 import type { OutputOptions, RolldownOptions } from 'rolldown'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 const tempDirs: string[] = []
 

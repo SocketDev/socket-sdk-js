@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 
 import { describe, expect, it } from 'vitest'
 import { rolldown } from 'rolldown'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 import { SocketSdk } from '../../src/socket-sdk-class.mts'
 import { browserBuildConfig } from '../../.config/rolldown.browser.config.mts'
@@ -497,7 +497,7 @@ describe('package intelligence SDK transport', () => {
     try {
       const browserSdkModule: typeof import('../../src/index.mts') =
         await import(
-          pathToFileURL(path.join(outputDirectory, 'index.browser.mjs')).href
+          pathToFileURL(path.join(outputDirectory, 'browser.mjs')).href
         )
       const sdk = new browserSdkModule.SocketSdk('browser-token', {
         apiV1BaseUrl: `${local.baseUrl}v1/`,

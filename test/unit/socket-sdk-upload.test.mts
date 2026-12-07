@@ -13,7 +13,7 @@ import { Readable } from 'node:stream'
 
 import FormData from 'form-data'
 import nock from 'nock'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createRequestBodyForFilepaths,
@@ -24,7 +24,7 @@ import { SocketSdk } from '../../src/index.mts'
 import { tolerantSleep } from '../utils/timing.mts'
 import { setupNockEnvironment } from '../utils/environment.mts'
 import { FAST_TEST_CONFIG } from '../utils/fast-test-config.mts'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 // =============================================================================
 // File Upload Utilities
@@ -202,6 +202,24 @@ describe('File Upload - createUploadRequest', () => {
 
     expect(requestCalled).toBe(true)
     expect(responseCalled).toBe(true)
+  })
+
+  it('reports a failed upload to the response hook', async () => {
+    const form = new FormData()
+    form.append('name', 'test-package')
+    const onResponse = vi.fn()
+    const url = 'https://api.socket.dev'
+    nock(url).post('/upload').replyWithError('upload connection lost')
+    const error = await createUploadRequest(url, '/upload', form, {
+      hooks: { onResponse },
+    }).catch((cause: unknown) => cause)
+    expect(error).toBeInstanceOf(Error)
+    expect(onResponse).toHaveBeenCalledExactlyOnceWith({
+      method: 'POST',
+      url: url + '/upload',
+      duration: expect.any(Number),
+      error,
+    })
   })
 
   it('should handle upload errors', async () => {

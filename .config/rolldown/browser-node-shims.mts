@@ -17,36 +17,6 @@
 
 import type { Plugin } from 'rolldown'
 
-// `@socketsecurity/lib/dist/node/os.js` is a node-only runtime wrapper: its
-// `getNodeOs()` returns `require("os")` when `IS_NODE`, else `undefined`. lib's
-// `constants/platform.js` EAGERLY evaluates `const DARWIN = getOs() === 'darwin'`
-// at module load, and `getOs()` unconditionally calls `getNodeOs().platform()`.
-// In a browser `getNodeOs()` is `undefined`, so that eager line throws at load —
-// crashing the whole service worker before any SDK code runs. lib ships no
-// `browser` condition for this leaf, so replace it with a browser-safe wrapper
-// whose `getNodeOs()` returns empty-but-callable accessors. `getOs()`/`getArch()`
-// then resolve to '' (the platform vocab is only read by node-only pack tooling
-// the SDK never invokes in a browser).
-export const LIB_NODE_OS_PATTERN = /@socketsecurity\/lib\/dist\/node\/os\.js$/
-export const LIB_NODE_OS_STUB = `'use strict'
-const osShim = {
-  arch() { return '' },
-  platform() { return '' },
-  homedir() { return '/' },
-  tmpdir() { return '/tmp' },
-  release() { return '' },
-  type() { return '' },
-  EOL: '\\n',
-}
-function getNodeOs() { return osShim }
-module.exports = {
-  getNodeOs,
-  osArch: osShim.arch,
-  osHomedir: osShim.homedir,
-  osPlatform: osShim.platform,
-  osTmpdir: osShim.tmpdir,
-}`
-
 // Keyed by the builtin name (no `node:` prefix). Kept alphabetical.
 export const NODE_SHIMS: Record<string, string> = {
   // Functional no-op: lib's env isolated-overrides (used for test isolation)
@@ -107,6 +77,7 @@ function unavailable() {
 }
 const promisesShim = new Proxy({}, { get() { return unavailable } })
 module.exports = {
+  accessSync: unavailable,
   existsSync() { return false },
   readFileSync: unavailable,
   writeFileSync: unavailable,
@@ -367,11 +338,19 @@ function unavailable() {
 module.exports = { pipeline: unavailable, finished: unavailable }
 module.exports.default = module.exports`,
 
-  // Functional: pRetry backoff (lib promises/_internal) awaits setTimeout.
+  // Retry backoff uses the same cancellable timer interface in both builds.
   'timers/promises': `'use strict'
 module.exports = {
-  setTimeout(ms, value) {
-    return new Promise(resolve => setTimeout(() => resolve(value), ms || 0))
+  setTimeout(ms, value, { signal } = {}) {
+    return new Promise((resolve, reject) => {
+      if (signal && signal.aborted) { reject(signal.reason); return }
+      const abort = () => { clearTimeout(timer); reject(signal.reason) }
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener('abort', abort)
+        resolve(value)
+      }, ms || 0)
+      if (signal) signal.addEventListener('abort', abort, { once: true })
+    })
   },
   setImmediate(value) { return Promise.resolve(value) },
   setInterval() {

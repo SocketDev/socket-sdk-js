@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 
 import { tsPlugin } from '@sveltejs/acorn-typescript'
 import { Parser } from 'acorn'
-import { findUpSync } from '@socketsecurity/lib-stable/fs/find'
-import { isPlainObject } from '@socketsecurity/lib-stable/objects/predicates'
+import { findUpSync } from '../utils/files.mts'
+import { isPlainObject } from '../../src/utils/values.mts'
 
 const MAX_UNFOLDED_CODE_LINES = 20
 import { GROUPS, QUOTA_LABELS } from './groups.mts'

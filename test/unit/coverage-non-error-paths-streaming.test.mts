@@ -17,7 +17,7 @@ import { SocketSdk } from '../../src/index.mts'
 import { setupLocalHttpServer } from '../utils/local-server.mts'
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 // =============================================================================
 // 4f. socket-sdk-class.ts — downloadOrgFullScanFilesAsTar streaming (1929-1949)

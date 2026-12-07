@@ -2,10 +2,10 @@
  * @file Run child commands with explicit exit statuses.
  */
 
-import type { SpawnOptions } from '@socketsecurity/lib-stable/process/spawn/types'
+import type { SpawnOptions } from './utils/child.mts'
 
-import { isWin32 } from '@socketsecurity/lib-stable/constants/platform'
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { isWin32 } from './utils/env.mts'
+import { spawn } from './utils/child.mts'
 
 export type RunOptions = SpawnOptions & {
   args?: readonly string[] | undefined

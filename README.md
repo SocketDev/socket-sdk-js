@@ -53,6 +53,12 @@ const batchResult = await client.batchPackageFetch({
 
 </details>
 
+Clients share a default abort signal. To cancel their pending requests during
+shutdown, call `getAbortController().abort()` from your application's shutdown
+handler. This also cancels future requests that use the same signal. Pass a
+separate `signal` to `new SocketSdk(token, { signal })` for a client with an
+independent lifetime.
+
 ## Development
 
 <details>
