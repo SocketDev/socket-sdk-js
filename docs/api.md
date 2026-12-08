@@ -2638,7 +2638,7 @@ type CustomResponseType = 'response' | 'text' | 'json'
 
 Strict type for delete repository label result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L449).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L450).
 
 ```typescript
 type DeleteRepositoryLabelResult = {
@@ -2654,7 +2654,7 @@ type DeleteRepositoryLabelResult = {
 
 Strict type for delete operation result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L405).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L406).
 
 ```typescript
 type DeleteResult = {
@@ -2986,7 +2986,7 @@ type FullScanListData = {
 
 Strict type for full scan list result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L348).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L349).
 
 ```typescript
 type FullScanListResult = {
@@ -3024,7 +3024,7 @@ type FullScanManifestEntry = {
 
 Strict type for single full scan result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L359).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L360).
 
 ```typescript
 type FullScanResult = {
@@ -3354,6 +3354,7 @@ type ListRepositoriesOptions = {
   include_archived?: boolean | undefined
   page?: number | undefined
   per_page?: number | undefined
+  slug_prefix?: string | undefined
   sort?: 'name' | 'updated_at' | 'created_at' | undefined
   workspace?: string | undefined
 }
@@ -3628,7 +3629,7 @@ type OrgPurlQuery = PurlQuery & {
 
 Strict type for organization item.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L124).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L125).
 
 ```typescript
 type OrganizationItem = {
@@ -3644,7 +3645,7 @@ type OrganizationItem = {
 
 Strict type for organizations list result. The GET /organizations endpoint returns `organizations` as a map keyed by organization id (OpenAPI `additionalProperties`), not an array. Type it as a Record so consumers iterate with Object.values()/Object.entries().
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L381).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L382).
 
 ```typescript
 type OrganizationsResult = {
@@ -4212,7 +4213,7 @@ interface RawFetchResult {
 
 Strict type for repositories list data.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L135).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L136).
 
 ```typescript
 type RepositoriesListData = {
@@ -4225,7 +4226,7 @@ type RepositoriesListData = {
 
 Strict type for repositories list result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L394).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L395).
 
 ```typescript
 type RepositoriesListResult = {
@@ -4241,7 +4242,7 @@ type RepositoriesListResult = {
 
 Strict type for repository item.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L143).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L144).
 
 ```typescript
 type RepositoryItem = {
@@ -4348,7 +4349,7 @@ type RepositoryItem = {
 
 Strict type for repository label item.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L245).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L246).
 
 ```typescript
 type RepositoryLabelItem = {
@@ -4364,7 +4365,7 @@ type RepositoryLabelItem = {
 
 Strict type for single repository label result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L438).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L439).
 
 ```typescript
 type RepositoryLabelResult = {
@@ -4380,7 +4381,7 @@ type RepositoryLabelResult = {
 
 Strict type for repository labels list data.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L256).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L257).
 
 ```typescript
 type RepositoryLabelsListData = {
@@ -4393,7 +4394,7 @@ type RepositoryLabelsListData = {
 
 Strict type for repository labels list result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L427).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L428).
 
 ```typescript
 type RepositoryLabelsListResult = {
@@ -4409,7 +4410,7 @@ type RepositoryLabelsListResult = {
 
 Strict type for repository list item.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L264).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L265).
 
 ```typescript
 type RepositoryListItem = {
@@ -4474,7 +4475,7 @@ type RepositoryListItem = {
 
 Strict type for single repository result.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L416).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L417).
 
 ```typescript
 type RepositoryResult = {
@@ -5085,7 +5086,7 @@ type StartOrgFixComputationData = {
 
 Options for streaming a full scan.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L370).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L371).
 
 ```typescript
 type StreamFullScanOptions = {
@@ -5107,7 +5108,7 @@ type StreamOrgFullScanOptions = {
 
 Error result type for all SDK operations.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L324).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L325).
 
 ```typescript
 type StrictErrorResult = {
@@ -5123,7 +5124,7 @@ type StrictErrorResult = {
 
 Generic strict result type combining success and error.
 
-Declared in [src/types/strict.mts](../src/types/strict.mts#L335).
+Declared in [src/types/strict.mts](../src/types/strict.mts#L336).
 
 ```typescript
 type StrictResult<T> =
@@ -5947,19 +5948,19 @@ const scanFixtures = {
 
 #### `$defs` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9775).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9835).
 
 #### `components` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3085).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3125).
 
 #### `external` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9777).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9837).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L35257).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36011).
 
 #### `paths` (type)
 
@@ -5969,7 +5970,7 @@ Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L6).
 
 #### `webhooks` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3083).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3123).
 
 </details>
 
@@ -6041,19 +6042,19 @@ type OpReturnType<Operation> = Operation extends {
 
 #### `$defs` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1875).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L295).
 
 #### `components` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1866).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L286).
 
 #### `external` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1877).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L297).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1879).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L299).
 
 #### `paths` (type)
 
@@ -6061,6 +6062,6 @@ Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1
 
 #### `webhooks` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1864).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L284).
 
 </details>

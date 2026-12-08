@@ -57,8 +57,8 @@ export interface paths {
     /**
      * Create API Token.
      *
-     * Create an API Token. The API Token created must use a subset of
-     * permissions the API token creating them.
+     * Create an API token with the requested scopes or one named capability.
+     * The caller must be able to grant every scope.
      *
      * This endpoint consumes 10 units of your quota.
      *
@@ -98,7 +98,7 @@ export interface paths {
      *
      * This endpoint requires the following org token scopes:
      *
-     * - No Scopes Required, but authentication is required
+     * - Dependencies:list
      */
     post: operations['searchDependencies']
   }
@@ -765,8 +765,12 @@ export interface paths {
     /**
      * Update API Token.
      *
-     * Update an API Token. The API Token created must use a subset of
-     * permissions the API token creating them.
+     * Send a name and token identifier to rename an API token. For a full
+     * update, the caller must be able to grant the requested scopes. Capability
+     * assignments and capability token scopes cannot be edited. Set repository
+     * access when creating the token. Omit `resources` when updating other
+     * settings. Including the field, even as an empty array or null, rejects
+     * the entire update with HTTP 400.
      *
      * This endpoint consumes 10 units of your quota.
      *
@@ -848,6 +852,12 @@ export interface paths {
      * `notFound` artifacts, evaluated by the organization's policy, while every
      * other purlError stays: a timed-out input remains a `retryable` purlError,
      * so "no record" and "no answer" stay distinguishable.
+     *
+     * Inputs whose purl type is a valid spec type that Socket does not yet
+     * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+     * up. With `purlErrors=true` each returns a `purlError` naming the
+     * unsupported type, and `summary=true` counts them in
+     * `errors.purl_ecosystem_unsupported`.
      *
      * Use `poll=false` (default) to fail open and return the current known
      * state quickly. Use `poll=true` to fail closed and wait up to `timeoutSec`
@@ -967,6 +977,12 @@ export interface paths {
      * `notFound` artifacts, evaluated by the organization's policy, while every
      * other purlError stays: a timed-out input remains a `retryable` purlError,
      * so "no record" and "no answer" stay distinguishable.
+     *
+     * Inputs whose purl type is a valid spec type that Socket does not yet
+     * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+     * up. With `purlErrors=true` each returns a `purlError` naming the
+     * unsupported type, and `summary=true` counts them in
+     * `errors.purl_ecosystem_unsupported`.
      *
      * Use `poll=false` (default) to fail open and return the current known
      * state quickly. Use `poll=true` to fail closed and wait up to `timeoutSec`
@@ -1154,10 +1170,13 @@ export interface paths {
      *
      * Create an alert resolution. The `vigil_selector` describes which alerts
      * the resolution applies to; matching alerts are hidden after the next org
-     * snapshot. Returns the same row shape as the list endpoint. Tokens
-     * restricted to specific repositories may only create resolutions anchored
-     * to a single granted repository via `location.repo`; org-wide or
-     * multi-repository selectors require an org-wide token.
+     * snapshot. An optional `ends_at` makes the resolution stop applying at
+     * that time, so its alerts reopen; a resolution already past its `ends_at`
+     * does not block creating a new one with the same selector. Returns the
+     * same row shape as the list endpoint. Tokens restricted to specific
+     * repositories may only create resolutions anchored to a single granted
+     * repository via `location.repo`; org-wide or multi-repository selectors
+     * require an org-wide token.
      *
      * This endpoint consumes 1 unit of your quota.
      *
@@ -1414,6 +1433,23 @@ export interface paths {
      * - Alert-resolution:delete
      */
     delete: operations['deleteOrgAlertResolution']
+    /**
+     * Update Org Alert Resolution.
+     *
+     * Change or remove an active alert resolution's end date (`ends_at`).
+     * Nothing else about the resolution changes. A resolution that was deleted,
+     * or is already past its end date, returns 409; to end a resolution now,
+     * delete it. Returns the same row shape as the list endpoint. Tokens
+     * restricted to specific repositories may only update resolutions anchored
+     * to a granted repository.
+     *
+     * This endpoint consumes 1 unit of your quota.
+     *
+     * This endpoint requires the following org token scopes:
+     *
+     * - Alert-resolution:update
+     */
+    patch: operations['patchV0OrgsByOrgSlugAlertsResolutionsByUuid']
   }
   '/orgs/{org_slug}/triage/alerts/{uuid}': {
     /**
@@ -1555,9 +1591,13 @@ export interface paths {
      *
      * Stream all SBOM artifacts for a full scan.
      *
-     * This endpoint returns the latest, available alert data for artifacts in
-     * the full scan (stale while revalidate). Actively running analysis will be
-     * returned when available on subsequent runs.
+     * Every read returns a snapshot of the result from when the scan was built.
+     * Alerts and policy decisions are not recomputed on read. If the result is
+     * not built yet, the request waits for it, returning 202 if the build does
+     * not finish in time. To get an updated build with the current alerts,
+     * create a new scan with: POST
+     * /orgs/{org_slug}/full-scans/{full_scan_id}/rescan?mode=deep and read that
+     * scan.
      *
      * A vulnerability alert reports two statuses of its own:
      *
@@ -8317,6 +8357,10 @@ export interface components {
         /**
          * @default 0
          */
+        purl_ecosystem_unsupported: number
+        /**
+         * @default 0
+         */
         purl_ecosystem_not_enabled: number
         /**
          * @default 0
@@ -8644,6 +8688,15 @@ export interface components {
        * @default
        */
       action?: string
+      /**
+       * Action this alert keeps when a pull or merge request comment ignores
+       * its package (error, warn or monitor). Set on GET diff-scans/{id}, GET
+       * full-scans/diff and GET full-scans/{id}; absent when the ignore removes
+       * the alert.
+       *
+       * @default
+       */
+      actionAfterPullRequestIgnore?: string
       actionSource?: {
         /**
          * Type of action source (e.g., policy, override)
@@ -8726,6 +8779,13 @@ export interface components {
         [key: string]: unknown
       }
       alertPolicyRule?: components['schemas']['SocketAlertPolicyRule']
+      /**
+       * EXC ID of the policy exception that lifted the Block deciding this
+       * alert, leaving it at Monitor; absent otherwise.
+       *
+       * @default
+       */
+      actionExcId?: string
       /**
        * Index of the policy rule that triggered this action, for traceability
        * to security policies.
@@ -10619,6 +10679,14 @@ export interface operations {
                   } | null
                   [key: string]: unknown
                 }
+                /**
+                 * EXC ID of the policy exception that lifted the Block
+                 * deciding this alert, leaving it at Monitor; absent
+                 * otherwise.
+                 *
+                 * @default
+                 */
+                actionExcId?: string
                 [key: string]: unknown
               }[]
               [key: string]: unknown
@@ -11054,7 +11122,8 @@ export interface operations {
                * Format: uuid.
                *
                * The stable group UUID that remains constant across token
-               * rotations.
+               * rotations. OAuth tokens in one refresh family may share this
+               * UUID; use id or hash to identify one token.
                *
                * @default
                */
@@ -11107,10 +11176,14 @@ export interface operations {
                 | 'alert-policy:create'
                 | 'alert-policy:update'
                 | 'alert-policy:delete'
+                | 'policy-exception'
+                | 'policy-exception:list'
+                | 'policy-exception:read'
                 | 'alert-resolution'
                 | 'alert-resolution:list'
                 | 'alert-resolution:create'
                 | 'alert-resolution:read'
+                | 'alert-resolution:update'
                 | 'alert-resolution:delete'
                 | 'threat-campaigns'
                 | 'threat-campaigns:list'
@@ -11259,8 +11332,8 @@ export interface operations {
   /**
    * Create API Token.
    *
-   * Create an API Token. The API Token created must use a subset of permissions
-   * the API token creating them.
+   * Create an API token with the requested scopes or one named capability. The
+   * caller must be able to grant every scope.
    *
    * This endpoint consumes 10 units of your quota.
    *
@@ -11290,9 +11363,55 @@ export interface operations {
            */
           max_quota: number
           /**
+           * The visibility of the API Token. Warning: this field is deprecated
+           * and will be removed in the future.
+           *
+           * @default organization
+           *
+           * @enum {string}
+           */
+          visibility: 'admin' | 'organization'
+          /**
+           * Committer information to associate with the API Token.
+           */
+          committer: {
+            /**
+             * Email address of the committer.
+             *
+             * @default
+             */
+            email?: string
+            /**
+             * The source control provider for the committer.
+             *
+             * @default api
+             *
+             * @enum {string}
+             */
+            provider?: 'api' | 'azure' | 'bitbucket' | 'github' | 'gitlab'
+            /**
+             * Login name on the provider platform.
+             *
+             * @default
+             */
+            providerLoginName?: string
+            /**
+             * User ID on the provider platform.
+             *
+             * @default
+             */
+            providerUserId?: string
+          }
+          /**
+           * One named capability. Mutually exclusive with scopes.
+           *
+           * @default
+           */
+          capability?: string
+          /**
            * List of scopes granted to the API Token.
            */
-          scopes: (
+          scopes?: (
             | 'alerts'
             | 'alerts:list'
             | 'alerts:trend'
@@ -11304,10 +11423,14 @@ export interface operations {
             | 'alert-policy:create'
             | 'alert-policy:update'
             | 'alert-policy:delete'
+            | 'policy-exception'
+            | 'policy-exception:list'
+            | 'policy-exception:read'
             | 'alert-resolution'
             | 'alert-resolution:list'
             | 'alert-resolution:create'
             | 'alert-resolution:read'
+            | 'alert-resolution:update'
             | 'alert-resolution:delete'
             | 'threat-campaigns'
             | 'threat-campaigns:list'
@@ -11408,46 +11531,6 @@ export interface operations {
             | '*'
           )[]
           /**
-           * The visibility of the API Token. Warning: this field is deprecated
-           * and will be removed in the future.
-           *
-           * @default organization
-           *
-           * @enum {string}
-           */
-          visibility: 'admin' | 'organization'
-          /**
-           * Committer information to associate with the API Token.
-           */
-          committer: {
-            /**
-             * Email address of the committer.
-             *
-             * @default
-             */
-            email?: string
-            /**
-             * The source control provider for the committer.
-             *
-             * @default api
-             *
-             * @enum {string}
-             */
-            provider?: 'api' | 'azure' | 'bitbucket' | 'github' | 'gitlab'
-            /**
-             * Login name on the provider platform.
-             *
-             * @default
-             */
-            providerLoginName?: string
-            /**
-             * User ID on the provider platform.
-             *
-             * @default
-             */
-            providerUserId?: string
-          }
-          /**
            * Name for the API Token.
            *
            * @default api token
@@ -11513,6 +11596,138 @@ export interface operations {
              * @default
              */
             hash: string
+            /**
+             * Present and true for a capability token.
+             *
+             * @default false
+             */
+            is_capability_token?: boolean
+            /**
+             * @default
+             */
+            capability?: string
+            /**
+             * List of scopes granted to the API Token.
+             */
+            scopes?: (
+              | 'alerts'
+              | 'alerts:list'
+              | 'alerts:trend'
+              | 'socket-firewall-deployment'
+              | 'socket-firewall-deployment:update'
+              | 'alert-policy'
+              | 'alert-policy:list'
+              | 'alert-policy:read'
+              | 'alert-policy:create'
+              | 'alert-policy:update'
+              | 'alert-policy:delete'
+              | 'policy-exception'
+              | 'policy-exception:list'
+              | 'policy-exception:read'
+              | 'alert-resolution'
+              | 'alert-resolution:list'
+              | 'alert-resolution:create'
+              | 'alert-resolution:read'
+              | 'alert-resolution:update'
+              | 'alert-resolution:delete'
+              | 'threat-campaigns'
+              | 'threat-campaigns:list'
+              | 'api-tokens'
+              | 'api-tokens:create'
+              | 'api-tokens:update'
+              | 'api-tokens:revoke'
+              | 'api-tokens:rotate'
+              | 'api-tokens:list'
+              | 'audit-log'
+              | 'audit-log:list'
+              | 'dependencies'
+              | 'dependencies:list'
+              | 'dependencies:trend'
+              | 'fixes'
+              | 'fixes:list'
+              | 'full-scans'
+              | 'full-scans:list'
+              | 'full-scans:create'
+              | 'full-scans:delete'
+              | 'diff-scans'
+              | 'diff-scans:list'
+              | 'diff-scans:create'
+              | 'diff-scans:delete'
+              | 'entitlements'
+              | 'entitlements:list'
+              | 'historical'
+              | 'historical:snapshots-list'
+              | 'historical:snapshots-start'
+              | 'historical:alerts-list'
+              | 'historical:alerts-trend'
+              | 'historical:dependencies-list'
+              | 'historical:dependencies-trend'
+              | 'integration'
+              | 'integration:list'
+              | 'integration:create'
+              | 'integration:update'
+              | 'integration:delete'
+              | 'access-policy'
+              | 'access-policy:read'
+              | 'access-policy:attach'
+              | 'access-policy:update'
+              | 'license-policy'
+              | 'license-policy:update'
+              | 'license-policy:read'
+              | 'packages'
+              | 'packages:list'
+              | 'access-policy-definition'
+              | 'access-policy-definition:attach'
+              | 'access-policy-definition:read'
+              | 'access-policy-definition:update'
+              | 'report'
+              | 'report:list'
+              | 'report:read'
+              | 'report:write'
+              | 'repo'
+              | 'repo:list'
+              | 'repo:create'
+              | 'repo:update'
+              | 'repo:delete'
+              | 'repo-label'
+              | 'repo-label:list'
+              | 'repo-label:create'
+              | 'repo-label:update'
+              | 'repo-label:delete'
+              | 'security-policy'
+              | 'security-policy:update'
+              | 'security-policy:read'
+              | 'socket-basics'
+              | 'socket-basics:read'
+              | 'telemetry-policy'
+              | 'telemetry-policy:update'
+              | 'telemetry-events'
+              | 'telemetry-events:list'
+              | 'threat-feed'
+              | 'threat-feed:list'
+              | 'triage'
+              | 'triage:alerts-list'
+              | 'triage:alerts-update'
+              | 'uploaded-artifacts'
+              | 'uploaded-artifacts:create'
+              | 'uploaded-artifacts:list'
+              | 'private-artifacts'
+              | 'private-artifacts:create'
+              | 'private-artifacts:list'
+              | 'private-artifacts:delete'
+              | 'vulnerability-feed'
+              | 'vulnerability-feed:list'
+              | 'webhooks'
+              | 'webhooks:create'
+              | 'webhooks:list'
+              | 'webhooks:update'
+              | 'webhooks:delete'
+              | 'openid'
+              | 'profile'
+              | 'email'
+              | 'selected-organization'
+              | '*'
+            )[]
             [key: string]: unknown
           }
         }
@@ -11577,7 +11792,7 @@ export interface operations {
    *
    * This endpoint requires the following org token scopes:
    *
-   * - No Scopes Required, but authentication is required
+   * - Dependencies:list
    */
   searchDependencies: {
     requestBody?: {
@@ -12515,6 +12730,14 @@ export interface operations {
                  * @default
                  */
                 category: string
+                /**
+                 * EXC ID of the policy exception that lifted the Block
+                 * deciding this alert, leaving it at Monitor; absent
+                 * otherwise.
+                 *
+                 * @default
+                 */
+                actionExcId?: string
                 /**
                  * @default
                  */
@@ -15452,8 +15675,9 @@ export interface operations {
       }
     }
     /**
-     * The API token identifier to revoke. Provide uuid (recommended), id,
-     * token, or hash. May provide uuid+hash together for validation.
+     * The API token identifier to revoke. Provide id, token, hash, or an
+     * unambiguous uuid. Use uuid+hash to select one token within a shared
+     * group.
      */
     requestBody?: {
       content: {
@@ -15527,8 +15751,9 @@ export interface operations {
       }
     }
     /**
-     * The API Token identifier to rotate. Provide uuid (recommended), id,
-     * token, or hash. May provide uuid+hash together for validation.
+     * The API Token identifier to rotate. Provide id, token, hash, or an
+     * unambiguous uuid. Use uuid+hash to select one token within a shared
+     * group.
      */
     requestBody?: {
       content: {
@@ -15567,20 +15792,6 @@ export interface operations {
         content: {
           'application/json': {
             /**
-             * The database ID of the new API token.
-             *
-             * @default
-             */
-            id: string
-            /**
-             * Format: uuid.
-             *
-             * The stable group UUID (unchanged after rotation)
-             *
-             * @default
-             */
-            group_uuid: string
-            /**
              * Format: uuid.
              *
              * ID of the Socket user who created the API Token.
@@ -15589,6 +15800,15 @@ export interface operations {
              */
             created_by: string | null
             /**
+             * Format: uuid.
+             *
+             * The stable group UUID that remains constant across token
+             * rotations.
+             *
+             * @default
+             */
+            group_uuid: string
+            /**
              * @default
              */
             token: string
@@ -15596,6 +15816,144 @@ export interface operations {
              * @default
              */
             hash: string
+            /**
+             * Present and true for a capability token.
+             *
+             * @default false
+             */
+            is_capability_token?: boolean
+            /**
+             * @default
+             */
+            capability?: string
+            /**
+             * List of scopes granted to the API Token.
+             */
+            scopes?: (
+              | 'alerts'
+              | 'alerts:list'
+              | 'alerts:trend'
+              | 'socket-firewall-deployment'
+              | 'socket-firewall-deployment:update'
+              | 'alert-policy'
+              | 'alert-policy:list'
+              | 'alert-policy:read'
+              | 'alert-policy:create'
+              | 'alert-policy:update'
+              | 'alert-policy:delete'
+              | 'policy-exception'
+              | 'policy-exception:list'
+              | 'policy-exception:read'
+              | 'alert-resolution'
+              | 'alert-resolution:list'
+              | 'alert-resolution:create'
+              | 'alert-resolution:read'
+              | 'alert-resolution:update'
+              | 'alert-resolution:delete'
+              | 'threat-campaigns'
+              | 'threat-campaigns:list'
+              | 'api-tokens'
+              | 'api-tokens:create'
+              | 'api-tokens:update'
+              | 'api-tokens:revoke'
+              | 'api-tokens:rotate'
+              | 'api-tokens:list'
+              | 'audit-log'
+              | 'audit-log:list'
+              | 'dependencies'
+              | 'dependencies:list'
+              | 'dependencies:trend'
+              | 'fixes'
+              | 'fixes:list'
+              | 'full-scans'
+              | 'full-scans:list'
+              | 'full-scans:create'
+              | 'full-scans:delete'
+              | 'diff-scans'
+              | 'diff-scans:list'
+              | 'diff-scans:create'
+              | 'diff-scans:delete'
+              | 'entitlements'
+              | 'entitlements:list'
+              | 'historical'
+              | 'historical:snapshots-list'
+              | 'historical:snapshots-start'
+              | 'historical:alerts-list'
+              | 'historical:alerts-trend'
+              | 'historical:dependencies-list'
+              | 'historical:dependencies-trend'
+              | 'integration'
+              | 'integration:list'
+              | 'integration:create'
+              | 'integration:update'
+              | 'integration:delete'
+              | 'access-policy'
+              | 'access-policy:read'
+              | 'access-policy:attach'
+              | 'access-policy:update'
+              | 'license-policy'
+              | 'license-policy:update'
+              | 'license-policy:read'
+              | 'packages'
+              | 'packages:list'
+              | 'access-policy-definition'
+              | 'access-policy-definition:attach'
+              | 'access-policy-definition:read'
+              | 'access-policy-definition:update'
+              | 'report'
+              | 'report:list'
+              | 'report:read'
+              | 'report:write'
+              | 'repo'
+              | 'repo:list'
+              | 'repo:create'
+              | 'repo:update'
+              | 'repo:delete'
+              | 'repo-label'
+              | 'repo-label:list'
+              | 'repo-label:create'
+              | 'repo-label:update'
+              | 'repo-label:delete'
+              | 'security-policy'
+              | 'security-policy:update'
+              | 'security-policy:read'
+              | 'socket-basics'
+              | 'socket-basics:read'
+              | 'telemetry-policy'
+              | 'telemetry-policy:update'
+              | 'telemetry-events'
+              | 'telemetry-events:list'
+              | 'threat-feed'
+              | 'threat-feed:list'
+              | 'triage'
+              | 'triage:alerts-list'
+              | 'triage:alerts-update'
+              | 'uploaded-artifacts'
+              | 'uploaded-artifacts:create'
+              | 'uploaded-artifacts:list'
+              | 'private-artifacts'
+              | 'private-artifacts:create'
+              | 'private-artifacts:list'
+              | 'private-artifacts:delete'
+              | 'vulnerability-feed'
+              | 'vulnerability-feed:list'
+              | 'webhooks'
+              | 'webhooks:create'
+              | 'webhooks:list'
+              | 'webhooks:update'
+              | 'webhooks:delete'
+              | 'openid'
+              | 'profile'
+              | 'email'
+              | 'selected-organization'
+              | '*'
+            )[]
+            /**
+             * The database ID of the new API token.
+             *
+             * @default
+             */
+            id: string
             [key: string]: unknown
           }
         }
@@ -15658,8 +16016,12 @@ export interface operations {
   /**
    * Update API Token.
    *
-   * Update an API Token. The API Token created must use a subset of permissions
-   * the API token creating them.
+   * Send a name and token identifier to rename an API token. For a full update,
+   * the caller must be able to grant the requested scopes. Capability
+   * assignments and capability token scopes cannot be edited. Set repository
+   * access when creating the token. Omit `resources` when updating other
+   * settings. Including the field, even as an empty array or null, rejects the
+   * entire update with HTTP 400.
    *
    * This endpoint consumes 10 units of your quota.
    *
@@ -15687,11 +16049,11 @@ export interface operations {
            *
            * @default 1000
            */
-          max_quota: number
+          max_quota?: number
           /**
            * List of scopes granted to the API Token.
            */
-          scopes: (
+          scopes?: (
             | 'alerts'
             | 'alerts:list'
             | 'alerts:trend'
@@ -15703,10 +16065,14 @@ export interface operations {
             | 'alert-policy:create'
             | 'alert-policy:update'
             | 'alert-policy:delete'
+            | 'policy-exception'
+            | 'policy-exception:list'
+            | 'policy-exception:read'
             | 'alert-resolution'
             | 'alert-resolution:list'
             | 'alert-resolution:create'
             | 'alert-resolution:read'
+            | 'alert-resolution:update'
             | 'alert-resolution:delete'
             | 'threat-campaigns'
             | 'threat-campaigns:list'
@@ -15814,11 +16180,11 @@ export interface operations {
            *
            * @enum {string}
            */
-          visibility: 'admin' | 'organization'
+          visibility?: 'admin' | 'organization'
           /**
            * Committer information to associate with the API Token.
            */
-          committer: {
+          committer?: {
             /**
              * Email address of the committer.
              *
@@ -15855,8 +16221,8 @@ export interface operations {
           /**
            * Format: uuid.
            *
-           * The stable group UUID to update (provide uuid, id, token, or hash.
-           * May provide uuid+hash together for validation)
+           * The stable group UUID to update. Shared groups require a matching
+           * hash; id, token, or hash alone also identify one token.
            *
            * @default
            */
@@ -15899,6 +16265,7 @@ export interface operations {
           }
         }
       }
+      400: components['responses']['SocketBadRequest']
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
@@ -16074,6 +16441,12 @@ export interface operations {
    * `notFound` artifacts, evaluated by the organization's policy, while every
    * other purlError stays: a timed-out input remains a `retryable` purlError,
    * so "no record" and "no answer" stay distinguishable.
+   *
+   * Inputs whose purl type is a valid spec type that Socket does not yet
+   * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+   * up. With `purlErrors=true` each returns a `purlError` naming the
+   * unsupported type, and `summary=true` counts them in
+   * `errors.purl_ecosystem_unsupported`.
    *
    * Use `poll=false` (default) to fail open and return the current known state
    * quickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for
@@ -16294,6 +16667,12 @@ export interface operations {
    * `notFound` artifacts, evaluated by the organization's policy, while every
    * other purlError stays: a timed-out input remains a `retryable` purlError,
    * so "no record" and "no answer" stay distinguishable.
+   *
+   * Inputs whose purl type is a valid spec type that Socket does not yet
+   * support (for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked
+   * up. With `purlErrors=true` each returns a `purlError` naming the
+   * unsupported type, and `summary=true` counts them in
+   * `errors.purl_ecosystem_unsupported`.
    *
    * Use `poll=false` (default) to fail open and return the current known state
    * quickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for
@@ -17459,6 +17838,22 @@ export interface operations {
                * @default
                */
               updated_at: string
+              /**
+               * ISO-8601 timestamp when the resolution stops applying and its
+               * alerts reopen. Null if it has no end date.
+               *
+               * @default
+               */
+              ends_at: string | null
+              /**
+               * Why the resolution stopped applying. One of: restored,
+               * expired. Null while it is active.
+               *
+               * @default restored
+               *
+               * @enum {string|null}
+               */
+              end_reason: 'restored' | 'expired' | null
               [key: string]: unknown
             }[]
             /**
@@ -17481,10 +17876,13 @@ export interface operations {
    *
    * Create an alert resolution. The `vigil_selector` describes which alerts the
    * resolution applies to; matching alerts are hidden after the next org
-   * snapshot. Returns the same row shape as the list endpoint. Tokens
-   * restricted to specific repositories may only create resolutions anchored to
-   * a single granted repository via `location.repo`; org-wide or
-   * multi-repository selectors require an org-wide token.
+   * snapshot. An optional `ends_at` makes the resolution stop applying at that
+   * time, so its alerts reopen; a resolution already past its `ends_at` does
+   * not block creating a new one with the same selector. Returns the same row
+   * shape as the list endpoint. Tokens restricted to specific repositories may
+   * only create resolutions anchored to a single granted repository via
+   * `location.repo`; org-wide or multi-repository selectors require an org-wide
+   * token.
    *
    * This endpoint consumes 1 unit of your quota.
    *
@@ -17543,6 +17941,15 @@ export interface operations {
            * @default
            */
           comment?: string | null
+          /**
+           * ISO 8601 date-time with a timezone offset (e.g.
+           * `2030-01-31T00:00:00Z`) when the resolution stops applying and its
+           * alerts reopen. Must be in the future and at most 3650 days away.
+           * Omit or null for no end date.
+           *
+           * @default
+           */
+          ends_at?: string | null
         }
       }
     }
@@ -17660,6 +18067,22 @@ export interface operations {
              * @default
              */
             updated_at: string
+            /**
+             * ISO-8601 timestamp when the resolution stops applying and its
+             * alerts reopen. Null if it has no end date.
+             *
+             * @default
+             */
+            ends_at: string | null
+            /**
+             * Why the resolution stopped applying. One of: restored, expired.
+             * Null while it is active.
+             *
+             * @default restored
+             *
+             * @enum {string|null}
+             */
+            end_reason: 'restored' | 'expired' | null
             /**
              * True when `?dry_run=true` (or `1` / `yes`) rehearsed the write;
              * nothing was persisted.
@@ -17784,6 +18207,22 @@ export interface operations {
              * @default
              */
             updated_at: string
+            /**
+             * ISO-8601 timestamp when the resolution stops applying and its
+             * alerts reopen. Null if it has no end date.
+             *
+             * @default
+             */
+            ends_at: string | null
+            /**
+             * Why the resolution stopped applying. One of: restored, expired.
+             * Null while it is active.
+             *
+             * @default restored
+             *
+             * @enum {string|null}
+             */
+            end_reason: 'restored' | 'expired' | null
             /**
              * True when `?dry_run=true` (or `1` / `yes`) rehearsed the write;
              * nothing was persisted.
@@ -19246,6 +19685,11 @@ export interface operations {
          * string), only repos in that workspace are returned.
          */
         workspace?: string
+        /**
+         * Only return repositories whose slug starts with this value
+         * (case-insensitive). An empty value returns all repositories.
+         */
+        slug_prefix?: string
       }
       path: {
         /**
@@ -20755,6 +21199,22 @@ export interface operations {
              * @default
              */
             updated_at: string
+            /**
+             * ISO-8601 timestamp when the resolution stops applying and its
+             * alerts reopen. Null if it has no end date.
+             *
+             * @default
+             */
+            ends_at: string | null
+            /**
+             * Why the resolution stopped applying. One of: restored, expired.
+             * Null while it is active.
+             *
+             * @default restored
+             *
+             * @enum {string|null}
+             */
+            end_reason: 'restored' | 'expired' | null
             [key: string]: unknown
           }
         }
@@ -20812,6 +21272,208 @@ export interface operations {
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
+      429: components['responses']['SocketTooManyRequestsResponse']
+    }
+  }
+  /**
+   * Update Org Alert Resolution.
+   *
+   * Change or remove an active alert resolution's end date (`ends_at`). Nothing
+   * else about the resolution changes. A resolution that was deleted, or is
+   * already past its end date, returns 409; to end a resolution now, delete it.
+   * Returns the same row shape as the list endpoint. Tokens restricted to
+   * specific repositories may only update resolutions anchored to a granted
+   * repository.
+   *
+   * This endpoint consumes 1 unit of your quota.
+   *
+   * This endpoint requires the following org token scopes:
+   *
+   * - Alert-resolution:update
+   */
+  patchV0OrgsByOrgSlugAlertsResolutionsByUuid: {
+    parameters: {
+      query?: {
+        /**
+         * Rehearse the write: authorize and validate the request and return the
+         * response body a real write would produce, then discard it. Accepts
+         * `true`, `1`, or `yes`. Other present values return 400 so a typo
+         * cannot persist. Nothing is persisted. A dry-run success is HTTP 200
+         * with `dry_run: true`, not 201.
+         */
+        dry_run?: boolean
+      }
+      path: {
+        /**
+         * The slug of the organization.
+         */
+        org_slug: string
+        /**
+         * The UUID of the alert resolution to update.
+         */
+        uuid: string
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * ISO 8601 date-time with a timezone offset (e.g.
+           * `2030-01-31T00:00:00Z`) when the resolution stops applying and its
+           * alerts reopen. Must be in the future and at most 3650 days away.
+           * Null removes the end date.
+           */
+          ends_at: string | null
+        }
+      }
+    }
+    responses: {
+      /**
+       * The updated alert resolution. On a dry run, `dry_run` is true and
+       * nothing was persisted.
+       */
+      200: {
+        content: {
+          'application/json': {
+            /**
+             * The UUID of the resolution.
+             *
+             * @default
+             */
+            uuid: string
+            /**
+             * The reason the alert was resolved. One of: false_positive,
+             * remediated, tolerable_risk, other.
+             *
+             * @default other
+             *
+             * @enum {string}
+             */
+            reason: 'false_positive' | 'remediated' | 'tolerable_risk' | 'other'
+            /**
+             * Free-form reason text when `reason` is `other`.
+             *
+             * @default
+             */
+            reason_text: string | null
+            /**
+             * Operator-provided comment.
+             *
+             * @default
+             */
+            comment: string | null
+            /**
+             * The full selector describing which alerts the resolution applies
+             * to. The anchor fields below are a derived summary — compound
+             * selectors (e.g. `$or` over several repos) cannot be summarized
+             * and read back as null anchors, so this is the source of truth.
+             *
+             * @default null
+             */
+            vigil_selector: {
+              [key: string]: unknown
+            }
+            /**
+             * Alert type the resolution scopes to (e.g. criticalCVE). Null if
+             * the resolution applies to multiple alert types.
+             *
+             * @default
+             */
+            alert_type: string | null
+            /**
+             * Repository full name the resolution scopes to. Null if not scoped
+             * to a single repo.
+             *
+             * @default
+             */
+            repo: string | null
+            /**
+             * Repository label the resolution scopes to. Null if not scoped to
+             * a label.
+             *
+             * @default
+             */
+            repo_label: string | null
+            /**
+             * Package ecosystem the resolution scopes to (e.g. npm, pypi). Null
+             * if not scoped to a single ecosystem.
+             *
+             * @default
+             */
+            artifact_type: string | null
+            /**
+             * Package namespace/scope the resolution scopes to. Null if not
+             * scoped to a namespace.
+             *
+             * @default
+             */
+            artifact_namespace: string | null
+            /**
+             * Package name the resolution scopes to. Null if not scoped to a
+             * single package.
+             *
+             * @default
+             */
+            artifact_name: string | null
+            /**
+             * Package version the resolution scopes to. Extracted from the
+             * resolution selector at read time; null if the resolution applies
+             * to multiple versions or no single version.
+             *
+             * @default
+             */
+            artifact_version: string | null
+            /**
+             * User ID that created the resolution. Null for system-created
+             * resolutions.
+             *
+             * @default
+             */
+            resolved_by: string | null
+            /**
+             * ISO-8601 creation timestamp.
+             *
+             * @default
+             */
+            created_at: string
+            /**
+             * ISO-8601 last-update timestamp.
+             *
+             * @default
+             */
+            updated_at: string
+            /**
+             * ISO-8601 timestamp when the resolution stops applying and its
+             * alerts reopen. Null if it has no end date.
+             *
+             * @default
+             */
+            ends_at: string | null
+            /**
+             * Why the resolution stopped applying. One of: restored, expired.
+             * Null while it is active.
+             *
+             * @default restored
+             *
+             * @enum {string|null}
+             */
+            end_reason: 'restored' | 'expired' | null
+            /**
+             * True when `?dry_run=true` (or `1` / `yes`) rehearsed the write;
+             * nothing was persisted.
+             *
+             * @default false
+             */
+            dry_run?: boolean
+            [key: string]: unknown
+          }
+        }
+      }
+      400: components['responses']['SocketBadRequest']
+      401: components['responses']['SocketUnauthorized']
+      403: components['responses']['SocketForbidden']
+      404: components['responses']['SocketNotFoundResponse']
+      409: components['responses']['SocketConflict']
       429: components['responses']['SocketTooManyRequestsResponse']
     }
   }
@@ -21687,6 +22349,19 @@ export interface operations {
        * The difference between the two Full Scans in the diff scan.
        */
       200: {
+        headers: {
+          /**
+           * Set to 1 when the response is served from the stored result. Only
+           * sent with cached or if_cached.
+           */
+          'X-Socket-Immutable-Scan-Cached'?: '1'
+          /**
+           * When the stored result was built, as an ISO 8601 timestamp. Only
+           * sent with cached or if_cached, and absent when the build time is
+           * unknown.
+           */
+          'X-Socket-Scanned-At'?: string
+        }
         content: {
           'application/json': {
             diff_scan: {
@@ -21985,9 +22660,13 @@ export interface operations {
    *
    * Stream all SBOM artifacts for a full scan.
    *
-   * This endpoint returns the latest, available alert data for artifacts in the
-   * full scan (stale while revalidate). Actively running analysis will be
-   * returned when available on subsequent runs.
+   * Every read returns a snapshot of the result from when the scan was built.
+   * Alerts and policy decisions are not recomputed on read. If the result is
+   * not built yet, the request waits for it, returning 202 if the build does
+   * not finish in time. To get an updated build with the current alerts, create
+   * a new scan with: POST
+   * /orgs/{org_slug}/full-scans/{full_scan_id}/rescan?mode=deep and read that
+   * scan.
    *
    * A vulnerability alert reports two statuses of its own:
    *
@@ -22006,7 +22685,7 @@ export interface operations {
    */
   getOrgFullScan: {
     parameters: {
-      query: {
+      query?: {
         /**
          * Control which alert priority fields to include in the response. Set
          * to "true" to include all fields, "false" to exclude all fields, or
@@ -22018,7 +22697,7 @@ export interface operations {
          * Include scores event in the response. include_scores_details implies
          * this flag.
          */
-        include_scores: boolean
+        include_scores?: boolean
         /**
          * Control which score detail fields to include in the scores event. Set
          * to "true" to include all fields, "false" to exclude all fields, or
@@ -22030,16 +22709,15 @@ export interface operations {
          * Include license details in the response. This can increase the
          * response size significantly.
          */
-        include_license_details: boolean
+        include_license_details?: boolean
         /**
-         * Return cached immutable scan results. When enabled and results are
-         * cached, returns the pre-computed scan. When results are not yet
-         * cached, returns 202 Accepted and enqueues a background job.
+         * Return the cached immutable scan results when they exist, otherwise
+         * return 202 Accepted and enqueue a background job.
          */
         cached?: boolean
         /**
-         * Return the cached immutable scan results when they exist, otherwise 404.
-         * Never enqueues a scan job. Implies cached.
+         * Return the cached immutable scan results when they exist, otherwise
+         * return 404 Not Found. Never enqueues a scan job. Implies cached.
          */
         if_cached?: boolean
       }
@@ -22056,10 +22734,23 @@ export interface operations {
     }
     responses: {
       /**
-       * Socket issue lists and scores for all packages, followed by a final
-       * scores event.
+       * Socket issue lists for all packages. With include_scores or
+       * include_scores_details, a scores event is always the last line, except
+       * for results stored before 2026-03-25 (see X-Socket-Scanned-At), which
+       * have none. Without said flags there is no scores event.
        */
       200: {
+        headers: {
+          /**
+           * Set to 1 when the response is served from the stored result.
+           */
+          'X-Socket-Immutable-Scan-Cached': '1'
+          /**
+           * When the stored result was built, as an ISO 8601 timestamp. Absent
+           * when the build time is unknown.
+           */
+          'X-Socket-Scanned-At'?: string
+        }
         content: {
           'application/x-ndjson':
             | components['schemas']['SocketScanArtifact']
@@ -26652,6 +27343,26 @@ export interface operations {
                */
               incomplete: boolean
               /**
+               * Counts of the new alerts the alerts comment reports, by action.
+               * Null when incomplete is true, because alerts are not computed
+               * from an imbalanced diff.
+               */
+              alert_counts: {
+                /**
+                 * Number of new alerts with the Block action.
+                 *
+                 * @default 0
+                 */
+                blocking: number
+                /**
+                 * Number of new alerts with the Warn action.
+                 *
+                 * @default 0
+                 */
+                warning: number
+                [key: string]: unknown
+              } | null
+              /**
                * The platform the comments were rendered for.
                *
                * @default github
@@ -29607,6 +30318,29 @@ export interface operations {
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
+      /**
+       * This socket-cli version cannot apply this organization's Policies.
+       */
+      409: {
+        content: {
+          'application/json': {
+            error: {
+              /**
+               * @default
+               */
+              message: string
+              /**
+               * @default null
+               */
+              details: {
+                [key: string]: unknown
+              } | null
+              [key: string]: unknown
+            }
+            [key: string]: unknown
+          }
+        }
+      }
       429: components['responses']['SocketTooManyRequestsResponse']
     }
   }
@@ -33556,10 +34290,10 @@ export interface operations {
           | 'AdminOauthClientUpdated'
           | 'AdminOauthClientDeleted'
           | 'AdminOauthClientSecretRotated'
+          | 'AdminOauthClientTokensRevoked'
           | 'AdminSyncGithubInstall'
           | 'AdminTriggerFullScan'
           | 'AdminUnlinkGithubInstall'
-          | 'AdminUpdateCustomerCampaignAlerts'
           | 'AdminUpdateGithubInstallWorkspace'
           | 'AdminUpdateGithubInstallationSettings'
           | 'AdminUpdateOrganizationSetting'
@@ -33576,6 +34310,9 @@ export interface operations {
           | 'CreateAccessPolicyAttachment'
           | 'CreateServiceAccount'
           | 'UpdateServiceAccount'
+          | 'CreateOrganizationInvitationLink'
+          | 'RemoveOrganizationInvitationLink'
+          | 'UpdateOrganizationInvitationLink'
           | 'DisableServiceAccount'
           | 'RevokeServiceAccount'
           | 'AssignServiceAccountRoles'
@@ -33594,6 +34331,7 @@ export interface operations {
           | 'CreateTicket'
           | 'CreateTicketingConfiguration'
           | 'CreateTicketingDestination'
+          | 'BulkMigrateTicketingDestinations'
           | 'CoanaCliLegacyModeCutoffUpdated'
           | 'CoanaCliLegacyModeDemoteOrg'
           | 'CoanaCliLegacyModePromoteOrg'
@@ -33615,6 +34353,7 @@ export interface operations {
           | 'DeleteRepoAccessRule'
           | 'DeleteReport'
           | 'DeleteRepository'
+          | 'CloseArchivedRepositoryAlerts'
           | 'DeleteTicketingConfiguration'
           | 'DeleteTicketingDestination'
           | 'DeleteWebhook'
@@ -33631,6 +34370,7 @@ export interface operations {
           | 'EndPolicyException'
           | 'EnqueueAutopatchMergeRun'
           | 'EnqueueAutopatchPrepareJob'
+          | 'ExpireAlertResolution'
           | 'FinalizeAlertPolicyMigration'
           | 'OrganizationIpPolicyDenied'
           | 'OptOutRulesAndPolicies'
@@ -33660,6 +34400,7 @@ export interface operations {
           | 'RemoveMember'
           | 'ReorderAlertPolicyRules'
           | 'RequestPolicyException'
+          | 'JoinPolicyExceptionRequest'
           | 'RollbackAlertPolicyMigration'
           | 'ResetInvitationLink'
           | 'ResetOrganizationSettingToDefault'
@@ -33687,6 +34428,7 @@ export interface operations {
           | 'SvdImportLegacyGithubMatches'
           | 'SvdImportLegacyOnlyGhsas'
           | 'SvdImportLegacyOverlay'
+          | 'SvdReemitGithubRepoAdvisories'
           | 'SvdReprocessClusters'
           | 'SvdRetransformGhsaMirror'
           | 'SvdSeedLegacyGithubMatches'
@@ -33700,6 +34442,7 @@ export interface operations {
           | 'UpdateAlertPolicy'
           | 'UpdateAlertPolicyRule'
           | 'UpdateAlertNote'
+          | 'UpdateAlertResolution'
           | 'UpdateAccessPolicyAttachment'
           | 'UpdateAccessPolicy'
           | 'UpdateOrganizationPolicyEnforcement'
@@ -33734,6 +34477,17 @@ export interface operations {
           | 'OAuthClientDisabled'
           | 'OAuthClientEnabled'
           | 'OAuthClientDeleted'
+          | 'OAuthClientEnrollmentDeleted'
+          | 'OAuthManagementPolicyCreated'
+          | 'OAuthManagementPolicyUpdated'
+          | 'OAuthManagementPolicyArchived'
+          | 'OAuthManagementPolicyReactivated'
+          | 'OAuthManagementPolicyDeleted'
+          | 'OAuthManagementBindingAdded'
+          | 'OAuthManagementBindingRemoved'
+          | 'OAuthManagementRoleCapabilitiesChanged'
+          | 'OAuthManagementRoleAssignment'
+          | 'OAuthManagementDefaultProvisioned'
         /**
          * Number of events per page.
          */

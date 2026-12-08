@@ -114,6 +114,7 @@ export type ListRepositoriesOptions = {
   include_archived?: boolean | undefined
   page?: number | undefined
   per_page?: number | undefined
+  slug_prefix?: string | undefined
   sort?: 'name' | 'updated_at' | 'created_at' | undefined
   workspace?: string | undefined
 }
