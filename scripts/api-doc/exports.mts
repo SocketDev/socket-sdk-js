@@ -1,4 +1,4 @@
-import { compareStr } from '@socketsecurity/lib-stable/sorts/strings'
+import { compareStr } from '../utils/sorts.mts'
 
 import {
   declarationExport,

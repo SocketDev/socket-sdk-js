@@ -12,7 +12,7 @@ import {
   readProcessingBody,
 } from '../../src/utils/poll.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 
 // Build a minimal HttpResponse stand-in for the helper. Only status, ok, text()
 // and headers are read by the code under test.

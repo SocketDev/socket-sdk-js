@@ -8,8 +8,8 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { findUpSync } from '@socketsecurity/lib-stable/fs/find'
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
+import { findUpSync } from './utils/files.mts'
+import { getDefaultLogger } from '../src/utils/diagnostics.mts'
 import { isMainModule } from './cli.mts'
 import { runMain } from './cli.mts'
 

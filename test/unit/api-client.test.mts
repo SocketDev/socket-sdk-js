@@ -120,6 +120,30 @@ describe('Shared API request contracts', () => {
     expect(result.error?.includes('Invalid package selector')).toBe(true)
   })
 
+  it('appends encoded filters to an existing query', () => {
+    expect(
+      getSdkRequestPath({
+        path: '/items?offset=3',
+        query: { name: 'two words' },
+      }),
+    ).toBe('items?offset=3&name=two+words')
+  })
+  it('returns a structured error when a binary download fails', async () => {
+    const context = createSdkApiContext({
+      baseUrl: 'https://api.socket.dev',
+      retries: 0,
+    })
+    const scope = nock('https://api.socket.dev')
+      .get('/binary')
+      .reply(404, { message: 'missing binary' })
+    expect(await requestSdkBytes(context, { path: 'binary' })).toMatchObject({
+      success: false,
+      status: 404,
+      error: expect.stringContaining('missing binary'),
+    })
+    expect(scope.isDone()).toBe(true)
+  })
+
   it('retains binary response bytes', async () => {
     const body = Buffer.from([0, 255, 31, 139, 8])
     nock('https://api.socket.dev').get('/v0/blob').reply(200, body)

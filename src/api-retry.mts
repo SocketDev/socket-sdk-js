@@ -1,7 +1,7 @@
 /**
  * @file Retry policy shared by Socket API clients.
  */
-import { pRetry } from '@socketsecurity/lib/promises/retry'
+import { setTimeout as wait } from 'node:timers/promises'
 
 import { SdkAuthenticationError } from './auth.mts'
 import { DEFAULT_RETRIES, DEFAULT_RETRY_DELAY } from './constants.mts'
@@ -12,21 +12,40 @@ export async function executeSdkWithRetry<T>(
   options: SdkRetryOptions = {},
 ): Promise<T> {
   const { signal } = options
-  signal?.throwIfAborted()
-  const result = await pRetry(operation, {
-    baseDelayMs: options.retryDelay ?? DEFAULT_RETRY_DELAY,
-    onRetry(...args) {
+  const retries = Math.max(0, options.retries ?? DEFAULT_RETRIES)
+  const maxDelay = 10_000
+  let delay = options.retryDelay ?? DEFAULT_RETRY_DELAY
+  let result: T
+  for (let attempt = 0; ; attempt += 1) {
+    signal?.throwIfAborted()
+    try {
+      result = await operation()
+      break
+    } catch (error) {
+      if (attempt >= retries) throw error
       signal?.throwIfAborted()
-      return getSdkRetryDelay(args[1])
-    },
-    onRetryRethrow: true,
-    retries: options.retries ?? DEFAULT_RETRIES,
-    signal,
-  })
-  signal?.throwIfAborted()
-  if (result === undefined) {
-    throw new Error('Request aborted')
+      const retryAfter = getSdkRetryDelay(error)
+      let remaining =
+        retryAfter ??
+        Math.min(delay + Math.floor(Math.random() * delay), maxDelay)
+      // An unrepresentable server delay must never become an immediate retry.
+      if (remaining > Number.MAX_SAFE_INTEGER) throw error
+      try {
+        // Node clamps oversized timeouts to 1 ms. Wait in supported chunks.
+        do {
+          const chunk = Math.min(remaining, 2_147_483_647)
+          await wait(chunk, undefined, { signal })
+          remaining -= chunk
+        } while (remaining > 0)
+      } catch (error) {
+        signal?.throwIfAborted()
+        throw error
+      }
+      delay = Math.min(delay * 2, maxDelay)
+    }
   }
+  signal?.throwIfAborted()
+  if (result === undefined) throw new Error('Request aborted')
   return result
 }
 

@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import rootPkgJson from '../../package.json' with { type: 'json' }

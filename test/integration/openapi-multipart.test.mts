@@ -8,8 +8,8 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { safeDelete } from '../../scripts/utils/files.mts'
+import { spawn } from '../../scripts/utils/child.mts'
 import { expect, it } from 'vitest'
 
 import { renderOpenApiDocumentTypes } from '../../scripts/generate-types.mts'

@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDeleteSync } from '../../scripts/utils/files.mts'
 import { describe, expect, it } from 'vitest'
 import { setupSdkCoverageClient } from '../utils/sdk-api-coverage-client.mts'
 

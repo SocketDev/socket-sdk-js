@@ -3,11 +3,8 @@
  *   functions to redact sensitive header values from logs.
  */
 
-import {
-  ArrayIsArray,
-  ArrayPrototypeMap,
-} from '@socketsecurity/lib/primordials/array'
-import { StringPrototypeToLowerCase } from '@socketsecurity/lib/primordials/string'
+import { ArrayIsArray, ArrayPrototypeMap } from './primitives.mts'
+import { StringPrototypeToLowerCase } from './primitives.mts'
 
 /**
  * Coerce one header value to a string without ever throwing. `String(value)`

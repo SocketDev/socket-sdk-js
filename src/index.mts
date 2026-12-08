@@ -83,6 +83,7 @@ export {
 } from './quota-utils.mts'
 // Re-export the main SocketSdk class.
 export { SocketSdk } from './socket-sdk-class.mts'
+export { getAbortController, getAbortSignal } from './utils/lifecycle.mts'
 // Re-export option/response types for the newer endpoint methods.
 export type {
   CreateOrgRepoDiffOptions,

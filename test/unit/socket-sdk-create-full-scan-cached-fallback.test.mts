@@ -23,7 +23,7 @@ import {
   setupNockEnvironment,
 } from '../utils/environment.mts'
 import { buildV0Body, FILE_CONTENT } from './fixture/full-scan-v1.mts'
-import { safeDelete, safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete, safeDeleteSync } from '../../scripts/utils/files.mts'
 
 // Default passthrough to the real implementation; the one test in this file
 // that needs a v1-attempt throw overrides with `mockRejectedValueOnce`, so

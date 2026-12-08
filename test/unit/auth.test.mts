@@ -133,3 +133,10 @@ describe('per-request authentication', () => {
     ).rejects.toBeDefined()
   })
 })
+
+it('rejects an unknown authorization scheme from JavaScript callers', () => {
+  // @ts-expect-error Exercise the runtime input check.
+  expect(() => getSdkAuthorization('fixture-token', 'digest')).toThrow(
+    'Invalid "authScheme"',
+  )
+})

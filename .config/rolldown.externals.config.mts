@@ -5,10 +5,7 @@
 import path from 'node:path'
 
 import {
-  createCodeStubPlugin,
   createNodeProtocolPlugin,
-  MIME_DB_PATTERN,
-  MIME_DB_STUB,
   SDK_BUNDLE_COMMENTS,
 } from './rolldown.config.mts'
 import { REPO_ROOT } from '../scripts/paths/repo.mts'
@@ -18,6 +15,12 @@ import type { OutputOptions, RolldownOptions } from 'rolldown'
 const rootPath = REPO_ROOT
 const srcPath = path.join(rootPath, 'src')
 const distPath = path.join(rootPath, 'dist')
+
+const MIME_DB_STUB = `module.exports = {
+  "application/json": { source: "iana", charset: "UTF-8", compressible: true },
+  "application/octet-stream": { source: "iana", compressible: false },
+  "multipart/form-data": { source: "iana" }
+}`
 
 export const externalsBuildConfig: RolldownOptions & {
   output: OutputOptions
@@ -39,10 +42,20 @@ export const externalsBuildConfig: RolldownOptions & {
   },
   platform: 'node',
   plugins: [
-    // 212KB mime-db arrives via form-data → mime-types → mime-db; the SDK
-    // only needs octet-stream + json + form-data (same stub as the main
-    // build used when form-data was an inline chunk).
-    createCodeStubPlugin([{ pattern: MIME_DB_PATTERN, code: MIME_DB_STUB }]),
+    // Uploads use three MIME types from the full mime-db database.
+    {
+      name: 'upload-mime-types',
+      load(id) {
+        if (id.endsWith('/mime-db/db.json')) {
+          return {
+            code: MIME_DB_STUB,
+            moduleType: 'js',
+            moduleSideEffects: false,
+          }
+        }
+        return undefined
+      },
+    },
     createNodeProtocolPlugin(),
   ],
 }

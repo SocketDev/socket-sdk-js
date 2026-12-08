@@ -1,8 +1,8 @@
 /**
  * @file Advanced v1 full-scan result requests with incremental NDJSON parsing.
  */
-import { parseJson } from '@socketsecurity/lib/json/parse'
-import { isObject } from '@socketsecurity/lib/objects/predicates'
+import { parseJson } from './utils/values.mts'
+import { isObject } from './utils/values.mts'
 
 import { requestSdkApi } from './api-client.mts'
 import { MAX_RESPONSE_SIZE } from './constants.mts'

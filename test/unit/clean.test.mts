@@ -5,7 +5,7 @@
 import process from 'node:process'
 import path from 'node:path'
 
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { spawn } from '../../scripts/utils/child.mts'
 import { describe, expect, it } from 'vitest'
 
 import { selectCleanTasks } from '../../scripts/clean/run.mts'

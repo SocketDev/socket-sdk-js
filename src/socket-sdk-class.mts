@@ -56,18 +56,18 @@ import type { PollFullScanV1Options } from './types/full-scan-results-v1.mts'
 import path from 'node:path'
 import process from 'node:process'
 
-import { createTtlCache } from '@socketsecurity/lib/cache/ttl/store'
-import { UNKNOWN_ERROR } from '@socketsecurity/lib/constants/sentinels'
-import { getAbortSignal } from '@socketsecurity/lib/process/abort'
-import { isDebugNs } from '@socketsecurity/lib/debug/namespace'
-import { debugLog } from '@socketsecurity/lib/debug/output'
-import { errorMessage as getErrorMessage } from '@socketsecurity/lib/errors/message'
-import { validateFiles } from '@socketsecurity/lib/fs/validate'
-import { parseJson } from '@socketsecurity/lib/json/parse'
-import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
-import { isObject } from '@socketsecurity/lib/objects/predicates'
-import { ErrorCtor } from '@socketsecurity/lib/primordials/error'
-import { StringPrototypeTrim } from '@socketsecurity/lib/primordials/string'
+import { createTtlCache } from './utils/cache.mts'
+import { UNKNOWN_ERROR } from './utils/values.mts'
+import { getAbortSignal } from './utils/lifecycle.mts'
+import { isDebugNs } from './utils/diagnostics.mts'
+import { debugLog } from './utils/diagnostics.mts'
+import { errorMessage as getErrorMessage } from './utils/values.mts'
+import { validateFiles } from './utils/file-paths.mts'
+import { parseJson } from './utils/values.mts'
+import { getDefaultLogger } from './utils/diagnostics.mts'
+import { isObject } from './utils/values.mts'
+import { ErrorCtor } from './utils/primitives.mts'
+import { StringPrototypeTrim } from './utils/primitives.mts'
 
 import { createOrgApiPath } from './org-api.mts'
 import {
@@ -222,13 +222,12 @@ import type {
   ThreatCampaignPackagesData,
   ThreatCampaignsListData,
 } from './threat-campaigns-v1.mts'
-import type { TtlCache } from '@socketsecurity/lib/cache/ttl/types'
+import type { TtlCache } from './utils/cache.mts'
 import type { SocketSdkHttpResponse as HttpResponse } from './types/http.mts'
 import type { SocketSdkJsonValue as JsonValue } from './types/util.mts'
 
 const logger = getDefaultLogger()
 
-let cachedAbortSignal: AbortSignal | undefined
 export function createSdkPurlApiContext(
   context: SdkApiContext,
   options: SocketSdkOptions | undefined,
@@ -240,11 +239,43 @@ export function createSdkPurlApiContext(
   }
 }
 
-export function getSdkAbortSignal(): AbortSignal {
-  if (cachedAbortSignal === undefined) {
-    cachedAbortSignal = getAbortSignal()
+/**
+ * Create standardized error result from query operation exceptions. Internal
+ * error handling for non-throwing query API methods.
+ */
+export function createQueryErrorResult<T>(
+  e: unknown,
+): SocketSdkGenericResult<T> {
+  if (e instanceof SyntaxError) {
+    // Try to get response text from enhanced error, fall back to regex pattern for compatibility.
+    const enhancedError = e as SyntaxError & {
+      originalResponse?: string | undefined
+    }
+    let responseText = enhancedError.originalResponse || ''
+
+    if (!responseText) {
+      const match = e.message.match(/Invalid JSON response:\n([\s\S]*?)\n→/)
+      responseText = match?.[1] || ''
+    }
+
+    const preview = responseText.slice(0, 100)
+    return {
+      cause: `Please report this. JSON.parse threw an error over the following response: \`${StringPrototypeTrim(preview)}${responseText.length > 100 ? '…' : ''}\``,
+      data: undefined,
+      error: 'Server returned invalid JSON',
+      status: 0,
+      success: false,
+    }
   }
-  return cachedAbortSignal
+
+  const errStr = e ? StringPrototypeTrim(getErrorMessage(e)) : ''
+  return {
+    cause: errStr || UNKNOWN_ERROR,
+    data: undefined,
+    error: 'API request failed',
+    status: 0,
+    success: false,
+  }
 }
 
 /**
@@ -304,8 +335,6 @@ export class SocketSdk {
         : (cacheTtl?.default ?? DEFAULT_CACHE_TTL)
     this.#cache = cache
       ? createTtlCache({
-          memoize: true,
-          prefix: 'socket-sdk',
           ttl: defaultTtl,
         })
       : /* c8 ignore next - cache disabled by default */ undefined
@@ -321,49 +350,11 @@ export class SocketSdk {
       ...options,
       apiToken: trimmedToken,
       baseUrl: this.#baseUrl,
-      signal: signal ?? getSdkAbortSignal(),
+      signal: signal ?? getAbortSignal(),
     })
     this.#purlApiContext = createSdkPurlApiContext(this.#apiContext, options)
     this.#reqOptions = this.#apiContext.requestOptions
     this.#reqOptionsWithHooks = this.#apiContext.requestOptions
-  }
-
-  /**
-   * Create standardized error result from query operation exceptions. Internal
-   * error handling for non-throwing query API methods.
-   */
-  #createQueryErrorResult<T>(e: unknown): SocketSdkGenericResult<T> {
-    if (e instanceof SyntaxError) {
-      // Try to get response text from enhanced error, fall back to regex pattern for compatibility.
-      const enhancedError = e as SyntaxError & {
-        originalResponse?: string | undefined
-      }
-      let responseText = enhancedError.originalResponse || ''
-
-      /* c8 ignore next 4 - c8 ignored: because getResponseJson always attaches originalResponse to SyntaxErrors; this regex fallback exists for third-party JSON parsers that may not */
-      if (!responseText) {
-        const match = e.message.match(/Invalid JSON response:\n([\s\S]*?)\n→/)
-        responseText = match?.[1] || ''
-      }
-
-      const preview = responseText.slice(0, 100) || ''
-      return {
-        cause: `Please report this. JSON.parse threw an error over the following response: \`${StringPrototypeTrim(preview)}${responseText.length > 100 ? '…' : ''}\``,
-        data: undefined,
-        error: 'Server returned invalid JSON',
-        status: 0,
-        success: false,
-      }
-    }
-
-    const errStr = e ? StringPrototypeTrim(getErrorMessage(e)) : ''
-    return {
-      cause: errStr || UNKNOWN_ERROR,
-      data: undefined,
-      error: 'API request failed',
-      status: 0,
-      success: false,
-    }
   }
 
   /**
@@ -412,8 +403,6 @@ export class SocketSdk {
     let cache = this.#cacheByTtl.get(ttl)
     if (!cache) {
       cache = createTtlCache({
-        memoize: true,
-        prefix: 'socket-sdk',
         ttl,
       })
       this.#cacheByTtl.set(ttl, cache)
@@ -426,20 +415,13 @@ export class SocketSdk {
    * cached GET requests with retry logic. Supports per-endpoint TTL
    * configuration.
    */
-  async #getCached<T>(
-    cacheKey: string,
-    fetcher: () => Promise<T>,
-    endpointName?: string | undefined,
-  ): Promise<T> {
+  async #getCached<T>(cacheKey: string, fetcher: () => Promise<T>): Promise<T> {
     // If caching is disabled, just execute the request.
     if (!this.#cache) {
       return await this.#executeWithRetry(fetcher)
     }
 
-    // Get endpoint-specific TTL if provided.
-    const endpointTtl = endpointName
-      ? this.#getTtlForEndpoint(endpointName)
-      : undefined
+    const endpointTtl = this.#getTtlForEndpoint(cacheKey)
 
     // Select the appropriate cache instance.
     // If endpoint has custom TTL, get/create cache for that TTL.
@@ -2479,7 +2461,7 @@ export class SocketSdk {
         }
       }
 
-      return this.#createQueryErrorResult<T>(e)
+      return createQueryErrorResult<T>(e)
     }
   }
 
@@ -3722,7 +3704,6 @@ export class SocketSdk {
               this.#reqOptionsWithHooks,
             ),
           ),
-        'quota',
       )
       return this.#handleApiSuccess<'getQuota'>(data)
     } catch (e) {
@@ -4548,7 +4529,6 @@ export class SocketSdk {
               this.#reqOptionsWithHooks,
             ),
           ),
-        'organizations',
       )
       return {
         cause: undefined,
@@ -5322,7 +5302,7 @@ export class SocketSdk {
         }
       }
 
-      return this.#createQueryErrorResult<T>(e)
+      return createQueryErrorResult<T>(e)
     }
   }
 

@@ -7,7 +7,7 @@ import process from 'node:process'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { spawnSync } from '@socketsecurity/lib-stable/process/spawn/child'
+import type { spawnSync } from '../../../../scripts/utils/child.mts'
 import type { runMain } from '../../../../scripts/cli.mts'
 
 const boundary = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ vi.mock(import('../../../../scripts/cli.mts'), () => ({
   isMainModule: () => true,
   runMain: boundary.runMain,
 }))
-vi.mock(import('@socketsecurity/lib-stable/process/spawn/child'), () => ({
+vi.mock(import('../../../../scripts/utils/child.mts'), () => ({
   spawnSync: boundary.spawnSync as typeof spawnSync,
 }))
 

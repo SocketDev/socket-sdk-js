@@ -5442,6 +5442,24 @@ async function fetchRawBytes(
 ): Promise<RawFetchResult>
 ```
 
+#### `getAbortController` (value)
+
+Shared by SDK clients that were constructed without an explicit signal.
+
+Declared in [src/utils/lifecycle.mts](../src/utils/lifecycle.mts#L9).
+
+```typescript
+function getAbortController(): AbortController
+```
+
+#### `getAbortSignal` (value)
+
+Declared in [src/utils/lifecycle.mts](../src/utils/lifecycle.mts#L13).
+
+```typescript
+function getAbortSignal(): AbortSignal
+```
+
 #### `getAllMethodRequirements` (value)
 
 Get all available SDK methods with their requirements. Returns complete mapping of methods to quota and permissions. Creates a fresh deep copy each time to prevent external mutations.

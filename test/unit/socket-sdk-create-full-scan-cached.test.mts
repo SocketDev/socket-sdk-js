@@ -27,7 +27,7 @@ import {
 } from './fixture/full-scan-v1.mts'
 
 import type { JsonRecord } from './fixture/full-scan-v1.mts'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 describe('SocketSdk#createFullScan cache-aware v1 path', () => {
   setupNockEnvironment()

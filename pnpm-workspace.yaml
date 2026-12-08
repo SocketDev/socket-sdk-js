@@ -56,13 +56,10 @@ enablePrePostScripts: true
 #    in the default `catalog:` block above. This is the safety property
 #    that prevents accidental local-checkout resolution when a sibling
 #    repo is on disk: even if a downstream package declares
-#    `"@socketsecurity/lib": "workspace:*"`, pnpm rewrites it to the
 #    pinned npm version instead of a sibling working tree.
 overrides:
   '@polka/url': '1.0.0-next.29'
   '@sinclair/typebox': 'catalog:'
-  '@socketregistry/packageurl-js': 'catalog:'
-  '@socketsecurity/lib': 'catalog:'
   '@socketsecurity/registry': 'catalog:'
   '@socketsecurity/sdk': 'catalog:'
   '@swc/core': '1.16.1'
@@ -203,43 +200,14 @@ catalog:
   # available while consumers migrate. 1.3.10 is inside the 7-day soak, so it
   # carries a dated minimumReleaseAgeExclude entry above.
   'typebox': 1.3.37
-  '@socketregistry/packageurl-js': 1.6.0
-  # -stable aliases: pnpm `overrides:` can't redirect a package's own
-  # name when used INSIDE that same package — Node ESM treats it as a
-  # self-reference and resolves through the local exports map, not
-  # the override. The 4 Socket-published packages therefore need a
-  # SECOND name (`<canonical>-stable`) aliased via `npm:` to the
-  # published version. Build / hook / script / config code uses the
-  # -stable name so it always resolves to the published catalog
-  # version regardless of where the importing file lives. src/ +
-  # test/ code uses the canonical name because vitest aliases that
-  # to local src/.
-  '@socketregistry/packageurl-js-stable': npm:@socketregistry/packageurl-js@1.6.0
-  '@socketsecurity/lib': 7.1.0
-  '@socketsecurity/lib-stable': 'npm:@socketsecurity/lib@7.1.0'
   '@socketsecurity/registry': 2.0.5
-  '@socketsecurity/registry-stable': 'npm:@socketsecurity/registry@2.0.5'
   '@socketsecurity/sdk': 4.2.0
-  '@socketsecurity/sdk-stable': 'npm:@socketsecurity/sdk@4.2.0'
-  '@types/mdast': 4.0.4
   '@types/node': 26.6.4
-  '@types/semver': 7.8.0
-  '@types/shell-quote': 1.7.5
   'compromise': 14.18.0
   # fast-check — property-based testing for SDK utilities and HTTP behavior.
   'fast-check': 4.10.2
   'magic-string': 1.4.3
   'markdownlint-cli2': 0.23.3
-  'mdast-util-from-markdown': 2.1.0
-  # GFM pair for render-faithful markdown parsing (tables, footnotes,
-  # strikethrough, autolinks) — mdast-util-from-markdown must always be
-  # combined with micromark-extension-gfm + mdast-util-gfm.
-  'mdast-util-gfm': 3.1.0
-  # The serializer half, for tools that legitimately EMIT markdown; edits to
-  # existing documents stay position-based (never a whole-doc round-trip).
-  'mdast-util-to-markdown': 2.2.0
-  'micromark': 4.0.3
-  'micromark-extension-gfm': 3.0.0
   'minimatch': 10.2.6
   'neosanitize': 0.5.0
   # nock — HTTP mocking for tests (disableNetConnect() + stubs). Pinned back
@@ -253,11 +221,6 @@ catalog:
   'oxfmt': 0.73.0
   'oxlint': 1.88.0
   'oxlint-tsgolint': 7.0.2004
-  # parse5 — the HTML parser half of the markdown story. mdast hands raw HTML
-  # back as an opaque `html` node (README `<picture>`/`<img>` blocks), so
-  # attribute-level edits need parse5's per-attribute source locations to land
-  # on a real attribute value instead of a string match. Paired with the mdast
-  # + micromark GFM entries above; see lib/markdown-ast.mts.
   'parse5': 8.0.1
   # playwright-core — headless Chromium driver for browser-based SDK checks.
   'playwright-core': 1.64.0
@@ -273,8 +236,6 @@ catalog:
   # transitives (consumers depend on `rolldown` only).
   'regjsparser': 0.13.4
   'rolldown': 1.2.14
-  'semver': 7.8.5
-  'shell-quote': 1.12.0
   'taze': 21.3.0
   # vite 8.0.16 swaps esbuild → rolldown natively (bundles rolldown
   # 1.0.2) and patches the <=8.0.15 advisories (GHSA-fx2h-pf6j-xcff
@@ -514,7 +475,6 @@ patchedDependencies:
   # The patch preserves both contracts under the single dependency override.
   # Regenerate the patch with its catalog version when updating the pin.
   '@polka/url@1.0.0-next.29': patches/fleet/@polka__url@1.0.0-next.29.patch
-  '@socketsecurity/lib@7.1.0': patches/@socketsecurity__lib@7.1.0.patch
   # default-export interop (repo-pinned; do not edit):
   # v10's ESM build ships named exports only, so `import minimatch from
   # 'minimatch'` throws "does not provide an export named default". That is
@@ -567,6 +527,5 @@ saveExact: true
 includeWorkspaceRoot: true
 peerDependencyRules:
   allowedVersions:
-    '@socketsecurity/lib>typescript': 7.0.2
     '@socketsecurity/registry>typescript': 7.0.2
     mcp-tada>typescript: 7.0.2

@@ -4,13 +4,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import type { spawn } from '../../scripts/utils/child.mts'
 
 import { runCommand, runSequence } from '../../scripts/run-command.mts'
 
 const state = vi.hoisted(() => ({ spawn: vi.fn<typeof spawn>() }))
 
-vi.mock(import('@socketsecurity/lib-stable/process/spawn/child'), () => ({
+vi.mock(import('../../scripts/utils/child.mts'), () => ({
   spawn: state.spawn as typeof spawn,
 }))
 

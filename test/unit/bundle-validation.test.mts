@@ -12,8 +12,8 @@ import { parse } from '@babel/parser'
 import _traverse from '@babel/traverse'
 import { describe, expect, it } from 'vitest'
 
-import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
+import { getDefaultLogger } from '../../src/utils/diagnostics.mts'
+import { spawn } from '../../scripts/utils/child.mts'
 
 const logger = getDefaultLogger()
 
@@ -383,8 +383,8 @@ server.listen(0, '127.0.0.1', async () => {
     ).toBe(true)
   })
 
-  it('browser bundle (dist/index.browser.js) is node-free', async () => {
-    const browserPath = path.join(distPath, 'index.browser.js')
+  it('browser bundle (dist/browser.js) is node-free', async () => {
+    const browserPath = path.join(distPath, 'browser.js')
     const content = await fs.readFile(browserPath, 'utf8')
 
     // An MV3 service worker cannot resolve `node:*` (or bare builtin) imports; a

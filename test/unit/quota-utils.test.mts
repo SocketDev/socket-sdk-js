@@ -16,7 +16,7 @@ import {
 } from '../../src/quota-utils.mts'
 
 import type * as NodeFs from 'node:fs'
-import type * as MemoizeModule from '@socketsecurity/lib/memo/memoize'
+import type * as MemoizeModule from '../../src/utils/cache.mts'
 
 describe('Quota Utils', () => {
   describe('getQuotaCost', () => {
@@ -294,7 +294,7 @@ describe('Quota Utils', () => {
       )
 
       vi.doMock(
-        import('@socketsecurity/lib/memo/memoize'),
+        import('../../src/utils/cache.mts'),
         () =>
           ({
             memoize: (fn: unknown) => fn,
@@ -320,7 +320,7 @@ describe('Quota Utils', () => {
       )
 
       vi.doMock(
-        import('@socketsecurity/lib/memo/memoize'),
+        import('../../src/utils/cache.mts'),
         () =>
           ({
             memoize: (fn: unknown) => fn,
@@ -346,7 +346,7 @@ describe('Quota Utils', () => {
       )
 
       vi.doMock(
-        import('@socketsecurity/lib/memo/memoize'),
+        import('../../src/utils/cache.mts'),
         () =>
           ({
             memoize: (fn: unknown) => fn,

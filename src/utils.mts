@@ -5,16 +5,16 @@
 import path from 'node:path'
 import process from 'node:process'
 
-import { memoize } from '@socketsecurity/lib/memo/memoize'
-import { normalizePath } from '@socketsecurity/lib/paths/normalize'
-import { SetCtor } from '@socketsecurity/lib/primordials/map-set'
-import { PromiseWithResolvers } from '@socketsecurity/lib/primordials/promise'
+import { memoize } from './utils/cache.mts'
+import { normalizePath } from './utils/file-paths.mts'
+import { SetCtor } from './utils/primitives.mts'
+import { PromiseWithResolvers } from './utils/primitives.mts'
 import {
   StringPrototypeEndsWith,
   StringPrototypeToLowerCase,
   StringPrototypeTrim,
-} from '@socketsecurity/lib/primordials/string'
-import { URLSearchParamsCtor } from '@socketsecurity/lib/primordials/url'
+} from './utils/primitives.mts'
+import { URLSearchParamsCtor } from './utils/primitives.mts'
 
 import type { QueryParams } from './types/core.mts'
 

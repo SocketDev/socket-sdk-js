@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { iterateFullScanV1Records } from '../../../src/full-scan-results-v1.mts'
 import { releasePollAfterRecords } from '../../../src/utils/poll-deadline.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../../src/types/http.mts'
 
 describe('unstarted full-scan iterator cleanup', () => {
   it.each(['return', 'throw'] as const)(

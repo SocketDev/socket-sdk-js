@@ -4,9 +4,9 @@
 import { createReadStream } from 'node:fs'
 import path from 'node:path'
 
-import { isErrnoException } from '@socketsecurity/lib/errors/predicates'
-import { httpRequest } from '@socketsecurity/lib/http-request'
-import { normalizePath } from '@socketsecurity/lib/paths/normalize'
+import { isErrnoException } from './utils/values.mts'
+import { httpRequest } from './transport/request.mts'
+import { normalizePath } from './utils/file-paths.mts'
 
 import { resolveSdkRequestHeaders } from './auth.mts'
 import { MAX_RESPONSE_SIZE } from './constants.mts'

@@ -18,7 +18,7 @@ import type {
   OrganizationItem,
   OrganizationsResult,
 } from '../../src/types/strict.mts'
-import { safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDeleteSync } from '../../scripts/utils/files.mts'
 
 describe('Strict Types - v3.0', { concurrent: false }, () => {
   const getClient = setupTestClient('test-token', { retries: 0 })

@@ -4,22 +4,17 @@
  *   interactions.
  */
 
-import { MapCtor } from '@socketsecurity/lib/primordials/map-set'
+import { MapCtor } from './utils/primitives.mts'
 
 import rootPkgJson from '../package.json' with { type: 'json' }
 import { buildSdkBaseUserAgent } from './user-agent.mts'
 
 import type { ALERT_ACTION, ALERT_TYPE } from './types/core.mts'
 
-import {
-  SOCKET_API_TOKENS_URL as LIB_SOCKET_API_TOKENS_URL,
-  SOCKET_CONTACT_URL as LIB_SOCKET_CONTACT_URL,
-  SOCKET_DASHBOARD_URL as LIB_SOCKET_DASHBOARD_URL,
-} from '@socketsecurity/lib/constants/socket'
-
-export const SOCKET_API_TOKENS_URL: string = LIB_SOCKET_API_TOKENS_URL
-export const SOCKET_CONTACT_URL: string = LIB_SOCKET_CONTACT_URL
-export const SOCKET_DASHBOARD_URL: string = LIB_SOCKET_DASHBOARD_URL
+export const SOCKET_API_TOKENS_URL =
+  'https://socket.dev/dashboard/settings/api-tokens'
+export const SOCKET_CONTACT_URL = 'https://socket.dev/contact'
+export const SOCKET_DASHBOARD_URL = 'https://socket.dev/dashboard'
 
 export const DEFAULT_USER_AGENT = buildSdkBaseUserAgent(rootPkgJson)
 

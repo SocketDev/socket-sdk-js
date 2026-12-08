@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { compareStr } from '@socketsecurity/lib-stable/sorts/strings'
+import { compareStr } from '../utils/sorts.mts'
 
 import { parseTypeScript } from '../generate-strict-types-lib.mts'
 import { extractClassSignature, isGeneratedApiDeclaration } from './lib.mts'

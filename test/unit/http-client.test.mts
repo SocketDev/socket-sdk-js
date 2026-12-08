@@ -3,16 +3,17 @@
  */
 import { createServer } from 'node:http'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   createDeleteRequest,
   createGetRequest,
   createRequestWithJson,
   getResponseJson,
+  reshapeArtifactForPublicPolicy,
 } from '../../src/http-client.mts'
 
-import { isError } from '@socketsecurity/lib/errors/predicates'
+import { isError } from '../../src/utils/values.mts'
 
 import type { Server } from 'node:http'
 
@@ -92,6 +93,39 @@ describe('HTTP Client - Error Handling', () => {
       expect(response.headers['content-type']).toBe('text/plain')
     },
   )
+
+  it.each(['DELETE', 'POST'] as const)(
+    'reports transport failures to the %s response hook',
+    async method => {
+      const onResponse = vi.fn()
+      const options = { hooks: { onResponse } }
+      const request =
+        method === 'DELETE'
+          ? createDeleteRequest(baseUrl, '/error-immediate', options)
+          : createRequestWithJson(
+              method,
+              baseUrl,
+              '/error-immediate',
+              {},
+              options,
+            )
+      const error = await request.catch((cause: unknown) => cause)
+      expect(error).toBeInstanceOf(Error)
+      expect(onResponse).toHaveBeenCalledExactlyOnceWith({
+        method,
+        url: baseUrl + '/error-immediate',
+        duration: expect.any(Number),
+        error,
+      })
+    },
+  )
+
+  it('preserves a non-array artifacts value from an unknown response shape', () => {
+    const data = { artifacts: { total: 0 } }
+    expect(
+      reshapeArtifactForPublicPolicy(data, { isAuthenticated: false }),
+    ).toEqual(data)
+  })
 
   describe('createGetRequest error handling', () => {
     it('should handle connection errors', async () => {

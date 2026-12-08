@@ -21,9 +21,9 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
-import { spawnSync } from '@socketsecurity/lib-stable/process/spawn/child'
-import type { SpawnSyncOptions } from '@socketsecurity/lib-stable/process/spawn/types'
+import { getDefaultLogger } from '../src/utils/diagnostics.mts'
+import { spawnSync } from './utils/child.mts'
+import type { SpawnSyncOptions } from './utils/child.mts'
 
 import { isMainModule } from './cli.mts'
 import type { ScriptMeta } from './cli.mts'

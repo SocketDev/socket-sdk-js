@@ -176,3 +176,42 @@ describe('fetchBlob chunked blob', () => {
     expect(result.text).toBe('aaab')
   })
 })
+
+it('uses manifest offsets to omit a chunk starting at the byte limit', async () => {
+  const first = serve('abc')
+  const sHash = serve(
+    JSON.stringify({ chunks: [first, 'Qunneeded'], offset: [0, 3], size: 6 }),
+    true,
+  )
+  const fetched: string[] = []
+  const result = await fetchBlob(sHash, {
+    baseUrl: HOST,
+    maxBytes: 3,
+    onRequest: url => fetched.push(url),
+  })
+  expect(result).toMatchObject({ text: 'abc', bytes: 6, truncated: true })
+  expect(fetched).toHaveLength(2)
+})
+
+it('passes extra headers, overriding the user agent when requested', async () => {
+  const hash = blobHashOf(Buffer.from('ok'))
+  nock(HOST, { reqheaders: { 'user-agent': 'override', 'x-test': 'blob' } })
+    .get(`/blob/${hash}`)
+    .reply(200, 'ok')
+  expect(
+    (
+      await fetchBlob(hash, {
+        baseUrl: HOST,
+        userAgent: 'default',
+        extraHeaders: { 'user-agent': 'override', 'x-test': 'blob' },
+      })
+    ).text,
+  ).toBe('ok')
+})
+
+it('includes the requested blob URL in transport errors', async () => {
+  nock(HOST).get('/blob/Qoffline').replyWithError('offline')
+  await expect(fetchBlob('Qoffline', { baseUrl: HOST })).rejects.toThrow(
+    `blob request to ${HOST}/blob/Qoffline failed`,
+  )
+})

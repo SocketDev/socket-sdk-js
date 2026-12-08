@@ -1,11 +1,12 @@
-import { parseJson } from '@socketsecurity/lib/json/parse'
+import { parseJson } from '../../src/utils/values.mts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getResponseJson } from '../../src/http-client.mts'
 
-import type { HttpResponse } from '@socketsecurity/lib/http-request/response-types'
+import type { SocketSdkHttpResponse as HttpResponse } from '../../src/types/http.mts'
 
-vi.mock(import('@socketsecurity/lib/json/parse'), () => ({
+vi.mock(import('../../src/utils/values.mts'), async importOriginal => ({
+  ...(await importOriginal()),
   parseJson: vi.fn(),
 }))
 

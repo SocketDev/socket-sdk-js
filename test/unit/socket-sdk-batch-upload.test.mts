@@ -17,7 +17,7 @@ import {
 import { NO_RETRY_CONFIG } from '../utils/fast-test-config.mts'
 
 import type { IncomingHttpHeaders } from 'node:http'
-import { safeDelete } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDelete } from '../../scripts/utils/files.mts'
 
 describe('SocketSdk - Batch Operations', () => {
   describe('Multi-part Upload', () => {

@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
+import { safeDeleteSync } from '../../scripts/utils/files.mts'
 import { describe, expect, it } from 'vitest'
 
 import { checkFileForCdnRefs } from '../../scripts/validate-no-cdn-refs.mts'

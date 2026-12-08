@@ -10,11 +10,11 @@ import { parseArgs } from 'node:util'
 
 import { rolldown, watch } from 'rolldown'
 
-import { isWin32 } from '@socketsecurity/lib-stable/constants/platform'
-import { errorMessage } from '@socketsecurity/lib-stable/errors/message'
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
-import { printFooter } from '@socketsecurity/lib-stable/stdio/footer'
-import { printHeader } from '@socketsecurity/lib-stable/stdio/header'
+import { isWin32 } from '../utils/env.mts'
+import { errorMessage } from '../../src/utils/values.mts'
+import { getDefaultLogger } from '../../src/utils/diagnostics.mts'
+import { printFooter } from '../utils/output.mts'
+import { printHeader } from '../utils/output.mts'
 
 import { REPO_ROOT } from '../paths/repo.mts'
 import { CLEAN_RUNNER_PATH } from '../paths/runners.mts'

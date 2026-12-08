@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { normalizePath } from '@socketsecurity/lib-stable/paths/normalize'
+import { normalizePath } from '../../src/utils/file-paths.mts'
 
 import { createUserAgentFromPkgJson } from '../../src/user-agent.mts'
 import {

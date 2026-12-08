@@ -11,8 +11,8 @@
 
 import crypto from 'node:crypto'
 
-import { errorMessage } from '@socketsecurity/lib/errors/message'
-import { httpRequest } from '@socketsecurity/lib/http-request'
+import { errorMessage } from './utils/values.mts'
+import { httpRequest } from './transport/request.mts'
 
 export interface BlobResult {
   binary: boolean

@@ -8,7 +8,7 @@ import crypto from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import path from 'node:path'
 
-import { isAbsolute, normalizePath } from '@socketsecurity/lib/paths/normalize'
+import { isAbsolute, normalizePath } from './utils/file-paths.mts'
 
 import type { FilePath } from './types/keys.mts'
 

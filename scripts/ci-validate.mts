@@ -5,10 +5,10 @@
 
 import process from 'node:process'
 
-import { errorMessage } from '@socketsecurity/lib-stable/errors/message'
-import { getDefaultLogger } from '@socketsecurity/lib-stable/logger/default'
-import { spawn } from '@socketsecurity/lib-stable/process/spawn/child'
-import { printHeader } from '@socketsecurity/lib-stable/stdio/header'
+import { errorMessage } from '../src/utils/values.mts'
+import { getDefaultLogger } from '../src/utils/diagnostics.mts'
+import { spawn } from './utils/child.mts'
+import { printHeader } from './utils/output.mts'
 import { REPO_ROOT } from './paths/repo.mts'
 import { isMainModule } from './cli.mts'
 import type { ScriptMeta } from './cli.mts'

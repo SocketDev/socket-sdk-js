@@ -2,13 +2,13 @@
  * @file Vitest setup file for test utilities.
  */
 
+import { setMaxListeners } from 'node:events'
 import process from 'node:process'
 
 import nock from 'nock'
 import { beforeAll } from 'vitest'
 
-import { getAbortSignal } from '@socketsecurity/lib/process/abort'
-import { setMaxEventTargetListeners } from '@socketsecurity/lib/events/warning/handler'
+import { getAbortSignal } from '../../src/utils/lifecycle.mts'
 
 // Disable debug output during tests
 process.env['DEBUG'] = ''
@@ -28,5 +28,5 @@ if (typeof nock.recorder !== 'undefined') {
 // The batchPackageStream method can add many concurrent abort listeners. Acquired
 // lazily inside beforeAll (not at module eval) per socket/no-module-eval-side-effects.
 beforeAll(() => {
-  setMaxEventTargetListeners(getAbortSignal(), 50)
+  setMaxListeners(50, getAbortSignal())
 })

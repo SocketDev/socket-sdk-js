@@ -74,6 +74,8 @@ describe('index.ts exports', () => {
       'getQuotaCost',
       'getQuotaUsageSummary',
       'getRequiredPermissions',
+      'getAbortController',
+      'getAbortSignal',
       'hasQuotaForMethods',
 
       // User agent function
@@ -114,6 +116,8 @@ describe('index.ts exports', () => {
       'getQuotaCost',
       'getQuotaUsageSummary',
       'getRequiredPermissions',
+      'getAbortController',
+      'getAbortSignal',
       'hashFile',
       'hasQuotaForMethods',
       'ResponseError',

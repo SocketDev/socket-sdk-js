@@ -1,11 +1,5 @@
 /**
- * @file Guards against re-introducing a SocketSdkOptions field the request path
- *   drops on the floor. `agent` was such a field: it was resolved, stored on
- *   the internal request options, and never forwarded, so every request used
- *   Node's globalAgent while the docs promised connection pooling and proxy
- *   support. The transport (`httpRequest` from `@socketsecurity/lib`) builds
- *   its `http.request` options from a fixed list that has no agent slot, so the
- *   option was removed rather than wired up.
+ * @file Ensures the old, unused agent property remains absent from SDK options.
  */
 
 import { readFileSync } from 'node:fs'
@@ -42,16 +36,5 @@ describe('SocketSdkOptions carries no dead transport option', () => {
     }
 
     expect(options).toBeDefined()
-  })
-
-  it('re-add the option only once the transport accepts an agent', () => {
-    // The reversal condition: if `HttpRequestOptions` grows an `agent` field,
-    // the SDK can forward one again and this assertion should be replaced by
-    // real forwarding plus a test that the agent is used.
-    const transportOptions = readRepoFile(
-      'node_modules/@socketsecurity/lib/dist/http-request/request-types.d.ts',
-    )
-
-    expect(transportOptions).not.toMatch(/^\s{4}agent\?:/m)
   })
 })
