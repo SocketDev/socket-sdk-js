@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.4.0) - 2026-12-09
+
+- Added `httpAgent` and `httpsAgent` options for Node.js requests.
+- Retained support for Node.js 18.20.8.
+- Bundled the SDK transports and helpers. The browser bundle is now `dist/browser.js`.
+- Updated the API contracts and preserved declared fields in the SDK types.
+
 ## [4.2.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.2.0) - 2026-10-08
 
 ### Fixed
