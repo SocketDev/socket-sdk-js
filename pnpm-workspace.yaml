@@ -58,6 +58,11 @@ enablePrePostScripts: true
 #    repo is on disk: even if a downstream package declares
 #    pinned npm version instead of a sibling working tree.
 overrides:
+  '@grpc/grpc-js@1': '1.14.7'
+  'cross-spawn@7': '7.1.2'
+  'katex@<0.18.2': '0.19.1'
+  'qs@6': '6.17.1'
+  'smol-toml@1': '1.9.1'
   '@polka/url': '1.0.0-next.29'
   '@sinclair/typebox': 'catalog:'
   '@socketsecurity/registry': 'catalog:'
@@ -69,7 +74,7 @@ overrides:
   'es-define-property': 'npm:@socketregistry/es-define-property@1.0.7'
   'es-set-tostringtag': 'npm:@socketregistry/es-set-tostringtag@1.0.10'
   'function-bind': 'npm:@socketregistry/function-bind@1.0.7'
-  'glob': '13.0.6'
+  'glob': '14.0.7'
   'gopd': 'npm:@socketregistry/gopd@1.0.7'
   'has-symbols': 'npm:@socketregistry/has-symbols@1.0.7'
   'has-tostringtag': 'npm:@socketregistry/has-tostringtag@1.0.7'
@@ -81,7 +86,7 @@ overrides:
   'magic-string': '1.4.2'
   'mime-db': '1.54.0'
   'mime-types@>=3': '3.0.2'
-  'minimatch@>=3': '10.2.6'
+  'minimatch@>=3': '11.0.10'
   'minipass@>=4': '7.1.3'
   'postcss@>=8': '8.5.28'
   'safe-buffer': 'npm:@socketregistry/safe-buffer@1.0.9'
@@ -92,7 +97,6 @@ overrides:
   'string-width@>=5': '8.3.0'
   'tinyexec': '1.3.1'
   'typebox': 'catalog:'
-  'undici@<6': '6.28.0'
   'update-notifier@>=4.0.0': '7.3.1'
   'uuid': '11.1.1'
   'which': '7.0.0'
@@ -145,7 +149,7 @@ overrides:
   'js-yaml': '4.3.2'
   'json-stable-stringify': 'npm:@socketregistry/json-stable-stringify@1.0.14'
   # Dependabot transitive-advisory pin (soaked, semver-compatible).
-  'markdown-it': '14.3.2'
+  'markdown-it': '14.3.3'
   # Dedup: picomatch 2 (micromatch, via fast-glob -> globby ->
   # markdownlint-cli2) vs 4 (fdir/tinyglobby, via vite/vitest). micromatch's
   # `picomatch(glob, options, returnState)` call and its
@@ -166,7 +170,7 @@ overrides:
   # for the shim.
   'strip-ansi': '7.2.0'
   # advisories #51 / #54 (medium) — bump to latest 6.x patch
-  'undici': '6.29.0'
+  'undici': '6.29.1'
   'vite': 'catalog:'
   'which@>=4': '7.0.0'
 
@@ -192,7 +196,7 @@ catalog:
   '@shadscan/cli': 0.17.0
   '@sinclair/typebox': 0.34.52
   'ecc-agentshield': 1.6.0
-  'fallow': 3.32.0
+  'fallow': 3.52.0
   'mcp-tada': 0.5.0
   'run-local-ci': 0.18.1
   'sharp': 0.35.5
@@ -208,7 +212,7 @@ catalog:
   'fast-check': 4.10.2
   'magic-string': 1.4.3
   'markdownlint-cli2': 0.23.3
-  'minimatch': 10.2.6
+  'minimatch': 11.0.10
   'neosanitize': 0.5.0
   # nock — HTTP mocking for tests (disableNetConnect() + stubs). Pinned back
   # from the @mswjs/interceptors rewrite: npm deprecates 15.0.0 ("released
@@ -243,20 +247,20 @@ catalog:
   # override below pins every transitive `vite` (vitest, @vitest/*,
   # plugin authors) to it.
   'typescript': 7.1.0-dev.20261008.1
-  'vitest': 5.0.3
-  '@vitest/coverage-v8': 5.0.3
+  'vitest': 5.1.2
+  '@vitest/coverage-v8': 5.1.2
   '@bcoe/v8-coverage': 1.0.2
   ast-v8-to-istanbul: 1.0.7
   'chrome-devtools-mcp': 1.10.1
   # Playwright MCP server for local browser-driven development.
   '@playwright/mcp': 0.0.83
-  '@vitest/ui': 5.0.3
+  '@vitest/ui': 5.1.2
   c8: 12.0.0
   '@anthropic-ai/claude-code': 2.1.294
   '@typescript/native-preview': 7.0.0-dev.20260707.2
   '@vitiate/core': 0.3.1
   'svgo': 4.1.0
-  'vite': 8.3.1
+  'vite': 8.4.0
   'vitiate': 0.3.1
   'yaml': 2.9.1
 
@@ -476,16 +480,16 @@ patchedDependencies:
   # Regenerate the patch with its catalog version when updating the pin.
   '@polka/url@1.0.0-next.29': patches/fleet/@polka__url@1.0.0-next.29.patch
   # default-export interop (repo-pinned; do not edit):
-  # v10's ESM build ships named exports only, so `import minimatch from
+  # The ESM build ships named exports only, so `import minimatch from
   # 'minimatch'` throws "does not provide an export named default". That is
   # the shape `@actions/cache` resolves through, so an unpatched member dies
   # in the CI cache step at setup, before a single check runs. The patch adds
   # the default to BOTH builds; patching one leaves the other broken.
   # It also makes the `minimatch@>=3` hoist safe: a v3 consumer
   # (`@actions/glob@0.6.1` pulls 3.1.5) default-imports a callable, and the
-  # patched v10 answers that same shape.
+  # patched module answers that same shape.
   # On a bump, regenerate via `pnpm patch minimatch` + `pnpm patch-commit`.
-  minimatch@10.2.6: patches/fleet/minimatch@10.2.6.patch
+  minimatch@11.0.10: patches/fleet/minimatch@11.0.10.patch
   # dedup: workflow variable presence (repo-pinned):
   # Local CI must accept explicitly supplied empty workflow variables.
   # The fleet payload client ID defaults to empty when no app is configured.
@@ -510,7 +514,7 @@ patchedDependencies:
   # This preserves membership and bounds matcher memory for fleet coverage.
   # CPU-profiled forks use the configured teardown deadline to flush profiles.
   # Ordinary forks retain the upstream 500 ms termination grace.
-  vitest@5.0.3: patches/fleet/vitest@5.0.3.patch
+  vitest@5.1.2: patches/fleet/vitest@5.1.2.patch
 
 # Refuse transitive (sub-) deps declared via git/tarball/local-tarball
 # specs. Direct git deps in this repo are still allowed; this only
