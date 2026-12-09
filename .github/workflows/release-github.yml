@@ -59,9 +59,9 @@ jobs:
           node-version-file: .node-version
       # npm lifecycle: validating waits; staged is approved locally with 2FA;
       # published becomes available; blocked or deleted versions stop. An
-      # anonymous HEAD 404 cannot distinguish pending, blocked, deleted, or
+      # anonymous registry 404 cannot distinguish pending, blocked, deleted, or
       # missing versions. A timeout preserves the version for retry.
-      - name: Wait for exact npm version
+      - name: Wait for the published version and its provenance record
         run: node scripts/npm/availability.mts "${VERSION}"
         env:
           VERSION: ${{ steps.release.outputs.version }}

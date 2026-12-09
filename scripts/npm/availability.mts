@@ -24,26 +24,43 @@ export async function waitForNpmVersion(
     const remaining = deadline - Date.now()
     if (remaining <= 0)
       throw new Error(
-        'Timed out waiting for npm version availability; rerun this workflow to retry.',
+        'Timed out waiting for npm version and provenance; rerun this workflow to retry.',
       )
     let response: Response
     try {
       response = await fetcher(url, {
-        method: 'HEAD',
+        method: 'GET',
         redirect: 'manual',
         signal: AbortSignal.timeout(Math.min(30_000, remaining)),
       })
     } catch {
       if (Date.now() >= deadline)
         throw new Error(
-          'Timed out waiting for npm version availability; rerun this workflow to retry.',
+          'Timed out waiting for npm version and provenance; rerun this workflow to retry.',
         )
       await wait(Math.min(delay, deadline - Date.now()))
       delay = Math.min(delay * 2, 60_000)
       continue
     }
-    if (response.status === 200) return
+    if (response.status === 200) {
+      const metadata = (await response.json()) as {
+        dist?: {
+          attestations?: {
+            url?: string
+            provenance?: { predicateType?: string }
+          }
+        }
+      }
+      const attestations = metadata.dist?.attestations
+      if (
+        attestations?.url &&
+        attestations.provenance?.predicateType ===
+          'https://slsa.dev/provenance/v1'
+      )
+        return
+    }
     if (
+      response.status !== 200 &&
       response.status !== 404 &&
       response.status !== 429 &&
       (response.status < 500 || response.status > 599)
@@ -53,7 +70,7 @@ export async function waitForNpmVersion(
       )
     if (Date.now() >= deadline)
       throw new Error(
-        'Timed out waiting for npm version availability; rerun this workflow to retry.',
+        'Timed out waiting for npm version and provenance; rerun this workflow to retry.',
       )
     const retryAfter = response.headers.get('retry-after')
     const retrySeconds = Number(retryAfter)

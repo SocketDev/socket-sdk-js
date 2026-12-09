@@ -102,6 +102,33 @@ async function checkArtifactDeclarations(
   }
 }
 
+export async function checkPackedSdk(
+  tarballPath: string,
+  directory: string,
+): Promise<void> {
+  const packagePath = path.join(directory, 'node_modules/sdk-artifact')
+  await mkdir(packagePath, { recursive: true })
+  await spawn('tar', [
+    '-xf',
+    tarballPath,
+    '-C',
+    packagePath,
+    '--strip-components=1',
+  ])
+  const manifest = JSON.parse(
+    await readFile(path.join(packagePath, 'package.json'), 'utf8'),
+  ) as ArtifactManifest
+  const targets = new Set([
+    manifest.main,
+    manifest.types,
+    ...artifactExportTargets(manifest.exports),
+  ])
+  for (const target of targets) {
+    await access(path.join(packagePath, target))
+  }
+  await checkArtifactDeclarations(directory, manifest)
+}
+
 export async function checkPackageArtifact(rootPath: string): Promise<void> {
   try {
     await access(path.join(rootPath, 'dist/index.d.mts'))
@@ -138,27 +165,7 @@ export async function checkPackageArtifact(rootPath: string): Promise<void> {
     if (tarballs.length !== 1)
       throw new Error('Expected one SDK package tarball')
     const tarballPath = path.join(directory, tarballs[0]!)
-    const packagePath = path.join(directory, 'node_modules/sdk-artifact')
-    await mkdir(packagePath, { recursive: true })
-    await spawn('tar', [
-      '-xf',
-      tarballPath,
-      '-C',
-      packagePath,
-      '--strip-components=1',
-    ])
-    const manifest = JSON.parse(
-      await readFile(path.join(packagePath, 'package.json'), 'utf8'),
-    ) as ArtifactManifest
-    const targets = new Set([
-      manifest.main,
-      manifest.types,
-      ...artifactExportTargets(manifest.exports),
-    ])
-    for (const target of targets) {
-      await access(path.join(packagePath, target))
-    }
-    await checkArtifactDeclarations(directory, manifest)
+    await checkPackedSdk(tarballPath, directory)
   } finally {
     await safeDelete(directory)
   }

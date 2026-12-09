@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { main } from '../../../scripts/npm/availability.mts'
+import { main, waitForNpmVersion } from '../../../scripts/npm/availability.mts'
 import {
   chooseReleaseVersion,
   parseReleaseCommits,
@@ -11,14 +11,21 @@ describe('npm version availability', () => {
     vi.unstubAllGlobals()
   })
 
-  it('checks the SDK package version with a HEAD request', async () => {
+  it('checks for provenance on the published SDK version', async () => {
     const fetcher = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         expect(input).toBe(
           'https://registry.npmjs.org/@socketsecurity%2fsdk/4.3.1',
         )
-        expect(init?.method).toBe('HEAD')
-        return new Response(null, { status: 200 })
+        expect(init?.method).toBe('GET')
+        return Response.json({
+          dist: {
+            attestations: {
+              url: 'https://registry.npmjs.org/attestations',
+              provenance: { predicateType: 'https://slsa.dev/provenance/v1' },
+            },
+          },
+        })
       },
     )
     vi.stubGlobal('fetch', fetcher)
@@ -26,6 +33,29 @@ describe('npm version availability', () => {
     await main(['4.3.1'])
 
     expect(fetcher).toHaveBeenCalledOnce()
+  })
+
+  it('waits for provenance when the package is already visible', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ dist: {} }))
+      .mockResolvedValueOnce(
+        Response.json({
+          dist: {
+            attestations: {
+              url: 'https://registry.npmjs.org/attestations',
+              provenance: { predicateType: 'https://slsa.dev/provenance/v1' },
+            },
+          },
+        }),
+      )
+    const wait = vi.fn(async () => {})
+    await waitForNpmVersion('https://registry.npmjs.org/example/1.0.0', {
+      fetcher,
+      wait,
+    })
+    expect(wait).toHaveBeenCalledOnce()
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
   it('bumps breaking conventional commits to the next major version', () => {

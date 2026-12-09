@@ -543,7 +543,7 @@ export async function runNpmReleasePreparation(
       '--title',
       `chore(release): prepare v${version}`,
       '--body',
-      `Generated release preparation for ${manifest.name}@${version}.\n\nReview and merge this PR. Then run \`pnpm run publish:npm\` again to stage the release.`,
+      `Generated release preparation for ${manifest.name}@${version}.\n\nReview and merge this PR. Then run \`pnpm run publish:npm --publish\` again to stage the release.`,
     ],
     undefined,
     env['PR_TOKEN'],

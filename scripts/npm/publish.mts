@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { isMainModule, runMain } from '../cli.mts'
+import { checkPackedSdk } from '../package-artifact-is-complete.mts'
 import { validateNpmRelease } from './validate.mts'
 import { readReleasePolicy } from './release-policy.mts'
 import { verifyNpmTarball } from './pack.mts'
@@ -127,6 +128,7 @@ export async function runNpmStagePublish(
     const filename = `${manifest.name.replace(/^@/u, '').replace('/', '-')}-${manifest.version}.tgz`
     const tarball = path.join(directory, filename)
     verifyNpmTarball(tarball, manifest)
+    await checkPackedSdk(tarball, directory)
     const output = run(
       'pnpm',
       [
