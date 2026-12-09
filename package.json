@@ -72,7 +72,6 @@
     "lint": "oxlint --config .config/oxlintrc.json src test scripts .config",
     "postpublish": "pnpm run clean",
     "prepublishOnly": "node -e \"if (process.env.GITHUB_ACTIONS !== 'true') throw new Error('Publish through the npm workflow')\"",
-    "publish:npm": "node scripts/npm/dispatch.mts",
     "repo:check": "pnpm run repo:type && pnpm run build",
     "repo:type": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config .config/vitest.config.mts",

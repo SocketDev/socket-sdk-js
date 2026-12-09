@@ -58,14 +58,14 @@ describe('npm version availability', () => {
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
-  it('bumps breaking conventional commits to the next major version', () => {
-    expect(
+  it('requires a maintainer to select the bump for breaking changes', () => {
+    expect(() =>
       chooseReleaseVersion(
         ['4.3.0'],
         [{ sha: 'abc1234', subject: 'refactor(repo)!: require Node 24' }],
         [],
       ),
-    ).toBe('5.0.0')
+    ).toThrow('release-as')
   })
 
   it('bumps a BREAKING CHANGE footer to the next major version', () => {
@@ -80,6 +80,20 @@ describe('npm version availability', () => {
         body: 'BREAKING CHANGE: remove the old option',
       },
     ])
-    expect(chooseReleaseVersion(['4.3.0'], commits, [])).toBe('5.0.0')
+    expect(() => chooseReleaseVersion(['4.3.0'], commits, [])).toThrow(
+      'release-as',
+    )
+    expect(
+      chooseReleaseVersion(
+        ['4.3.0'],
+        commits,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'major',
+      ),
+    ).toBe('5.0.0')
   })
 })

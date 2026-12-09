@@ -18,9 +18,9 @@ export function isGeneratedPullRequest(
   repository: string,
   appSlug: string,
 ): boolean {
+  const title = `chore(release): prepare ${branch.replace('release/prepare-', '')}`
   return (
-    pull.title ===
-      `chore(release): prepare ${branch.replace('release/prepare-', '')}` &&
+    (pull.title === title || pull.title?.startsWith(`${title} — `) === true) &&
     pull.headRefName === branch &&
     pull.baseRefName === base &&
     pull.headRepository?.nameWithOwner === repository &&

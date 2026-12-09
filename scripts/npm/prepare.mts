@@ -12,7 +12,7 @@ import {
   parseReleaseCommits,
   stableVersions,
 } from './prepare-content.mts'
-import { matchesReleasePolicy, readReleasePolicy } from './release-policy.mts'
+import { readReleasePolicy } from './release-policy.mts'
 import {
   isGeneratedPullRequest,
   json,
@@ -68,9 +68,22 @@ export async function runNpmReleasePreparation(
     throw new Error(
       'Release preparation only runs on the first attempt of the dispatched GitHub workflow.',
     )
+  const mode = env['RELEASE_MODE']
+  const dryRun = env['DRY_RUN'] === 'true'
+  if (
+    !['true', 'false'].includes(env['DRY_RUN'] ?? '') ||
+    (mode !== 'release-pr' && mode !== 'publish') ||
+    (dryRun && mode === 'publish')
+  )
+    throw new Error('Expected an explicit release mode and dry-run setting.')
   const repository = env['GITHUB_REPOSITORY']
   const defaultBranch = env['DEFAULT_BRANCH']
-  if (!repository || !defaultBranch || !env['GH_TOKEN'] || !env['PR_TOKEN'])
+  if (
+    !repository ||
+    !defaultBranch ||
+    !env['GH_TOKEN'] ||
+    (!dryRun && !env['PR_TOKEN'])
+  )
     throw new Error(
       'Preparation requires repository, default branch, release app, and PR app tokens.',
     )
@@ -148,171 +161,26 @@ export async function runNpmReleasePreparation(
     .map(t => t.replace(/^v/u, ''))
   const hint = manifest.version.includes('-') ? manifest.version : undefined
   const committedStableVersion = manifest.version.replace(/-[\w.-]+$/u, '')
-  let version = chooseReleaseVersion(
-    published,
-    commits,
-    tags,
-    policy.mode === 'stable-from-hint' ? hint : undefined,
-    policy.mode === 'stable-from-hint' && hint
-      ? highestPublished
-      : policy.mode === 'prerelease-only'
-        ? manifest.version
-        : committedStableVersion,
-    policy,
-    Object.keys(versions),
-  )
-  if (
-    policy.mode === 'prerelease-only' &&
-    matchesReleasePolicy(manifest.version, policy)
-  ) {
-    const prepared = json<Pull[]>(
-      'gh',
-      [
-        'pr',
-        'list',
-        '--repo',
-        repository,
-        '--head',
-        `release/prepare-v${manifest.version}`,
-        '--base',
-        defaultBranch,
-        '--state',
-        'all',
-        '--json',
-        'url,state,mergeCommit,author,title,headRefName,baseRefName,headRepository',
-      ],
-      undefined,
-      env['PR_TOKEN'],
-    )
-    const openPreparation = prepared.find(pr => pr.state === 'OPEN')
-    if (openPreparation) {
-      if (
-        !isGeneratedPullRequest(
-          openPreparation,
-          `release/prepare-v${manifest.version}`,
-          defaultBranch,
-          repository,
-          env['PR_APP_SLUG'] ?? '',
-        )
-      )
-        throw new Error(
-          'An open preparation branch exists but is not owned by the configured release PR app.',
-        )
-      process.stdout.write(
-        `Release preparation PR already exists: ${openPreparation.url}\n`,
-      )
-      if (env['GITHUB_OUTPUT'])
-        requireOutput(env['GITHUB_OUTPUT'], 'should-stage', 'false')
-      return
-    }
-    const mergedPreparations = prepared.filter(pr => pr.state === 'MERGED')
-    if (mergedPreparations.length) {
-      const mergedPreparation = mergedPreparations[0]!
-      if (
-        mergedPreparations.length !== 1 ||
-        !mergedPreparation.mergeCommit?.oid ||
-        !isGeneratedPullRequest(
-          mergedPreparation,
-          `release/prepare-v${manifest.version}`,
-          defaultBranch,
-          repository,
-          env['PR_APP_SLUG'] ?? '',
-        )
-      )
-        throw new Error(
-          'Merged preparation PR is ambiguous or is not owned by the configured release PR app; inspect it before retrying.',
-        )
-      if (mergedPreparation.mergeCommit.oid === env['GITHUB_SHA']) {
-        if (tags.includes(manifest.version))
-          process.stdout.write(
-            `Tag v${manifest.version} is already reserved; preparing the next prerelease version ${version}.\n`,
-          )
-        else version = manifest.version
-      } else {
-        process.stdout.write(
-          `Main has advanced beyond the merged v${manifest.version} preparation; preparing ${version}.\n`,
-        )
-      }
-    }
-  }
-  if (
-    policy.mode === 'stable-from-hint' &&
-    compareVersions(
-      manifest.version.replace(/-[\w.-]+$/u, ''),
-      highestPublished,
-    ) > 0 &&
-    tags.includes(manifest.version)
-  ) {
-    version = chooseReleaseVersion(
+  const nextVersion = (reserved: string[]) =>
+    chooseReleaseVersion(
       published,
       commits,
-      tags,
-      undefined,
-      committedStableVersion,
+      reserved,
+      policy.mode === 'stable-from-hint' ? hint : undefined,
+      policy.mode === 'stable-from-hint' && hint
+        ? highestPublished
+        : policy.mode === 'prerelease-only'
+          ? manifest.version
+          : committedStableVersion,
       policy,
       Object.keys(versions),
+      env['RELEASE_AS'],
     )
-  } else if (
-    policy.mode === 'stable-from-hint' &&
-    compareVersions(
-      manifest.version.replace(/-[\w.-]+$/u, ''),
-      highestPublished,
-    ) > 0
-  ) {
-    const prepared = json<Pull[]>(
-      'gh',
-      [
-        'pr',
-        'list',
-        '--repo',
-        repository,
-        '--head',
-        `release/prepare-v${manifest.version}`,
-        '--base',
-        defaultBranch,
-        '--state',
-        'all',
-        '--json',
-        'url,state,mergeCommit,author,title,headRefName,baseRefName,headRepository',
-      ],
-      undefined,
-      env['PR_TOKEN'],
+  let version = mode === 'publish' ? manifest.version : nextVersion(tags)
+  if (mode === 'publish' && Object.hasOwn(versions, version))
+    throw new Error(
+      `Version ${version} is already published. First merge a release-pr.`,
     )
-    if (prepared.some(pr => pr.state === 'OPEN')) {
-      const openPrepared = prepared.find(pr => pr.state === 'OPEN')!
-      if (
-        !isGeneratedPullRequest(
-          openPrepared,
-          `release/prepare-v${manifest.version}`,
-          defaultBranch,
-          repository,
-          env['PR_APP_SLUG'] ?? '',
-        )
-      )
-        throw new Error(
-          'An open preparation branch exists but is not owned by the configured release PR app.',
-        )
-      process.stdout.write(
-        `Release preparation PR already exists: ${openPrepared.url}\n`,
-      )
-      if (env['GITHUB_OUTPUT'])
-        requireOutput(env['GITHUB_OUTPUT'], 'should-stage', 'false')
-      return
-    }
-    const mergedPreparation = prepared.filter(pr => pr.state === 'MERGED')
-    if (
-      mergedPreparation.length === 1 &&
-      mergedPreparation[0]?.mergeCommit?.oid === env['GITHUB_SHA'] &&
-      isGeneratedPullRequest(
-        mergedPreparation[0]!,
-        `release/prepare-v${manifest.version}`,
-        defaultBranch,
-        repository,
-        env['PR_APP_SLUG'] ?? '',
-      )
-    )
-      version = manifest.version
-  }
   let branch = `release/prepare-v${version}`
   let found = json<Pull[]>(
     'gh',
@@ -336,25 +204,18 @@ export async function runNpmReleasePreparation(
   let abandoned = 0
   const occupied = new Set(tags)
   while (
-    (found.length > 0 &&
+    mode === 'release-pr' &&
+    ((found.length > 0 &&
       !found.some(pr => pr.state === 'OPEN' || pr.state === 'MERGED')) ||
-    (found.length === 0 &&
-      remoteBranchExists(repository, branch, env['GH_TOKEN']))
+      (found.length === 0 &&
+        remoteBranchExists(repository, branch, env['GH_TOKEN'])))
   ) {
     if (++abandoned > 20)
       throw new Error(
         'Too many abandoned release preparation branches; inspect GitHub before retrying.',
       )
     occupied.add(version)
-    version = chooseReleaseVersion(
-      published,
-      commits,
-      [...occupied],
-      undefined,
-      committedStableVersion,
-      policy,
-      Object.keys(versions),
-    )
+    version = nextVersion([...occupied])
     branch = `release/prepare-v${version}`
     found = json<Pull[]>(
       'gh',
@@ -376,8 +237,14 @@ export async function runNpmReleasePreparation(
       env['PR_TOKEN'],
     )
   }
+  if (dryRun) {
+    process.stdout.write(
+      `Release preview: ${manifest.name}@${version} (${branch})\n`,
+    )
+    return
+  }
   const open = found.find(pr => pr.state === 'OPEN')
-  if (open) {
+  if (open && mode === 'release-pr') {
     if (
       !isGeneratedPullRequest(
         open,
@@ -396,7 +263,7 @@ export async function runNpmReleasePreparation(
     return
   }
   const merged = found.filter(pr => pr.state === 'MERGED')
-  if (merged.length) {
+  if (mode === 'publish') {
     if (
       merged.length !== 1 ||
       !merged[0]?.mergeCommit?.oid ||
@@ -450,6 +317,10 @@ export async function runNpmReleasePreparation(
       requireOutput(env['GITHUB_OUTPUT'], 'should-stage', 'true')
     return
   }
+  if (merged.length)
+    throw new Error(
+      'Release preparation already merged. Select publish to stage it.',
+    )
   if (run('git', ['tag', '-l', `v${version}`]))
     throw new Error(
       `Tag v${version} is reserved. Resolve that release attempt manually; versions are never reused.`,
@@ -543,7 +414,7 @@ export async function runNpmReleasePreparation(
       '--title',
       `chore(release): prepare v${version}`,
       '--body',
-      `Generated release preparation for ${manifest.name}@${version}.\n\nReview and merge this PR. Then run \`pnpm run publish:npm --publish\` again to stage the release.`,
+      `Generated release preparation for ${manifest.name}@${version}.\n\nReview and merge this PR. Then dispatch publish-npm.yml with mode=publish and dry-run=false to stage the release.`,
     ],
     undefined,
     env['PR_TOKEN'],
