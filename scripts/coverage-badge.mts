@@ -11,7 +11,7 @@ type Summary = Record<
   { pct: number }
 >
 
-const BADGE_PATH = 'assets/socket/coverage.svg'
+const BADGE_PATH = 'assets/coverage.svg'
 const RAW_ASSETS =
   'https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD'
 

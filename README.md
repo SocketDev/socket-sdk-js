@@ -1,9 +1,9 @@
 # @socketsecurity/sdk
 
-[![Socket Badge](https://badge.socket.dev/npm/package/@socketsecurity/sdk)](https://socket.dev/npm/package/@socketsecurity/sdk) <!-- coverage-badge:start --><picture><img src="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/coverage.svg?v=66258ab9f3b4" height="20" alt="Coverage" /></picture><!-- coverage-badge:end -->
+[![Socket Badge](https://badge.socket.dev/npm/package/@socketsecurity/sdk)](https://socket.dev/npm/package/@socketsecurity/sdk) <!-- coverage-badge:start --><picture><img src="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=66258ab9f3b4" height="20" alt="Coverage" /></picture><!-- coverage-badge:end -->
 
-[![Follow @SocketSecurity](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/badge-follow-x.svg)](https://twitter.com/SocketSecurity)
-[![Follow @socket.dev on Bluesky](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/badge-follow-bluesky.svg)](https://bsky.app/profile/socket.dev)
+[![Follow @SocketSecurity](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/badge-follow-x.svg)](https://twitter.com/SocketSecurity)
+[![Follow @socket.dev on Bluesky](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/badge-follow-bluesky.svg)](https://bsky.app/profile/socket.dev)
 
 JavaScript SDK for the [Socket.dev](https://socket.dev/) API - package scoring, quota management, batch lookups, dependency analysis.
 
@@ -87,8 +87,8 @@ MIT
 
 <div align="center">
   <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/socket-combomark-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/socket-combomark-light.svg">
-      <img width="320" height="91" alt="Socket" src="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v4.4.0/assets/socket/socket-combomark-light.svg">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket-combomark-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket-combomark-light.svg">
+      <img width="320" height="91" alt="Socket" src="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket-combomark-light.svg">
   </picture>
 </div>

@@ -201,7 +201,7 @@ it('inserts the new release above older notes and preserves the introduction', (
 
 it('pins the generated coverage badge and preserves its cache key', () => {
   const image =
-    'https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket/coverage.svg?v=abc'
+    'https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=abc'
   expect(pinReadmeAssets(image, '4.4.0')).toBe(
     image.replace('/HEAD/', '/v4.4.0/'),
   )
