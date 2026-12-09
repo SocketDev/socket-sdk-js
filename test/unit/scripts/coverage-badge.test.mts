@@ -27,7 +27,7 @@ it('rounds down the lowest coverage metric and preserves surrounding text', () =
     .update(updated.svg)
     .digest('hex')
     .slice(0, 12)
-  const src = `https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket/coverage.svg?v=${revision}`
+  const src = `https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=${revision}`
   expect(updated.readme).toBe(
     readme.replace(
       'old',
@@ -75,7 +75,7 @@ it('renders a gray n/a badge when coverage is unavailable', () => {
 it('writes the badge SVG and its matching README link', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sdk-coverage-badge-'))
   try {
-    await fs.mkdir(path.join(root, 'assets/socket'), { recursive: true })
+    await fs.mkdir(path.join(root, 'assets'), { recursive: true })
     await fs.mkdir(path.join(root, 'coverage'))
     await fs.writeFile(
       path.join(root, 'coverage/coverage-summary.json'),
@@ -87,7 +87,7 @@ it('writes the badge SVG and its matching README link', async () => {
 
     const expected = updateCoverageBadge(readme, total)
     expect(
-      await fs.readFile(path.join(root, 'assets/socket/coverage.svg'), 'utf8'),
+      await fs.readFile(path.join(root, 'assets/coverage.svg'), 'utf8'),
     ).toBe(expected.svg)
     expect(await fs.readFile(path.join(root, 'README.md'), 'utf8')).toBe(
       expected.readme,
