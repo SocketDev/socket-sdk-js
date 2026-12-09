@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.0.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v5.0.0) - 2026-12-09
+
+- feat(release): align SDK publishing and README badges with Socket CLI (#710) (df3b2a9)
+- feat(http): support custom Node request agents (#707) (
+be544f)
+- refactor(sdk): inline socket-lib transports and helpers (#708) (
+e4a88a)
+- fix(openapi): sync API contracts (#706) (
+1440bd)
+- fix(openapi): sync API contracts (#705) (
+f25bb4)
+- fix(openapi): sync API contracts (#704) (
+86d691)
+- fix(openapi): stabilize generated contract formatting (#703) (
+75327c)
+- refactor(repo): flatten SDK tooling directories (#701) (
+5293cc)
+- fix(ci): gate OpenAPI PRs on CI checks (#702) (
+8d43cd)
+- fix(openapi): sync API contracts (#700) (
+80b56d)
+- fix(openapi): publish GitHub-verified sync commits (#699) (
+e1bc06)
+- fix(openapi): preserve declared SDK fields (#698) (
+e1c95a)
+- refactor(repo)!: remove Wheelhouse integration (#693) (
+d9a1b7)
+- chore(wheelhouse): cascade template@9d588dcd5a (
+5d43b4)
+
 ## [4.2.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.2.0) - 2026-10-08
 
 ### Fixed
