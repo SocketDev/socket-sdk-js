@@ -73,6 +73,8 @@ export async function createDeleteRequest(
   try {
     const response = await httpRequest(url, {
       method,
+      httpAgent: opts.httpAgent,
+      httpsAgent: opts.httpsAgent,
       headers: opts.headers as Record<string, string>,
       timeout: opts.timeout,
       maxResponseSize: MAX_RESPONSE_SIZE,
@@ -150,6 +152,8 @@ export async function createGetRequest(
   try {
     const response = await httpRequest(url, {
       method,
+      httpAgent: opts.httpAgent,
+      httpsAgent: opts.httpsAgent,
       headers: opts.headers as Record<string, string>,
       timeout: opts.timeout,
       signal: opts.signal,
@@ -231,6 +235,8 @@ export async function createRequestWithJson(
     const response = await httpRequest(url, {
       method,
       body,
+      httpAgent: opts.httpAgent,
+      httpsAgent: opts.httpsAgent,
       headers,
       timeout: opts.timeout,
       signal: opts.signal,

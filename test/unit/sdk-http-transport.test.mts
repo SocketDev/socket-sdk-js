@@ -1,7 +1,8 @@
 /**
  * @file Unit tests for the SDK-owned Node and browser transports.
  */
-import { createServer } from 'node:http'
+import { Agent as HttpAgent, createServer } from 'node:http'
+import { Agent as HttpsAgent } from 'node:https'
 import { gzipSync } from 'node:zlib'
 
 import { expect, it, vi } from 'vitest'
@@ -87,12 +88,23 @@ it('strips credentials when a redirect changes origin', async () => {
 })
 
 it('uses fetch in the browser and enforces the response limit', async () => {
-  const fetch = vi.fn(async () => new Response('{"ok":true}'))
+  const fetch = vi.fn<typeof globalThis.fetch>(
+    async () => new Response('{"ok":true}'),
+  )
   vi.stubGlobal('fetch', fetch)
   try {
-    expect((await browserRequest('https://example.test')).json()).toEqual({
-      ok: true,
-    })
+    expect(
+      (
+        await browserRequest('https://example.test', {
+          httpAgent: new HttpAgent(),
+          httpsAgent: new HttpsAgent(),
+        })
+      ).json(),
+    ).toEqual({ ok: true })
+    const [, init] = fetch.mock.calls[0]!
+    expect(init).not.toHaveProperty('agent')
+    expect(init).not.toHaveProperty('httpAgent')
+    expect(init).not.toHaveProperty('httpsAgent')
     await expect(
       browserRequest('https://example.test', { maxResponseSize: 3 }),
     ).rejects.toThrow('maximum size')

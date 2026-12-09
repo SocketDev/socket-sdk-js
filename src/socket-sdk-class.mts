@@ -2229,6 +2229,8 @@ export class SocketSdk {
 
     const res = await createGetRequest(blobBaseUrl, blobPath, {
       hooks: this.#hooks,
+      httpAgent: this.#reqOptions.httpAgent,
+      httpsAgent: this.#reqOptions.httpsAgent,
       maxResponseSize: MAX_PATCH_SIZE,
       signal: this.#reqOptions.signal,
       timeout: this.#reqOptions.timeout,

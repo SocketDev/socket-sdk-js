@@ -2329,7 +2329,7 @@ Each symbol is scoped to its package import path. Callable helpers and authored 
 
 #### `ALERT_ACTION` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L17).
+Declared in [src/types/core.mts](../src/types/core.mts#L23).
 
 ```typescript
 type ALERT_ACTION = 'error' | 'monitor' | 'warn' | 'ignore'
@@ -2337,7 +2337,7 @@ type ALERT_ACTION = 'error' | 'monitor' | 'warn' | 'ignore'
 
 #### `ALERT_TYPE` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L26).
+Declared in [src/types/core.mts](../src/types/core.mts#L32).
 
 ```typescript
 type ALERT_TYPE = keyof DeclaredFields<
@@ -2380,7 +2380,7 @@ type AssembledManifest = {
 
 #### `BatchPackageFetchResultType` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L432).
+Declared in [src/types/core.mts](../src/types/core.mts#L450).
 
 ```typescript
 type BatchPackageFetchResultType = PurlFetchResult
@@ -2388,7 +2388,7 @@ type BatchPackageFetchResultType = PurlFetchResult
 
 #### `BatchPackageStreamOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L434).
+Declared in [src/types/core.mts](../src/types/core.mts#L452).
 
 ```typescript
 type BatchPackageStreamOptions = PurlStreamOptions
@@ -2460,7 +2460,7 @@ interface ChunkedFetchResult {
 
 #### `CompactSocketArtifact` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L65).
+Declared in [src/types/core.mts](../src/types/core.mts#L71).
 
 ```typescript
 type CompactSocketArtifact = Remap<
@@ -2487,7 +2487,7 @@ type CompactSocketArtifact = Remap<
 
 #### `CompactSocketArtifactAlert` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L58).
+Declared in [src/types/core.mts](../src/types/core.mts#L64).
 
 ```typescript
 type CompactSocketArtifactAlert = Remap<
@@ -2500,7 +2500,7 @@ type CompactSocketArtifactAlert = Remap<
 
 #### `CreateDependenciesSnapshotOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L436).
+Declared in [src/types/core.mts](../src/types/core.mts#L454).
 
 ```typescript
 type CreateDependenciesSnapshotOptions = {
@@ -2628,7 +2628,7 @@ type CreateOrgRepoDiffOptions = NonNullable<
 
 #### `CustomResponseType` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L86).
+Declared in [src/types/core.mts](../src/types/core.mts#L92).
 
 ```typescript
 type CustomResponseType = 'response' | 'text' | 'json'
@@ -2668,7 +2668,7 @@ type DeleteResult = {
 
 #### `Entitlement` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L32).
+Declared in [src/types/core.mts](../src/types/core.mts#L38).
 
 ```typescript
 type Entitlement = {
@@ -2679,7 +2679,7 @@ type Entitlement = {
 
 #### `EntitlementsResponse` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L37).
+Declared in [src/types/core.mts](../src/types/core.mts#L43).
 
 ```typescript
 type EntitlementsResponse = {
@@ -2744,7 +2744,7 @@ type FileHashResult = {
 
 Callback invoked when file validation detects unreadable files. Gives consumers control over error messages and logging.
 
-Declared in [src/types/core.mts](../src/types/core.mts#L282).
+Declared in [src/types/core.mts](../src/types/core.mts#L290).
 
 ```typescript
 type FileValidationCallback = (
@@ -2765,7 +2765,7 @@ type FileValidationCallback = (
 
 Result from file validation callback. Allows consumers to customize error handling and logging.
 
-Declared in [src/types/core.mts](../src/types/core.mts#L251).
+Declared in [src/types/core.mts](../src/types/core.mts#L259).
 
 ```typescript
 interface FileValidationResult {
@@ -3187,7 +3187,7 @@ type FullScanV1TerminalResult = SocketSdkGenericResult<
 
 #### `GetOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L88).
+Declared in [src/types/core.mts](../src/types/core.mts#L94).
 
 ```typescript
 type GetOptions = {
@@ -3261,7 +3261,7 @@ type GetThreatCampaignResult = {
 
 #### `HeadersRecord` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L95).
+Declared in [src/types/core.mts](../src/types/core.mts#L101).
 
 ```typescript
 type HeadersRecord = Record<string, string | string[]> | undefined
@@ -3425,7 +3425,7 @@ type LookupPatchPackageResponse = {
 
 #### `MalwareCheckAlert` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L216).
+Declared in [src/types/core.mts](../src/types/core.mts#L224).
 
 ```typescript
 type MalwareCheckAlert = {
@@ -3453,7 +3453,7 @@ type MalwareCheckEntry = MalwareCheckPackage & {
 
 #### `MalwareCheckPackage` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L225).
+Declared in [src/types/core.mts](../src/types/core.mts#L233).
 
 ```typescript
 type MalwareCheckPackage = {
@@ -3468,7 +3468,7 @@ type MalwareCheckPackage = {
 
 #### `MalwareCheckResult` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L234).
+Declared in [src/types/core.mts](../src/types/core.mts#L242).
 
 ```typescript
 type MalwareCheckResult = MalwareCheckEntry[]
@@ -3476,7 +3476,7 @@ type MalwareCheckResult = MalwareCheckEntry[]
 
 #### `MalwareCheckScore` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L236).
+Declared in [src/types/core.mts](../src/types/core.mts#L244).
 
 ```typescript
 type MalwareCheckScore = {
@@ -3862,7 +3862,7 @@ type PostOrgPackageSummariesResult =
 
 #### `PostOrgTelemetryPayload` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L445).
+Declared in [src/types/core.mts](../src/types/core.mts#L463).
 
 ```typescript
 type PostOrgTelemetryPayload = Record<string, unknown>
@@ -3870,7 +3870,7 @@ type PostOrgTelemetryPayload = Record<string, unknown>
 
 #### `PostOrgTelemetryResponse` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L447).
+Declared in [src/types/core.mts](../src/types/core.mts#L465).
 
 ```typescript
 type PostOrgTelemetryResponse = Record<string, never>
@@ -3886,6 +3886,8 @@ type PublicApiClientOptions = Pick<
   | 'authScheme'
   | 'authProvider'
   | 'baseUrl'
+  | 'httpAgent'
+  | 'httpsAgent'
   | 'hooks'
   | 'retries'
   | 'retryDelay'
@@ -4192,7 +4194,7 @@ type PurlVersionsOptions = { limit?: number | undefined }
 
 #### `QueryParams` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L93).
+Declared in [src/types/core.mts](../src/types/core.mts#L99).
 
 ```typescript
 type QueryParams = Record<string, unknown>
@@ -4489,7 +4491,7 @@ type RepositoryResult = {
 
 #### `RequestInfo` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L41).
+Declared in [src/types/core.mts](../src/types/core.mts#L47).
 
 ```typescript
 interface RequestInfo {
@@ -4502,7 +4504,7 @@ interface RequestInfo {
 
 #### `RequestOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L107).
+Declared in [src/types/core.mts](../src/types/core.mts#L113).
 
 ```typescript
 type RequestOptions = (
@@ -4510,6 +4512,8 @@ type RequestOptions = (
   | (HttpRequestOptions & { headers?: HeadersRecord | undefined })
   | (ClientSessionRequestOptions & { headers?: HeadersRecord | undefined })
 ) & {
+  httpAgent?: HttpAgent | undefined
+  httpsAgent?: HttpsAgent | undefined
   signal?: AbortSignal | undefined
   timeout?: number | undefined
 }
@@ -4517,7 +4521,7 @@ type RequestOptions = (
 
 #### `RequestOptionsWithHooks` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L116).
+Declared in [src/types/core.mts](../src/types/core.mts#L124).
 
 ```typescript
 type RequestOptionsWithHooks = RequestOptions & {
@@ -4545,7 +4549,7 @@ class ResponseError extends Error {
 
 #### `ResponseInfo` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L48).
+Declared in [src/types/core.mts](../src/types/core.mts#L54).
 
 ```typescript
 interface ResponseInfo {
@@ -4600,7 +4604,7 @@ type SecurityAlert = {
 
 #### `SendMethod` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L126).
+Declared in [src/types/core.mts](../src/types/core.mts#L134).
 
 ```typescript
 type SendMethod = 'POST' | 'PUT'
@@ -4608,7 +4612,7 @@ type SendMethod = 'POST' | 'PUT'
 
 #### `SendOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L128).
+Declared in [src/types/core.mts](../src/types/core.mts#L136).
 
 ```typescript
 type SendOptions = {
@@ -4631,7 +4635,7 @@ type SkippedManifestPath = {
 
 #### `SocketArtifact` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L134).
+Declared in [src/types/core.mts](../src/types/core.mts#L142).
 
 ```typescript
 type SocketArtifact = Remap<
@@ -4643,7 +4647,7 @@ type SocketArtifact = Remap<
 
 #### `SocketArtifactAlert` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L140).
+Declared in [src/types/core.mts](../src/types/core.mts#L148).
 
 ```typescript
 type SocketArtifactAlert = Remap<
@@ -4660,7 +4664,7 @@ type SocketArtifactAlert = Remap<
 
 #### `SocketArtifactWithExtras` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L101).
+Declared in [src/types/core.mts](../src/types/core.mts#L107).
 
 ```typescript
 type SocketArtifactWithExtras = SocketArtifact & {
@@ -4690,7 +4694,7 @@ type SocketEvent = {
 
 #### `SocketId` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L99).
+Declared in [src/types/core.mts](../src/types/core.mts#L105).
 
 ```typescript
 type SocketId = components['schemas']['SocketId']
@@ -4698,7 +4702,7 @@ type SocketId = components['schemas']['SocketId']
 
 #### `SocketMetricSchema` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L97).
+Declared in [src/types/core.mts](../src/types/core.mts#L103).
 
 ```typescript
 type SocketMetricSchema = components['schemas']['SocketMetricSchema']
@@ -4764,7 +4768,13 @@ Declared in [src/types/public-malware.mts](../src/types/public-malware.mts#L126)
 ```typescript
 type SocketPublicMalwareClientOptions = Pick<
   SocketSdkOptions,
-  'timeout' | 'signal' | 'retries' | 'retryDelay' | 'userAgent'
+  | 'httpAgent'
+  | 'httpsAgent'
+  | 'timeout'
+  | 'signal'
+  | 'retries'
+  | 'retryDelay'
+  | 'userAgent'
 > & { baseUrl?: string | undefined }
 ```
 
@@ -4816,7 +4826,7 @@ Example:
 type RepoItem = SocketSdkArrayElement<'getOrgRepoList', 'results'>
 ```
 
-Declared in [src/types/core.mts](../src/types/core.mts#L193).
+Declared in [src/types/core.mts](../src/types/core.mts#L201).
 
 ```typescript
 type SocketSdkArrayElement<
@@ -4827,7 +4837,7 @@ type SocketSdkArrayElement<
 
 #### `SocketSdkAuthProvider` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L295).
+Declared in [src/types/core.mts](../src/types/core.mts#L303).
 
 ```typescript
 type SocketSdkAuthProvider = () => Promise<{
@@ -4846,7 +4856,7 @@ Example:
 type RepoData = SocketSdkData<'getOrgRepoList'>
 ```
 
-Declared in [src/types/core.mts](../src/types/core.mts#L182).
+Declared in [src/types/core.mts](../src/types/core.mts#L190).
 
 ```typescript
 type SocketSdkData<T extends SocketSdkOperations> = OpReturnType<operations[T]>
@@ -4854,7 +4864,7 @@ type SocketSdkData<T extends SocketSdkOperations> = OpReturnType<operations[T]>
 
 #### `SocketSdkErrorResult` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L161).
+Declared in [src/types/core.mts](../src/types/core.mts#L169).
 
 ```typescript
 type SocketSdkErrorResult<T extends SocketSdkOperations> = {
@@ -4871,7 +4881,7 @@ type SocketSdkErrorResult<T extends SocketSdkOperations> = {
 
 #### `SocketSdkGenericResult` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L199).
+Declared in [src/types/core.mts](../src/types/core.mts#L207).
 
 ```typescript
 type SocketSdkGenericResult<T> =
@@ -4926,7 +4936,7 @@ type SocketSdkJsonValue =
 
 #### `SocketSdkOperations` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L151).
+Declared in [src/types/core.mts](../src/types/core.mts#L159).
 
 ```typescript
 type SocketSdkOperations = keyof operations
@@ -4936,7 +4946,7 @@ type SocketSdkOperations = keyof operations
 
 Configuration options for SocketSdk.
 
-Declared in [src/types/core.mts](../src/types/core.mts#L303).
+Declared in [src/types/core.mts](../src/types/core.mts#L311).
 
 ```typescript
 interface SocketSdkOptions {
@@ -4953,6 +4963,16 @@ interface SocketSdkOptions {
    * Explicit v1 base URL for custom API deployments.
    */
   apiV1BaseUrl?: string | undefined
+  /**
+   * Override the default Node agent for HTTP requests and redirects to HTTP.
+   * The browser build ignores this option.
+   */
+  httpAgent?: RequestOptions['httpAgent']
+  /**
+   * Override the default Node agent for HTTPS requests and redirects to HTTPS.
+   * The browser build ignores this option.
+   */
+  httpsAgent?: RequestOptions['httpsAgent']
   /**
    * Cancel requests and retry waits.
    */
@@ -5049,7 +5069,7 @@ interface SocketSdkOptions {
 
 #### `SocketSdkResult` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L172).
+Declared in [src/types/core.mts](../src/types/core.mts#L180).
 
 ```typescript
 type SocketSdkResult<T extends SocketSdkOperations> =
@@ -5059,7 +5079,7 @@ type SocketSdkResult<T extends SocketSdkOperations> =
 
 #### `SocketSdkSuccessResult` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L153).
+Declared in [src/types/core.mts](../src/types/core.mts#L161).
 
 ```typescript
 type SocketSdkSuccessResult<T extends SocketSdkOperations> = {
@@ -5096,7 +5116,7 @@ type StreamFullScanOptions = {
 
 #### `StreamOrgFullScanOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L441).
+Declared in [src/types/core.mts](../src/types/core.mts#L459).
 
 ```typescript
 type StreamOrgFullScanOptions = {
@@ -5142,7 +5162,7 @@ type StrictResult<T> =
 
 Configuration for telemetry collection. Controls whether telemetry is enabled and how events are collected.
 
-Declared in [src/types/core.mts](../src/types/core.mts#L453).
+Declared in [src/types/core.mts](../src/types/core.mts#L471).
 
 ```typescript
 interface TelemetryConfig {
@@ -5261,7 +5281,7 @@ type UploadBlobsResult = {
 
 #### `UploadManifestFilesError` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L423).
+Declared in [src/types/core.mts](../src/types/core.mts#L441).
 
 ```typescript
 type UploadManifestFilesError = {
@@ -5275,7 +5295,7 @@ type UploadManifestFilesError = {
 
 #### `UploadManifestFilesOptions` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L459).
+Declared in [src/types/core.mts](../src/types/core.mts#L477).
 
 ```typescript
 type UploadManifestFilesOptions = {
@@ -5285,7 +5305,7 @@ type UploadManifestFilesOptions = {
 
 #### `UploadManifestFilesResponse` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L410).
+Declared in [src/types/core.mts](../src/types/core.mts#L428).
 
 ```typescript
 type UploadManifestFilesResponse = {
@@ -5296,7 +5316,7 @@ type UploadManifestFilesResponse = {
 
 #### `UploadManifestFilesReturnType` (type)
 
-Declared in [src/types/core.mts](../src/types/core.mts#L415).
+Declared in [src/types/core.mts](../src/types/core.mts#L433).
 
 ```typescript
 type UploadManifestFilesReturnType = {

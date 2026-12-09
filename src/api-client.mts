@@ -60,6 +60,8 @@ export function createSdkApiContext(
     requestOptions: {
       headers,
       authProvider: opts.authProvider,
+      httpAgent: opts.httpAgent,
+      httpsAgent: opts.httpsAgent,
       timeout,
       signal: opts.signal,
       hooks: opts.hooks,
@@ -101,6 +103,8 @@ export type SdkApiClientOptions = Pick<
   SocketSdkOptions,
   | 'authProvider'
   | 'authScheme'
+  | 'httpAgent'
+  | 'httpsAgent'
   | 'hooks'
   | 'retries'
   | 'retryDelay'

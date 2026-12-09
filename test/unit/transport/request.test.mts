@@ -65,6 +65,23 @@ it('rejects unsupported protocols before dispatch and rejects HTTPS downgrades',
     'HTTPS to HTTP',
   )
 })
+it.each(['both', 'http', 'https'] as const)(
+  'selects the agent for each redirect hop with %s configured',
+  async selection => {
+    const httpAgent = selection === 'https' ? undefined : new http.Agent()
+    const httpsAgent = selection === 'http' ? undefined : new https.Agent()
+    const first = stubRequest(http, () => {
+      const res = response()
+      res.statusCode = 302
+      res.headers.location = 'https://example.test'
+      return res
+    })
+    const second = stubRequest(https, () => response())
+    await httpRequest('http://example.test', { httpAgent, httpsAgent })
+    expect(first.mock.mock.calls[0]?.[0]).toHaveProperty('agent', httpAgent)
+    expect(second.mock.mock.calls[0]?.[0]).toHaveProperty('agent', httpsAgent)
+  },
+)
 it('bounds redirect loops even when the caller supplied no headers', async () => {
   const { mock } = stubRequest(http, () => {
     const res = response()

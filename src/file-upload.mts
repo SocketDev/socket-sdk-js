@@ -108,6 +108,8 @@ export async function createUploadRequest(
     const response = await httpRequest(url, {
       method,
       body: form as unknown as Readable,
+      httpAgent: opts.httpAgent,
+      httpsAgent: opts.httpsAgent,
       headers,
       maxResponseSize: MAX_RESPONSE_SIZE,
       timeout: opts.timeout,

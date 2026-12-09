@@ -75,6 +75,8 @@ export type PublicApiClientOptions = Pick<
   | 'authScheme'
   | 'authProvider'
   | 'baseUrl'
+  | 'httpAgent'
+  | 'httpsAgent'
   | 'hooks'
   | 'retries'
   | 'retryDelay'

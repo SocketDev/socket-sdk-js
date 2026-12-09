@@ -1,7 +1,8 @@
 /**
  * @file Per-request authentication against a local Socket API HTTP double.
  */
-import { createServer } from 'node:http'
+import { Agent, createServer } from 'node:http'
+import { connect } from 'node:net'
 
 import { describe, expect, it } from 'vitest'
 
@@ -35,9 +36,17 @@ describe('HTTP authentication', () => {
       throw new Error('Missing server port')
     }
     const baseUrl = `http://127.0.0.1:${address.port}/`
+    let connections = 0
+    const agent = Object.assign(new Agent(), {
+      createConnection: () => {
+        connections += 1
+        return connect(address.port, '127.0.0.1')
+      },
+    })
     let tokenNumber = 0
     const options: RequestOptionsWithHooks = {
       headers: { Authorization: 'Basic stale-credential' },
+      httpAgent: agent,
       authProvider: async () => {
         tokenNumber += 1
         return { token: `rotated-${tokenNumber}`, authScheme: 'bearer' }
@@ -57,8 +66,49 @@ describe('HTTP authentication', () => {
         'Bearer rotated-4',
       ])
       expect(methods).toEqual(['GET', 'DELETE', 'POST', 'POST'])
+      expect(connections).toBe(4)
       expect(options.headers?.['Authorization']).toBe('Basic stale-credential')
     } finally {
+      agent.destroy()
+      server.closeAllConnections()
+      await new Promise<void>(resolve => server.close(() => resolve()))
+    }
+  })
+
+  it('selects a Node agent again when the API redirects', async () => {
+    let connections = 0
+    const server = createServer((request, response) => {
+      if (request.url === '/quota') {
+        response.writeHead(302, {
+          location: '/redirected',
+          connection: 'close',
+        })
+        response.end()
+        return
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end('{"quota":1}')
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') {
+      throw new Error('Missing server port')
+    }
+    const agent = Object.assign(new Agent(), {
+      createConnection: () => {
+        connections += 1
+        return connect(address.port, '127.0.0.1')
+      },
+    })
+    try {
+      const sdk = new SocketSdk('constructor-token', {
+        baseUrl: `http://127.0.0.1:${address.port}/`,
+        httpAgent: agent,
+      })
+      expect(await sdk.getQuota()).toMatchObject({ success: true })
+      expect(connections).toBe(2)
+    } finally {
+      agent.destroy()
       server.closeAllConnections()
       await new Promise<void>(resolve => server.close(() => resolve()))
     }
