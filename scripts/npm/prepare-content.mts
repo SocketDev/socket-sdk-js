@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+import { README_ASSET_URL_PATTERN, readmeAssetsUrl } from '../paths/readme.mts'
 import { matchesReleasePolicy } from './release-policy.mts'
 import type { ReleasePolicy } from './release-policy.mts'
 import type { FormatConfig } from 'oxfmt'
@@ -220,7 +221,7 @@ export function changelogIntroduction(changelog: string): string {
 
 export function pinReadmeAssets(readme: string, version: string): string {
   return readme.replace(
-    /https:\/\/raw\.githubusercontent\.com\/SocketDev\/socket-sdk-js\/(?:HEAD|main|v[^/]+)\/assets\//gu,
-    `https://raw.githubusercontent.com/SocketDev/socket-sdk-js/v${version}/assets/`,
+    README_ASSET_URL_PATTERN,
+    readmeAssetsUrl(`v${version}`),
   )
 }

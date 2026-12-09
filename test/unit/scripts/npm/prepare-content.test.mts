@@ -10,6 +10,10 @@ import {
   pinReadmeAssets,
   releasePullRequestBody,
 } from '../../../../scripts/npm/prepare-content.mts'
+import {
+  coverageBadgeUrl,
+  README_PATH,
+} from '../../../../scripts/paths/readme.mts'
 
 it('links the scoped package name and formats the release instructions as code', () => {
   expect(releasePullRequestBody('@socketsecurity/sdk', '4.4.0')).toBe(
@@ -28,7 +32,7 @@ it('formats the generated files before the release commit', async () => {
         'CHANGELOG.md',
         changelogSection('4.4.0', commits, '2026-12-09').trimEnd(),
       ],
-      ['README.md', '# SDK'],
+      [README_PATH, '# SDK'],
       ['package.json', '{"version":"4.4.0"}'],
     ]),
   )
@@ -41,7 +45,7 @@ it('formats the generated files before the release commit', async () => {
         '- feat: add request agents (0123456)\n' +
         '- fix: retain Node 18 support (abcdef1)\n',
     },
-    { path: 'README.md', contents: '# SDK\n' },
+    { path: README_PATH, contents: '# SDK\n' },
     { path: 'package.json', contents: '{\n  "version": "4.4.0"\n}\n' },
   ])
 })
@@ -200,9 +204,8 @@ it('inserts the new release above older notes and preserves the introduction', (
 })
 
 it('pins the generated coverage badge and preserves its cache key', () => {
-  const image =
-    'https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=abc'
+  const image = `${coverageBadgeUrl()}?v=abc`
   expect(pinReadmeAssets(image, '4.4.0')).toBe(
-    image.replace('/HEAD/', '/v4.4.0/'),
+    `${coverageBadgeUrl('v4.4.0')}?v=abc`,
   )
 })

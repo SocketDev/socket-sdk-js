@@ -3,17 +3,13 @@
  */
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
-import path from 'node:path'
 import { isMainModule, runMain } from './cli.mts'
+import { coverageBadgeUrl, resolveReadmePaths } from './paths/readme.mts'
 
 type Summary = Record<
   'branches' | 'functions' | 'lines' | 'statements',
   { pct: number }
 >
-
-const BADGE_PATH = 'assets/coverage.svg'
-const RAW_ASSETS =
-  'https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD'
 
 export function textWidth(text: string): number {
   let w = 0
@@ -99,21 +95,28 @@ export function updateCoverageBadge(readme: string, total: Summary) {
     throw new Error('README coverage badge markers are missing.')
   const svg = renderBadge(percentage)
   const revision = createHash('sha256').update(svg).digest('hex').slice(0, 12)
-  const src = `${RAW_ASSETS}/${BADGE_PATH}?v=${revision}`
+  const src = `${coverageBadgeUrl()}?v=${revision}`
   const badge = `<picture><img src="${src}" height="20" alt="Coverage" /></picture>`
   return { svg, readme: readme.replace(marker, `$1${badge}$2`) }
 }
 
 export async function main(root = process.cwd()): Promise<void> {
-  const readmePath = path.join(root, 'README.md')
+  const paths = resolveReadmePaths(root)
   const [coverage, readme] = await Promise.all([
-    fs.readFile(path.join(root, 'coverage/coverage-summary.json'), 'utf8'),
-    fs.readFile(readmePath, 'utf8'),
+    fs.readFile(paths.coverageSummary, 'utf8'),
+    fs.readFile(paths.readme, 'utf8'),
   ])
   const summary = JSON.parse(coverage) as { total: Summary }
   const updated = updateCoverageBadge(readme, summary.total)
-  await fs.writeFile(path.join(root, BADGE_PATH), updated.svg)
-  await fs.writeFile(readmePath, updated.readme)
+  // Wait for both writes before reporting an error to the caller.
+  const writes = await Promise.allSettled([
+    fs.writeFile(paths.badge, updated.svg),
+    fs.writeFile(paths.readme, updated.readme),
+  ])
+  const failedWrite = writes.find(write => write.status === 'rejected')
+  if (failedWrite) {
+    throw failedWrite.reason
+  }
 }
 
 if (isMainModule(import.meta.url)) {
