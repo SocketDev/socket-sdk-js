@@ -4,8 +4,19 @@ run-name: 'publish: npm'
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'release-pr opens the version bump PR. publish stages the merged release preparation.'
+        type: choice
+        default: publish
+        options:
+          - publish
+          - release-pr
+      release-as:
+        description: 'release-pr only. Choose major, minor, or patch to override the derived bump.'
+        type: string
+        default: ''
       dry-run:
-        description: Verify the SDK tarball without preparing or staging a release
+        description: Preview the version bump or verify the SDK tarball without writing
         type: boolean
         default: true
         required: true
@@ -19,7 +30,7 @@ concurrency:
 
 jobs:
   dry-run:
-    if: ${{ inputs.dry-run }}
+    if: ${{ inputs.dry-run && inputs.mode == 'publish' }}
     name: Verify release tarball
     runs-on: ubuntu-26.04
     timeout-minutes: 35
@@ -35,6 +46,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run repo:check && pnpm run cover
       - run: pnpm run check:package-artifact
+
+  preview-release-pr:
+    permissions:
+      contents: read
+      pull-requests: read
+    if: ${{ inputs.dry-run && inputs.mode == 'release-pr' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - name: Preview the release version
+        env:
+          RELEASE_MODE: release-pr
+          DRY_RUN: 'true'
+          RELEASE_AS: ${{ inputs.release-as }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/npm/prepare.mts
 
   publish:
     if: ${{ inputs.dry-run == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
@@ -71,9 +105,12 @@ jobs:
         run: npm install --global npm@12.2.0 pnpm@12.14.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Prepare signed release pull request or reserve merged release
+      - name: Prepare signed release pull request or select merged release
         id: preparation
         env:
+          RELEASE_MODE: ${{ inputs.mode }}
+          RELEASE_AS: ${{ inputs.release-as }}
+          DRY_RUN: 'false'
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ steps.release-app.outputs.token }}
           PR_TOKEN: ${{ steps.pr-app.outputs.token }}
@@ -81,17 +118,38 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
         run: node scripts/npm/prepare.mts
-      - name: Validate package version and release ref
+      - name: Check out the verified release preparation
         if: ${{ steps.preparation.outputs.should-stage == 'true' }}
+        env:
+          SOURCE_SHA: ${{ steps.preparation.outputs.source-sha }}
+        run: git worktree add --detach "$RUNNER_TEMP/sdk-release" "$SOURCE_SHA"
+      - name: Validate package version and release ref
+        if: ${{ inputs.mode == 'publish' && steps.preparation.outputs.should-stage == 'true' }}
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           REF: ${{ github.ref }}
-        run: node scripts/npm/validate.mts
+        working-directory: ${{ runner.temp }}/sdk-release
+        run: node "$GITHUB_WORKSPACE/scripts/npm/validate.mts"
       - name: Verify package
+        if: ${{ inputs.mode == 'publish' && steps.preparation.outputs.should-stage == 'true' }}
+        working-directory: ${{ runner.temp }}/sdk-release
+        run: pnpm install --frozen-lockfile && pnpm run repo:check && pnpm run cover
+      - name: Pack and verify the release tarball
+        id: pack
         if: ${{ steps.preparation.outputs.should-stage == 'true' }}
-        run: pnpm run repo:check && pnpm run cover
-      - name: Stage package with npm provenance
+        working-directory: ${{ runner.temp }}/sdk-release
+        run: node "$GITHUB_WORKSPACE/scripts/npm/publish.mts" --pack
+      - name: Reserve the immutable version tag
         if: ${{ steps.preparation.outputs.should-stage == 'true' }}
         env:
+          GH_TOKEN: ${{ steps.release-app.outputs.token }}
+          SOURCE_SHA: ${{ steps.preparation.outputs.source-sha }}
+          VERSION: ${{ steps.preparation.outputs.version }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$SOURCE_SHA"
+      - name: Stage package with npm provenance
+        if: ${{ inputs.mode == 'publish' && steps.preparation.outputs.should-stage == 'true' }}
+        env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node scripts/npm/publish.mts
+          VERIFIED_TARBALL: ${{ steps.pack.outputs.tarball }}
+        working-directory: ${{ runner.temp }}/sdk-release
+        run: node "$GITHUB_WORKSPACE/scripts/npm/publish.mts"

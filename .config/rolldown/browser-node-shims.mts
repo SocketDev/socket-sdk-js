@@ -56,7 +56,7 @@ function unavailable() {
   throw new Error('node:crypto is not available in the browser build of @socketsecurity/sdk; use SubtleCrypto (globalThis.crypto.subtle) instead')
 }
 module.exports = {
-  hash: unavailable,
+  get webcrypto() { return globalThis.crypto },
   createHash: unavailable,
   randomUUID() {
     const g = globalThis

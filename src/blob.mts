@@ -90,7 +90,10 @@ const BLOB_HASH_PREFIX = 'Q'
  * base64url(sha256(bytes)).
  */
 export function blobHashOf(bytes: Uint8Array): string {
-  return BLOB_HASH_PREFIX + crypto.hash('sha256', bytes, 'base64url')
+  return (
+    BLOB_HASH_PREFIX +
+    crypto.createHash('sha256').update(bytes).digest('base64url')
+  )
 }
 
 /**
@@ -302,7 +305,7 @@ export function tryDecodeText(bytes: Uint8Array): string | undefined {
  */
 export function verifyBlobHash(hash: string, bytes: Uint8Array): void {
   const expectedDigest = hash.slice(1)
-  const actualDigest = crypto.hash('sha256', bytes, 'base64url')
+  const actualDigest = blobHashOf(bytes).slice(1)
   if (actualDigest !== expectedDigest) {
     throw new Error(
       `blob integrity check failed for ${hash}: content hashes to ` +

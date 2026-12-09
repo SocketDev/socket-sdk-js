@@ -1,4 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  appendFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -118,60 +123,72 @@ export async function runNpmStagePublish(
       )
   } else if (registry.status !== 404)
     throw new Error(`npm registry lookup failed with HTTP ${registry.status}.`)
+  const tarball = env['VERIFIED_TARBALL']
+  if (!tarball) throw new Error('Expected the verified release tarball.')
+  const output = run(
+    'pnpm',
+    [
+      'stage',
+      'publish',
+      tarball,
+      '--access',
+      'public',
+      '--tag',
+      tag,
+      '--no-git-checks',
+      '--ignore-scripts',
+      '--provenance',
+      '--registry=https://registry.npmjs.org',
+      '--json',
+    ],
+    env,
+  )
+  if (/ERR_PNPM_AUTH_TOKEN_EXCHANGE|Skipped OIDC/u.test(output))
+    throw new Error(
+      'npm OIDC token exchange failed; check trusted publisher configuration.',
+    )
+  const stageId = parseNpmStageId(output, manifest.name, manifest.version)
+  const summary = env['GITHUB_STEP_SUMMARY']
+  if (summary)
+    writeFileSync(
+      summary,
+      `## npm stage\n\n- Package: \`${manifest.name}\`\n- Version: \`${manifest.version}\`\n- npm dist-tag: \`${tag}\`\n- Git tag: \`v${manifest.version}\`\n- Stage ID: \`${stageId}\`\n\nApprove locally with \`pnpm run approve:npm ${stageId}\`.\n`,
+      { flag: 'a' },
+    )
+  process.stdout.write(
+    `Stage ready: ${manifest.name}@${manifest.version}, tag ${tag}, ID ${stageId}. Approve with pnpm run approve:npm ${stageId}.\n`,
+  )
+  return { name: manifest.name, version: manifest.version, tag, stageId }
+}
+
+export async function packReleaseTarball(env = process.env): Promise<string> {
+  const manifest = JSON.parse(
+    readFileSync('package.json', 'utf8'),
+  ) as NpmPayloadManifest
   const directory = mkdtempSync(path.join(tmpdir(), 'npm-stage-'))
-  try {
-    run(
-      'pnpm',
-      ['pack', '--config.ignore-scripts=true', '--pack-destination', directory],
-      env,
-    )
-    const filename = `${manifest.name.replace(/^@/u, '').replace('/', '-')}-${manifest.version}.tgz`
-    const tarball = path.join(directory, filename)
-    verifyNpmTarball(tarball, manifest)
-    await checkPackedSdk(tarball, directory)
-    const output = run(
-      'pnpm',
-      [
-        'stage',
-        'publish',
-        tarball,
-        '--access',
-        'public',
-        '--tag',
-        tag,
-        '--no-git-checks',
-        '--ignore-scripts',
-        '--provenance',
-        '--registry=https://registry.npmjs.org',
-        '--json',
-      ],
-      env,
-    )
-    if (/ERR_PNPM_AUTH_TOKEN_EXCHANGE|Skipped OIDC/u.test(output))
-      throw new Error(
-        'npm OIDC token exchange failed; check trusted publisher configuration.',
-      )
-    const stageId = parseNpmStageId(output, manifest.name, manifest.version)
-    const summary = env['GITHUB_STEP_SUMMARY']
-    if (summary)
-      writeFileSync(
-        summary,
-        `## npm stage\n\n- Package: \`${manifest.name}\`\n- Version: \`${manifest.version}\`\n- npm dist-tag: \`${tag}\`\n- Git tag: \`v${manifest.version}\`\n- Stage ID: \`${stageId}\`\n\nApprove locally with \`pnpm run approve:npm ${stageId}\`.\n`,
-        { flag: 'a' },
-      )
-    process.stdout.write(
-      `Stage ready: ${manifest.name}@${manifest.version}, tag ${tag}, ID ${stageId}. Approve with pnpm run approve:npm ${stageId}.\n`,
-    )
-    return { name: manifest.name, version: manifest.version, tag, stageId }
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
+  run(
+    'pnpm',
+    ['pack', '--config.ignore-scripts=true', '--pack-destination', directory],
+    env,
+  )
+  const filename = `${manifest.name.replace(/^@/u, '').replace('/', '-')}-${manifest.version}.tgz`
+  const tarball = path.join(directory, filename)
+  verifyNpmTarball(tarball, manifest)
+  await checkPackedSdk(tarball, directory)
+  return tarball
 }
 
 if (isMainModule(import.meta.url))
   runMain(
     async () => {
-      await runNpmStagePublish()
+      if (process.argv[2] === '--pack') {
+        const output = process.env['GITHUB_OUTPUT']
+        if (!output) throw new Error('Expected a workflow output file.')
+        const tarball = await packReleaseTarball()
+        appendFileSync(output, `tarball=${tarball}\n`)
+      } else {
+        await runNpmStagePublish()
+      }
     },
     {
       describe:
