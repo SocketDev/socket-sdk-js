@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { isMainModule, runMain } from '../cli.mts'
+import { README_PATH } from '../paths/readme.mts'
 import {
   changelogIntroduction,
   changelogSection,
@@ -330,8 +331,8 @@ export async function runNpmReleasePreparation(
     'CHANGELOG.md',
     insertChangelogSection(changelog, changelogSection(version, commits)),
   )
-  const readme = readFileSync('README.md', 'utf8')
-  files.set('README.md', pinReadmeAssets(readme, version))
+  const readme = readFileSync(README_PATH, 'utf8')
+  files.set(README_PATH, pinReadmeAssets(readme, version))
   const head = run('git', ['rev-parse', 'HEAD'])
   const additions = await formatReleaseFiles(files)
   run(

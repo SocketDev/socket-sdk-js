@@ -10,6 +10,10 @@ import {
   updateCoverageBadge,
 } from '../../../scripts/coverage-badge.mts'
 import { pinReadmeAssets } from '../../../scripts/npm/prepare-content.mts'
+import {
+  coverageBadgeUrl,
+  resolveReadmePaths,
+} from '../../../scripts/paths/readme.mts'
 
 const readme =
   'before <!-- coverage-badge:start -->old<!-- coverage-badge:end --> after'
@@ -27,7 +31,7 @@ it('rounds down the lowest coverage metric and preserves surrounding text', () =
     .update(updated.svg)
     .digest('hex')
     .slice(0, 12)
-  const src = `https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=${revision}`
+  const src = `${coverageBadgeUrl()}?v=${revision}`
   expect(updated.readme).toBe(
     readme.replace(
       'old',
@@ -35,7 +39,7 @@ it('rounds down the lowest coverage metric and preserves surrounding text', () =
     ),
   )
   expect(pinReadmeAssets(updated.readme, '4.4.0')).toContain(
-    src.replace('/HEAD/', '/v4.4.0/'),
+    `${coverageBadgeUrl('v4.4.0')}?v=${revision}`,
   )
   expect(updateCoverageBadge(updated.readme, total)).toEqual(updated)
 })
@@ -75,23 +79,23 @@ it('renders a gray n/a badge when coverage is unavailable', () => {
 it('writes the badge SVG and its matching README link', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sdk-coverage-badge-'))
   try {
-    await fs.mkdir(path.join(root, 'assets'), { recursive: true })
-    await fs.mkdir(path.join(root, 'coverage'))
-    await fs.writeFile(
-      path.join(root, 'coverage/coverage-summary.json'),
-      JSON.stringify({ total }),
-    )
-    await fs.writeFile(path.join(root, 'README.md'), readme)
+    const paths = resolveReadmePaths(root)
+    await fs.mkdir(path.dirname(paths.badge), { recursive: true })
+    await fs.mkdir(path.dirname(paths.coverageSummary))
+    const writes = await Promise.allSettled([
+      fs.writeFile(paths.coverageSummary, JSON.stringify({ total })),
+      fs.writeFile(paths.readme, readme),
+    ])
+    const failedWrite = writes.find(write => write.status === 'rejected')
+    if (failedWrite) {
+      throw failedWrite.reason
+    }
 
     await main(root)
 
     const expected = updateCoverageBadge(readme, total)
-    expect(
-      await fs.readFile(path.join(root, 'assets/coverage.svg'), 'utf8'),
-    ).toBe(expected.svg)
-    expect(await fs.readFile(path.join(root, 'README.md'), 'utf8')).toBe(
-      expected.readme,
-    )
+    expect(await fs.readFile(paths.badge, 'utf8')).toBe(expected.svg)
+    expect(await fs.readFile(paths.readme, 'utf8')).toBe(expected.readme)
   } finally {
     await fs.rm(root, { recursive: true, force: true })
   }
