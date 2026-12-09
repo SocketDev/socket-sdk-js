@@ -64,7 +64,14 @@ export function chooseReleaseVersion(
   floor?: string,
   policy: ReleasePolicy = { mode: 'stable-from-hint', distTag: 'latest' },
   allPublished: string[] = published,
+  releaseAs?: string,
 ): string {
+  if (releaseAs && !['major', 'minor', 'patch'].includes(releaseAs))
+    throw new Error('release-as must be major, minor, or patch.')
+  if (releaseAs && (hint || policy.mode === 'prerelease-only'))
+    throw new Error(
+      'release-as requires a stable release without a version hint.',
+    )
   if (policy.mode === 'prerelease-only') {
     const prefix = `${policy.versionHint}-${policy.identifier}.`
     const occupied = new Set([...allPublished, ...reserved])
@@ -109,11 +116,16 @@ export function chooseReleaseVersion(
     const patchOnly =
       meaningful.length > 0 &&
       meaningful.every(commit => /^fix(?:\([^)]*\))?:/u.test(commit.subject))
-    candidate = breaking
-      ? `${major + 1}.0.0`
-      : patchOnly
-        ? `${major}.${minor}.${patch + 1}`
-        : `${major}.${minor + 1}.0`
+    if (breaking && !releaseAs)
+      throw new Error(
+        'Breaking changes require an explicit release-as selection.',
+      )
+    candidate =
+      releaseAs === 'major'
+        ? `${major + 1}.0.0`
+        : releaseAs === 'patch' || (!releaseAs && patchOnly)
+          ? `${major}.${minor}.${patch + 1}`
+          : `${major}.${minor + 1}.0`
   }
   if (compareVersions(candidate, highest) <= 0)
     throw new Error(

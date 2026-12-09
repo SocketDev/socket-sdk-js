@@ -58,14 +58,73 @@ describe('npm version availability', () => {
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
-  it('bumps breaking conventional commits to the next major version', () => {
-    expect(
+  it('requires a maintainer to select the bump for breaking changes', () => {
+    expect(() =>
       chooseReleaseVersion(
         ['4.3.0'],
         [{ sha: 'abc1234', subject: 'refactor(repo)!: require Node 24' }],
         [],
       ),
-    ).toBe('5.0.0')
+    ).toThrow('release-as')
+  })
+
+  it.each([
+    { releaseAs: 'minor', version: '4.4.0' },
+    { releaseAs: 'patch', version: '4.3.3' },
+  ])(
+    'uses an explicit $releaseAs bump for a breaking change',
+    ({ releaseAs, version }) => {
+      expect(
+        chooseReleaseVersion(
+          ['4.3.2'],
+          [{ sha: 'abc1234', subject: 'refactor(repo)!: require Node 24' }],
+          [],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          releaseAs,
+        ),
+      ).toBe(version)
+    },
+  )
+
+  it.each([
+    {
+      name: 'an unsupported bump',
+      releaseAs: 'prerelease',
+      message: 'release-as must be major, minor, or patch.',
+    },
+    {
+      name: 'a bump with a version hint',
+      releaseAs: 'minor',
+      hint: '4.4.0',
+      message: 'release-as requires a stable release without a version hint.',
+    },
+    {
+      name: 'a bump under the prerelease-only policy',
+      releaseAs: 'patch',
+      policy: {
+        distTag: 'prerelease-4.4.0',
+        identifier: 'rc',
+        mode: 'prerelease-only' as const,
+        versionHint: '4.4.0',
+      },
+      message: 'release-as requires a stable release without a version hint.',
+    },
+  ])('rejects $name', ({ hint, message, policy, releaseAs }) => {
+    expect(() =>
+      chooseReleaseVersion(
+        ['4.3.2'],
+        [],
+        [],
+        hint,
+        undefined,
+        policy,
+        undefined,
+        releaseAs,
+      ),
+    ).toThrow(message)
   })
 
   it('bumps a BREAKING CHANGE footer to the next major version', () => {
@@ -80,6 +139,20 @@ describe('npm version availability', () => {
         body: 'BREAKING CHANGE: remove the old option',
       },
     ])
-    expect(chooseReleaseVersion(['4.3.0'], commits, [])).toBe('5.0.0')
+    expect(() => chooseReleaseVersion(['4.3.0'], commits, [])).toThrow(
+      'release-as',
+    )
+    expect(
+      chooseReleaseVersion(
+        ['4.3.0'],
+        commits,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'major',
+      ),
+    ).toBe('5.0.0')
   })
 })

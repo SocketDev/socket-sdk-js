@@ -40,13 +40,9 @@ jobs:
       - name: Set up minimum supported Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24.0.0
-      - name: Verify runtime exports
-        run: >-
-          node --input-type=module -e
-          'import { SocketSdk } from "./dist/index.js";
-          if (typeof SocketSdk !== "function") throw new TypeError("SocketSdk export is not callable");
-          process.stdout.write(`SocketSdk loaded under Node ${process.versions.node}\n`);'
+          node-version: 18.20.8
+      - name: Verify built SDK on the minimum Node.js version
+        run: node --test test/integration/minimum-node.test.mjs
 
   test:
     name: 'Test (${{ matrix.os }})'

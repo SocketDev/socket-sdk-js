@@ -4749,7 +4749,7 @@ type SocketPatchClientOptions = Omit<
 
 #### `SocketPublicMalwareClient` (value)
 
-Declared in [src/public-malware-client.mts](../src/public-malware-client.mts#L115).
+Declared in [src/public-malware-client.mts](../src/public-malware-client.mts#L113).
 
 ```typescript
 class SocketPublicMalwareClient {
@@ -5426,7 +5426,7 @@ function deriveApiV1BaseUrl(baseUrl: string): string | undefined
 
 Fetch a content-addressed blob by hash. Single-blob (`Q`) hashes resolve to one GET; chunked (`S`) hashes are reconstructed from their manifest. Bytes beyond `maxBytes` (default 1 MB) are dropped and `truncated` is set.
 
-Declared in [src/blob.mts](../src/blob.mts#L101).
+Declared in [src/blob.mts](../src/blob.mts#L104).
 
 ```typescript
 async function fetchBlob(
@@ -5439,7 +5439,7 @@ async function fetchBlob(
 
 Resolve an `S`-prefixed chunked blob: fetch the manifest at the `Q`-swapped hash, then fetch the listed chunks and concatenate them. Honors `maxBytes` by stopping at the first chunk past the cap (using the manifest's `offset` array when present, otherwise running totals).
 
-Declared in [src/blob.mts](../src/blob.mts#L143).
+Declared in [src/blob.mts](../src/blob.mts#L146).
 
 ```typescript
 async function fetchChunkedBytes(
@@ -5453,7 +5453,7 @@ async function fetchChunkedBytes(
 
 Single GET against `<baseUrl>/blob/<hash>`. Callers pass an already-resolved hash (manifest hash, chunk hash, or single blob).
 
-Declared in [src/blob.mts](../src/blob.mts#L227).
+Declared in [src/blob.mts](../src/blob.mts#L230).
 
 ```typescript
 async function fetchRawBytes(
@@ -5581,7 +5581,7 @@ async function hashFile(filePath: string): Promise<FileHashResult>
 
 Decode bytes as UTF-8 in fatal mode to detect binary content. Returns undefined when the bytes are not valid UTF-8 or contain a NUL byte, which marks binary content.
 
-Declared in [src/blob.mts](../src/blob.mts#L283).
+Declared in [src/blob.mts](../src/blob.mts#L286).
 
 ```typescript
 function tryDecodeText(bytes: Uint8Array): string | undefined
