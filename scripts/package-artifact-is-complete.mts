@@ -17,6 +17,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { safeDelete } from './utils/files.mts'
+import { throwRejectedResults } from './utils/throw-rejected-results.mts'
 import { spawn } from './utils/child.mts'
 
 import { isMainModule } from './cli.mts'
@@ -63,29 +64,28 @@ async function checkArtifactDeclarations(
 ): Promise<void> {
   const typesDirectory = path.join(directory, 'node_modules/@types')
   await mkdir(typesDirectory, { recursive: true })
-  await symlink(
-    path.join(toolingRoot, 'node_modules/@types/node'),
-    path.join(typesDirectory, 'node'),
-    'junction',
-  )
-  await writeFile(
-    path.join(directory, 'consumer.mts'),
-    artifactConsumerSource(manifest),
-  )
   const configPath = path.join(directory, 'tsconfig.json')
-  await writeFile(
-    configPath,
-    JSON.stringify({
-      compilerOptions: {
-        module: 'nodenext',
-        noEmit: true,
-        skipLibCheck: false,
-        strict: true,
-        types: ['node'],
-      },
-      files: ['consumer.mts'],
-    }),
-  )
+  const consumerSource = artifactConsumerSource(manifest)
+  const config = JSON.stringify({
+    compilerOptions: {
+      module: 'nodenext',
+      noEmit: true,
+      skipLibCheck: false,
+      strict: true,
+      types: ['node'],
+    },
+    files: ['consumer.mts'],
+  })
+  const setup = await Promise.allSettled([
+    symlink(
+      path.join(toolingRoot, 'node_modules/@types/node'),
+      path.join(typesDirectory, 'node'),
+      'junction',
+    ),
+    writeFile(path.join(directory, 'consumer.mts'), consumerSource),
+    writeFile(configPath, config),
+  ])
+  throwRejectedResults(setup, 'Could not set up the package artifact test.')
   const checked = await spawn(
     process.execPath,
     [
@@ -123,9 +123,9 @@ export async function checkPackedSdk(
     manifest.types,
     ...artifactExportTargets(manifest.exports),
   ])
-  for (const target of targets) {
-    await access(path.join(packagePath, target))
-  }
+  await Promise.all(
+    Array.from(targets, target => access(path.join(packagePath, target))),
+  )
   await checkArtifactDeclarations(directory, manifest)
 }
 

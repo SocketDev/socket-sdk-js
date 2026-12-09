@@ -2,7 +2,7 @@
  * @file Socket API generation validates inputs before changing artifacts.
  */
 
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -260,6 +260,29 @@ describe('OpenAPI artifact freshness', () => {
     ]
     await writeOpenApiArtifacts(artifacts)
     expect(await findOpenApiDrift(artifacts)).toEqual([])
+  })
+
+  it('replaces repeated destinations in input order', async () => {
+    const directory = await createContractDirectory()
+    const filePath = path.join(directory, 'example.json')
+    await writeOpenApiArtifacts([
+      { filePath, content: 'first' },
+      { filePath, content: 'last' },
+    ])
+    expect(await readFile(filePath, 'utf8')).toBe('last')
+  })
+
+  it('cleans up staged artifacts when a write fails', async () => {
+    const directory = await createContractDirectory()
+    const missingPath = path.join(directory, 'missing', 'example.json')
+    const filePath = path.join(directory, 'example.json')
+    await expect(
+      writeOpenApiArtifacts([
+        { filePath: missingPath, content: 'invalid' },
+        { filePath, content: 'staged' },
+      ]),
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readdir(directory)).toEqual([])
   })
 
   it('propagates filesystem errors instead of reporting ordinary drift', async () => {
