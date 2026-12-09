@@ -1,0 +1,46 @@
+diff --git a/dist/chunks/cli-api.9v9AxcPO.js b/dist/chunks/cli-api.9v9AxcPO.js
+index 69fcc12..2e8f894 100644
+--- a/dist/chunks/cli-api.9v9AxcPO.js
++++ b/dist/chunks/cli-api.9v9AxcPO.js
+@@ -7217,10 +7217,7 @@ Update your dependencies and make sure the versions match.`));
+ 			const include = this.options.include;
+ 			this.globMatchers = {
+ 				matchExclude: exclude.length ? pm(exclude, { dot: true }) : () => false,
+-				matchInclude: include ? pm(include, {
+-					dot: true,
+-					ignore: exclude
+-				}) : () => true
++				matchInclude: include ? pm(include, { dot: true }) : () => true
+ 			};
+ 		}
+ 		return this.globMatchers;
+diff --git a/dist/chunks/index.6pLw0FLK.js b/dist/chunks/index.6pLw0FLK.js
+index 9d3cebd..4e8d673 100644
+--- a/dist/chunks/index.6pLw0FLK.js
++++ b/dist/chunks/index.6pLw0FLK.js
+@@ -5561,6 +5561,7 @@ const SIGKILL_TIMEOUT = 500;
+ const PIPE_ERROR_EXIT_GRACE = 1e3;
+ /** @experimental */
+ class ForksPoolWorker {
++	sigkillTimeout;
+ 	name = "forks";
+ 	cacheFs = true;
+ 	entrypoint;
+@@ -5575,6 +5576,8 @@ class ForksPoolWorker {
+ 	constructor(options) {
+ 		this.execArgv = options.execArgv;
+ 		this.env = options.env;
++		const teardownTimeout = options.project.config.teardownTimeout;
++		this.sigkillTimeout = this.execArgv.includes("--cpu-prof") && Number.isFinite(teardownTimeout) && teardownTimeout > 0 && teardownTimeout <= 2147483647 ? teardownTimeout : SIGKILL_TIMEOUT;
+ 		this.stdout = options.project.vitest.logger.outputStream;
+ 		this.stderr = options.project.vitest.logger.errorStream;
+ 		this.distPath = options.distPath;
+@@ -5624,7 +5627,7 @@ class ForksPoolWorker {
+ 		* - https://github.com/jestjs/jest/blob/25a8785584c9d54a05887001ee7f498d489a5441/packages/jest-worker/src/workers/ChildProcessWorker.ts#L463-L477
+ 		* - https://github.com/tinylibs/tinypool/blob/40b4b3eb926dabfbfd3d0a7e3d1222d4dd1c0d2d/src/runtime/process-worker.ts#L56
+ 		*/
+-		const sigkillTimeout = setTimeout(() => fork.kill("SIGKILL"), SIGKILL_TIMEOUT);
++		const sigkillTimeout = setTimeout(() => fork.kill("SIGKILL"), this.sigkillTimeout);
+ 		fork.kill();
+ 		await waitForExit;
+ 		clearTimeout(sigkillTimeout);

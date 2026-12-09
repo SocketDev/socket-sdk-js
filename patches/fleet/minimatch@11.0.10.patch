@@ -1,29 +1,22 @@
 diff --git a/dist/commonjs/index.js b/dist/commonjs/index.js
-index 5a69834..64cb018 100644
+index 8e1a2b9..98d8935 100644
 --- a/dist/commonjs/index.js
 +++ b/dist/commonjs/index.js
-@@ -1124,4 +1124,8 @@ exports.minimatch.AST = ast_js_1.AST;
+@@ -1879,4 +1879,5 @@ Object.defineProperty(exports, "unescape", { enumerable: true, get: function ()
  exports.minimatch.Minimatch = Minimatch;
  exports.minimatch.escape = escape_js_1.escape;
  exports.minimatch.unescape = unescape_js_1.unescape;
-+// Interop: mirrors the ESM half this patch also fixes. `exports.defaults`
-+// is the defaults() helper, not a default export, so a compiled
-+// __importDefault call finds nothing once __esModule is set.
 +exports.default = exports.minimatch;
  //# sourceMappingURL=index.js.map
 \ No newline at end of file
 diff --git a/dist/esm/index.js b/dist/esm/index.js
-index a5e6fa8..5a6216e 100644
+index f764d44..5d1c83d 100644
 --- a/dist/esm/index.js
 +++ b/dist/esm/index.js
-@@ -1111,4 +1111,9 @@ minimatch.AST = AST;
+@@ -1868,4 +1868,5 @@ export { unescape } from './unescape.js';
  minimatch.Minimatch = Minimatch;
  minimatch.escape = escape;
  minimatch.unescape = unescape;
-+// Interop: the ESM build ships named exports only. A default import (the
-+// shape the fleet CI cache action resolves through the `import` condition)
-+// otherwise throws "does not provide an export named 'default'" and kills
-+// the job at setup before a check runs.
 +export default minimatch;
  //# sourceMappingURL=index.js.map
 \ No newline at end of file
