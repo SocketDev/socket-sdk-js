@@ -13,6 +13,7 @@ import { format } from 'oxfmt'
 import type { OpenAPI3 } from 'openapi-typescript'
 import type { FormatConfig } from 'oxfmt'
 import { safeDelete } from './utils/files.mts'
+import { throwRejectedResults } from './utils/throw-rejected-results.mts'
 
 export type OpenApiVersion = 'v0' | 'v1'
 
@@ -276,33 +277,55 @@ export async function formatOpenApiArtifact(
 export async function findOpenApiDrift(
   artifacts: readonly OpenApiArtifact[],
 ): Promise<string[]> {
-  const drift: string[] = []
-  for (const artifact of artifacts) {
-    let current: string | undefined
-    try {
-      current = await readFile(artifact.filePath, 'utf8')
-    } catch (error) {
-      if (!isOpenApiObject(error) || error['code'] !== 'ENOENT') {
-        throw error
+  const changed = await Promise.all(
+    artifacts.map(async artifact => {
+      try {
+        const current = await readFile(artifact.filePath, 'utf8')
+        return current === artifact.content ? undefined : artifact.filePath
+      } catch (error) {
+        if (!isOpenApiObject(error) || error['code'] !== 'ENOENT') {
+          throw error
+        }
+        return artifact.filePath
       }
-    }
-    if (current !== artifact.content) {
-      drift.push(artifact.filePath)
-    }
-  }
-  return drift
+    }),
+  )
+  return changed.filter(filePath => filePath !== undefined)
 }
 
 export async function writeOpenApiArtifacts(
   artifacts: readonly OpenApiArtifact[],
 ): Promise<void> {
-  for (const artifact of artifacts) {
-    const temporaryPath = `${artifact.filePath}.${crypto.randomUUID()}.openapi-tmp`
-    try {
-      await writeFile(temporaryPath, artifact.content, 'utf8')
-      await rename(temporaryPath, artifact.filePath)
-    } finally {
-      await safeDelete(temporaryPath)
+  const staged = artifacts.map(({ filePath, content }) => ({
+    filePath,
+    content,
+    temporaryPath: `${filePath}.${crypto.randomUUID()}.openapi-tmp`,
+  }))
+  let next = 0
+  try {
+    const writes = await Promise.allSettled(
+      staged.map(({ temporaryPath, content }) =>
+        writeFile(temporaryPath, content, 'utf8'),
+      ),
+    )
+    // Replace files in input order, including repeated destination paths.
+    for (const { length } = staged; next < length; next += 1) {
+      const write = writes[next]!
+      if (write.status === 'rejected') {
+        throw write.reason
+      }
+      const { filePath, temporaryPath } = staged[next]!
+      await rename(temporaryPath, filePath)
     }
+  } catch (error) {
+    const cleanup = await Promise.allSettled(
+      staged.slice(next).map(({ temporaryPath }) => safeDelete(temporaryPath)),
+    )
+    throwRejectedResults(
+      [{ status: 'rejected', reason: error }, ...cleanup],
+      cleanup.some(removal => removal.status === 'rejected')
+        ? 'Could not write OpenAPI artifacts and clean up their temporary files.'
+        : 'Could not write OpenAPI artifacts.',
+    )
   }
 }
