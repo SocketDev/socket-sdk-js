@@ -6,10 +6,12 @@ import {
   changelogSection,
   chooseReleaseVersion,
   compareVersions,
+  formatReleaseFiles,
   insertChangelogSection,
   latestPublishedBaseline,
   pinReadmeAssets,
   parseReleaseCommits,
+  releasePullRequestBody,
   stableVersions,
 } from './prepare-content.mts'
 import { readReleasePolicy } from './release-policy.mts'
@@ -331,7 +333,7 @@ export async function runNpmReleasePreparation(
   const readme = readFileSync('README.md', 'utf8')
   files.set('README.md', pinReadmeAssets(readme, version))
   const head = run('git', ['rev-parse', 'HEAD'])
-  const additions = [...files].map(([path, contents]) => ({ path, contents }))
+  const additions = await formatReleaseFiles(files)
   run(
     'gh',
     [
@@ -403,7 +405,7 @@ export async function runNpmReleasePreparation(
       '--title',
       `chore(release): prepare v${version}`,
       '--body',
-      `Generated release preparation for ${manifest.name}@${version}.\n\nReview and merge this PR. Then dispatch publish-npm.yml with mode=publish and dry-run=false to stage the release.`,
+      releasePullRequestBody(manifest.name, version),
     ],
     undefined,
     env['PR_TOKEN'],
