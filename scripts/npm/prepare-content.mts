@@ -1,13 +1,42 @@
+import { readFileSync } from 'node:fs'
+
 import { matchesReleasePolicy } from './release-policy.mts'
 import type { ReleasePolicy } from './release-policy.mts'
+import type { FormatConfig } from 'oxfmt'
 
 export type ReleaseCommit = { sha: string; subject: string; body?: string }
+
+export function releasePullRequestBody(name: string, version: string): string {
+  return [
+    `Generated release preparation for [\`${name}\`](https://www.npmjs.com/package/${name})\`@${version}\`.`,
+    'Review and merge this PR. Then dispatch `publish-npm.yml` with `mode=publish` and `dry-run=false` to stage the release.',
+  ].join('\n\n')
+}
+
+export async function formatReleaseFiles(files: ReadonlyMap<string, string>) {
+  const { format } = await import('oxfmt')
+  const config = JSON.parse(
+    readFileSync('.config/oxfmtrc.json', 'utf8'),
+  ) as FormatConfig
+  return await Promise.all(
+    [...files].map(async ([path, contents]) => {
+      const result = await format(path, contents, config)
+      if (result.errors.length > 0) {
+        const diagnostics = result.errors.map(error => error.message).join('\n')
+        throw new Error(
+          `Could not format ${path} for release preparation:\n${diagnostics}`,
+        )
+      }
+      return { path, contents: result.code }
+    }),
+  )
+}
 
 export function parseReleaseCommits(raw: string): ReleaseCommit[] {
   const fields = raw.split('\0')
   const commits: ReleaseCommit[] = []
   for (let index = 0; index + 2 < fields.length; index += 3) {
-    const sha = fields[index]
+    const sha = fields[index]?.trim()
     const subject = fields[index + 1]
     const body = fields[index + 2]
     if (!sha || subject === undefined || body === undefined) {
@@ -144,12 +173,33 @@ export function changelogSection(
   commits: ReleaseCommit[],
   date = new Date().toISOString().slice(0, 10),
 ): string {
-  const rows = commits.filter(
-    c => !/^chore\(release\): prepare v\d+\.\d+\.\d+/u.test(c.subject),
-  )
-  const bullets = rows.length
-    ? rows.map(c => `- ${c.subject} (${c.sha.slice(0, 7)})`).join('\n')
-    : '- Release preparation.'
+  const rows = new Map<string, string>()
+  for (const { sha, subject } of commits) {
+    const summary = subject.replace(/ \(#\d+\)$/u, '')
+    if (
+      /^chore(?:\([^)]*\))?!?:/u.test(summary) ||
+      /^[a-z]+\((?:ci|release|wheelhouse)\)!?:/u.test(summary) ||
+      /^refactor\(repo\)!?: (?:flatten SDK tooling directories|remove Wheelhouse integration)$/iu.test(
+        summary,
+      ) ||
+      /^[a-z]+(?:\([^)]*\))?!?: (?:add|fix|refresh|remove|update) (?:the )?(?:README )?(?:coverage badges?|badge coverage)$/iu.test(
+        summary,
+      ) ||
+      /^fix\(openapi\): (?:stabilize generated contract formatting|publish GitHub-verified sync commits)$/u.test(
+        summary,
+      )
+    ) {
+      continue
+    }
+    if (
+      /^fix\(openapi\): (?:sync|update|refresh) API contracts$/iu.test(summary)
+    ) {
+      rows.set('api-contract-sync', '- Updated the SDK API contracts.')
+    } else if (!rows.has(summary)) {
+      rows.set(summary, `- ${subject} (${sha.slice(0, 7)})`)
+    }
+  }
+  const bullets = [...rows.values()].join('\n') || '- Release preparation.'
   return `## [${version}](https://github.com/SocketDev/socket-sdk-js/releases/tag/v${version}) - ${date}\n\n${bullets}\n\n`
 }
 

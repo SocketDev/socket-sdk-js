@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isGeneratedPullRequest } from '../../../scripts/npm/prepare-github.mts'
+import { isGeneratedPullRequest } from '../../../../scripts/npm/prepare-github.mts'
 
 it('allows a release title to explain the change while checking version and app ownership', () => {
   const branch = 'release/prepare-v5.0.0'
