@@ -148,7 +148,7 @@
     "packageManager": [
       {
         "name": "npm",
-        "version": ">=12.2.0",
+        "version": ">=11.20.0",
         "onFail": "error"
       },
       {
@@ -160,7 +160,7 @@
   },
   "engines": {
     "node": ">=18.20.8",
-    "npm": ">=12.2.0",
+    "npm": ">=10.8.2",
     "pnpm": ">=12.23.0"
   },
   "packageManager": "pnpm@12.28.0",
