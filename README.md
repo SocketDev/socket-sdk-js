@@ -1,10 +1,9 @@
 # @socketsecurity/sdk
 
-<a href="https://socket.dev/npm/package/@socketsecurity/sdk"><img src="https://badge.socket.dev/npm/package/@socketsecurity/sdk" alt="Socket Badge" height="20"></a>
-<picture><img src="https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/coverage.svg?v=e65f9d23a833" height="20" alt="Coverage" /></picture>
+[![Socket Badge](https://badge.socket.dev/npm/package/@socketsecurity/sdk)](https://socket.dev/npm/package/@socketsecurity/sdk) <!-- coverage-badge:start -->[![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)](https://github.com/SocketDev/socket-sdk-js/actions)<!-- coverage-badge:end -->
 
-[![Follow @SocketSecurity](https://img.shields.io/twitter/follow/SocketSecurity?style=social)](https://twitter.com/SocketSecurity)
-[![Follow @socket.dev on Bluesky](https://img.shields.io/badge/Follow-@socket.dev-1DA1F2?style=social&logo=bluesky)](https://bsky.app/profile/socket.dev)
+[![Follow @SocketSecurity](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket/badge-follow-x.svg)](https://twitter.com/SocketSecurity)
+[![Follow @socket.dev on Bluesky](https://raw.githubusercontent.com/SocketDev/socket-sdk-js/HEAD/assets/socket/badge-follow-bluesky.svg)](https://bsky.app/profile/socket.dev)
 
 JavaScript SDK for the [Socket.dev](https://socket.dev/) API - package scoring, quota management, batch lookups, dependency analysis.
 

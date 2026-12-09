@@ -82,7 +82,7 @@ export async function approveNpmStage(
     if (status === 'staged' || status === 'published') break
     if (status === 'blocked' || status === 'deleted')
       throw new Error(
-        `npm stage is ${status}; v${version} is burned and will not be reused. Run pnpm run publish:npm to prepare the next version after confirming this stage cannot be approved.`,
+        `npm stage is ${status}; v${version} is burned and will not be reused. Run pnpm run publish:npm --publish to prepare the next version after confirming this stage cannot be approved.`,
       )
     if (status !== 'validating')
       throw new Error(`npm stage is ${status}; approval stopped.`)

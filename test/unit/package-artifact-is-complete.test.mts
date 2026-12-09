@@ -6,10 +6,14 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { spawn } from '../../scripts/utils/child.mts'
 import { safeDelete } from '../../scripts/utils/files.mts'
 import { expect, it, vi } from 'vitest'
 
-import { checkPackageArtifact } from '../../scripts/package-artifact-is-complete.mts'
+import {
+  checkPackageArtifact,
+  checkPackedSdk,
+} from '../../scripts/package-artifact-is-complete.mts'
 
 type PackageManifest = {
   exports: Record<string, unknown>
@@ -121,5 +125,24 @@ it.each([
       )
     }
     await expect(checkPackageArtifact(sourcePath)).rejects.toBeInstanceOf(Error)
+  })
+})
+
+it('checks the staged tarball even when the checkout contains the missing export', async () => {
+  await withPackageFixture(async sourcePath => {
+    const directory = path.dirname(sourcePath)
+    const tarball = path.join(directory, 'release.tgz')
+    await spawn('tar', [
+      '--exclude=source/dist/browser.js',
+      '-czf',
+      tarball,
+      '-C',
+      directory,
+      'source',
+    ])
+    await expect(checkPackedSdk(tarball, directory)).rejects.toMatchObject({
+      code: 'ENOENT',
+      path: path.join(directory, 'node_modules/sdk-artifact/dist/browser.js'),
+    })
   })
 })

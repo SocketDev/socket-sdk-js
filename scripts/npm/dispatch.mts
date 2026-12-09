@@ -1,3 +1,4 @@
+import { parseArgs } from 'node:util'
 import { spawnSync } from 'node:child_process'
 import { isMainModule, runMain } from '../cli.mts'
 
@@ -8,7 +9,15 @@ function capture(args: string[]): string {
   return result.stdout.trim()
 }
 
+export function isPublishRequested(args: string[]): boolean {
+  return (
+    parseArgs({ args, options: { publish: { type: 'boolean' } } }).values
+      .publish === true
+  )
+}
+
 export function dispatchNpmPublish(): void {
+  const publish = isPublishRequested(process.argv.slice(2))
   const repository = capture([
     'repo',
     'view',
@@ -35,18 +44,22 @@ export function dispatchNpmPublish(): void {
       repository,
       '--ref',
       branch,
+      '-f',
+      `dry-run=${!publish}`,
     ],
     { stdio: 'inherit' },
   )
   if (result.status !== 0) process.exitCode = result.status ?? 1
   else
     process.stdout.write(
-      `Dispatched npm release preparation from ${branch}. Check Actions; merge its preparation PR, then run pnpm run publish:npm again.\n`,
+      publish
+        ? `Dispatched release preparation or staging from ${branch}. See the Actions run for the next step.\n`
+        : `Dispatched package verification from ${branch}. To prepare or stage a release, run pnpm run publish:npm --publish.\n`,
     )
 }
 
 if (isMainModule(import.meta.url))
   runMain(dispatchNpmPublish, {
     describe: 'Prepares or stages an npm release through GitHub Actions.',
-    help: 'Usage: pnpm run publish:npm',
+    help: 'Usage: pnpm run publish:npm [--publish]',
   })

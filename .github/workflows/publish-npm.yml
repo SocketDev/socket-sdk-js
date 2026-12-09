@@ -3,17 +3,41 @@ run-name: 'publish: npm'
 
 on:
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Verify the SDK tarball without preparing or staging a release
+        type: boolean
+        default: true
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: npm-publish-${{ github.repository }}
+  group: npm-publish-${{ github.repository }}-${{ inputs.dry-run }}
   cancel-in-progress: false
 
 jobs:
+  dry-run:
+    if: ${{ inputs.dry-run }}
+    name: Verify release tarball
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - name: Install release toolchain
+        run: npm install --global npm@12.2.0 pnpm@12.14.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run repo:check && pnpm run cover
+      - run: pnpm run check:package-artifact
+
   publish:
-    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    if: ${{ inputs.dry-run == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
     name: Prepare or stage npm release
     runs-on: ubuntu-26.04
     timeout-minutes: 35

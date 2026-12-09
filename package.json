@@ -62,6 +62,7 @@
     "check:quota-sync": "node scripts/validate-quota-sync.mts",
     "clean": "node scripts/clean/run.mts",
     "cover": "vitest run --coverage --config .config/vitest.config.mts",
+    "coverage:badge": "node scripts/coverage-badge.mts",
     "docs:api": "node scripts/gen-api-docs.mts",
     "docs:api:check": "node scripts/gen-api-docs.mts --check",
     "fix": "pnpm run fmt && oxlint --config .config/oxlintrc.json --fix src test scripts .config && pnpm run fmt",
