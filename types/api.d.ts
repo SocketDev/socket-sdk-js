@@ -34444,6 +34444,8 @@ export interface operations {
           | 'UpdateAlertNote'
           | 'UpdateAlertResolution'
           | 'UpdateAccessPolicyAttachment'
+          | 'UpdateObjectManagementGrant'
+          | 'UpdateOrganizationRole'
           | 'UpdateAccessPolicy'
           | 'UpdateOrganizationPolicyEnforcement'
           | 'UpdateAlertTriage'
