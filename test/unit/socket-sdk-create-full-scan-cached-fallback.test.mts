@@ -52,7 +52,13 @@ describe('SocketSdk#createFullScan cache-aware v1 path — fallback reasons', ()
     await safeDelete(tempDir)
   })
 
-  it('skips v1 entirely when integration_type is set', async () => {
+  it('preserves source metadata on v0 when the manifest API rejects it', async () => {
+    nock('https://api.socket.dev')
+      .post(
+        '/v1/orgs/test-org/full-scans',
+        body => body.integration_type === 'github',
+      )
+      .reply(400, { error: { message: 'Unknown field' } })
     nock('https://api.socket.dev')
       .post('/v0/orgs/test-org/full-scans')
       .query({ integration_type: 'github', repo: 'test-repo' })
@@ -224,15 +230,18 @@ describe('SocketSdk#createFullScan cache-aware v1 path — fallback reasons', ()
     }
   })
 
-  it('skips v1 entirely when integration_org_slug is set without integration_type', async () => {
+  it('uses v0 for an explicit source link', async () => {
     nock('https://api.socket.dev')
       .post('/v0/orgs/test-org/full-scans')
-      .query({ integration_org_slug: 'gh-org', repo: 'test-repo' })
+      .query({
+        integration_repo_url: 'https://example.com/org/repo',
+        repo: 'test-repo',
+      })
       .reply(200, buildV0Body())
 
     const client = createTestClient('test-api-token', { retries: 0 })
     const result = await client.createFullScan('test-org', [filePath], {
-      integration_org_slug: 'gh-org',
+      integration_repo_url: 'https://example.com/org/repo',
       pathsRelativeTo: tempDir,
       repo: 'test-repo',
     })

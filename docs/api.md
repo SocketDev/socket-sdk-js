@@ -2368,7 +2368,7 @@ type ArtifactPatches = {
 
 #### `AssembledManifest` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L120).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L123).
 
 ```typescript
 type AssembledManifest = {
@@ -2396,7 +2396,7 @@ type BatchPackageStreamOptions = PurlStreamOptions
 
 #### `BlobRef` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L30).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L31).
 
 ```typescript
 type BlobRef = {
@@ -2422,7 +2422,7 @@ interface BlobResult {
 
 #### `BlobUploadEntry` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L102).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L105).
 
 ```typescript
 type BlobUploadEntry = {
@@ -2434,7 +2434,7 @@ type BlobUploadEntry = {
 
 #### `BlobsUploadData` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L89).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L92).
 
 ```typescript
 type BlobsUploadData = {
@@ -2511,7 +2511,7 @@ type CreateDependenciesSnapshotOptions = {
 
 #### `CreateFullScanFromManifestParams` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L36).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L37).
 
 ```typescript
 type CreateFullScanFromManifestParams = {
@@ -2520,6 +2520,8 @@ type CreateFullScanFromManifestParams = {
   commit_message?: string | undefined
   committers?: string[] | undefined
   ephemeral?: boolean | undefined
+  integration_org_slug?: string | undefined
+  integration_type?: CreateFullScanOptions['integration_type']
   make_default_branch?: boolean | undefined
   pull_request?: number | undefined
   repo: string
@@ -2531,7 +2533,7 @@ type CreateFullScanFromManifestParams = {
 
 #### `CreateFullScanFromManifestResult` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L73).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L76).
 
 ```typescript
 type CreateFullScanFromManifestResult =
@@ -2731,7 +2733,7 @@ interface FetchBlobOptions {
 
 #### `FileHashResult` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L15).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L16).
 
 ```typescript
 type FileHashResult = {
@@ -3000,7 +3002,7 @@ type FullScanListResult = {
 
 #### `FullScanManifest` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L25).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L26).
 
 ```typescript
 type FullScanManifest = {
@@ -3011,7 +3013,7 @@ type FullScanManifest = {
 
 #### `FullScanManifestEntry` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L20).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L21).
 
 ```typescript
 type FullScanManifestEntry = {
@@ -3083,7 +3085,7 @@ type FullScanV1Complete = {
 
 #### `FullScanV1CreatedData` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L50).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L53).
 
 ```typescript
 type FullScanV1CreatedData = {
@@ -3136,7 +3138,7 @@ type FullScanV1Failure = {
 
 #### `FullScanV1PendingData` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L66).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L69).
 
 ```typescript
 type FullScanV1PendingData = {
@@ -3526,7 +3528,7 @@ type MalwareFilterLoadResult = SocketSdkGenericResult<MalwareFilter>
 
 #### `ManifestLocalEntry` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L108).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L111).
 
 ```typescript
 type ManifestLocalEntry = {
@@ -4624,7 +4626,7 @@ type SendOptions = {
 
 #### `SkippedManifestPath` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L115).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L118).
 
 ```typescript
 type SkippedManifestPath = {
@@ -5267,7 +5269,7 @@ type UpdateOrgRepoLabelSettingBody = NonNullable<
 
 #### `UploadBlobsResult` (type)
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L94).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L97).
 
 ```typescript
 type UploadBlobsResult = {
@@ -5377,7 +5379,7 @@ type WithheldFixReason = 'majorUpdate' | 'releaseAge' | 'publishDateUnknown'
 
 Build a v1 content-addressed manifest for absolute `filepaths` relative to `basePath`. Record a path that cannot be represented in a v1 manifest in `skipped` instead of `entries` or `manifest`. Every included file is streamed through `hashFile`, so peak memory stays bounded regardless of file count or size.
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L137).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L140).
 
 ```typescript
 async function assembleManifest(
@@ -5416,7 +5418,7 @@ function createUserAgentFromPkgJson(pkgData: {
 
 Derive the v1 API base URL from a v0 base URL by swapping the trailing `/v0/` segment for `/v1/`. Returns undefined when `baseUrl` does not end in `/v0/`. A custom base with a different version segment has no known v1 counterpart.
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L191).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L194).
 
 ```typescript
 function deriveApiV1BaseUrl(baseUrl: string): string | undefined
@@ -5571,7 +5573,7 @@ function hasQuotaForMethods(
 
 Stream-hash a file's contents with sha256 (1 MiB read chunks), never buffering the whole file in memory. Returns the lowercase hex digest and the total byte count read.
 
-Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L202).
+Declared in [src/full-scans-v1.mts](../src/full-scans-v1.mts#L205).
 
 ```typescript
 async function hashFile(filePath: string): Promise<FileHashResult>

@@ -953,7 +953,7 @@ export class SocketSdk {
     filepaths: string[],
     options: CreateFullScanOptions,
   ): Promise<FullScanResult | StrictErrorResult> {
-    const { pathsRelativeTo = '.', ...queryParams } = {
+    const { pathsRelativeTo = '.', ...scanOptions } = {
       __proto__: null,
       ...options,
     } as CreateFullScanOptions
@@ -1034,7 +1034,7 @@ export class SocketSdk {
       orgSlug,
       validPaths,
       basePath,
-      queryParams,
+      scanOptions,
     )
     if (v1Result) {
       return v1Result
@@ -1047,7 +1047,7 @@ export class SocketSdk {
           await getResponseJson(
             await createUploadRequest(
               this.#baseUrl,
-              `orgs/${encodeURIComponent(orgSlug)}/full-scans?${queryToSearchParams(queryParams as QueryParams)}`,
+              `orgs/${encodeURIComponent(orgSlug)}/full-scans?${queryToSearchParams(scanOptions)}`,
               createRequestBodyForFilepaths(validPaths, basePath),
               this.#reqOptionsWithHooks,
             ),
@@ -1084,7 +1084,7 @@ export class SocketSdk {
     orgSlug: string,
     validPaths: string[],
     basePath: string,
-    queryParams: QueryParams,
+    scanOptions: CreateFullScanOptions,
   ): Promise<FullScanResult | undefined> {
     if (this.#v1FullScansUnavailable) {
       return undefined
@@ -1093,11 +1093,12 @@ export class SocketSdk {
     if (v1BaseUrl === undefined) {
       return undefined
     }
-    // The v1 body schema is `additionalProperties: false` — integration-linked
-    // scans have no v1 equivalent yet, so they stay on v0.
+    // The manifest API derives source links. Only v0 accepts explicit URL overrides.
     if (
-      queryParams['integration_type'] !== undefined ||
-      queryParams['integration_org_slug'] !== undefined
+      scanOptions.integration_branch_url !== undefined ||
+      scanOptions.integration_commit_url !== undefined ||
+      scanOptions.integration_pull_request_url !== undefined ||
+      scanOptions.integration_repo_url !== undefined
     ) {
       return undefined
     }
@@ -1112,7 +1113,7 @@ export class SocketSdk {
         return undefined
       }
 
-      return await this.#submitFullScanManifest(orgSlug, assembled, queryParams)
+      return await this.#submitFullScanManifest(orgSlug, assembled, scanOptions)
     } catch (e) {
       debugLog(
         'createFullScan:v1',
@@ -1125,11 +1126,9 @@ export class SocketSdk {
   async #submitFullScanManifest(
     orgSlug: string,
     assembled: AssembledManifest,
-    queryParams: QueryParams,
+    scanOptions: CreateFullScanOptions,
   ): Promise<FullScanResult | undefined> {
-    const params = createFullScanManifestParams(queryParams)
-    const repo = params.repo
-    const workspace = params.workspace
+    const manifestParams = createFullScanManifestParams(scanOptions)
 
     const entriesByRelPath = new Map(
       assembled.entries.map(entry => [entry.relPath, entry]),
@@ -1140,7 +1139,7 @@ export class SocketSdk {
       const result = await this.createFullScanFromManifest(
         orgSlug,
         assembled.manifest,
-        params,
+        manifestParams,
       )
 
       if (!result.success) {
@@ -1161,7 +1160,7 @@ export class SocketSdk {
 
       if (result.status === 201) {
         const created = result.data
-        return createFullScanV0Result(created, orgSlug, repo, workspace)
+        return createFullScanV0Result(created, orgSlug, manifestParams)
       }
 
       const { missing } = result.data
