@@ -5998,7 +5998,7 @@ Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9837).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36011).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36013).
 
 #### `paths` (type)
 
