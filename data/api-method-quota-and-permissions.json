@@ -372,6 +372,10 @@
       "quota": 100,
       "permissions": ["packages:list"]
     },
+    "getPurlFileList": {
+      "quota": 100,
+      "permissions": ["packages:list"]
+    },
     "downloadOrgPatchVerificationBundle": {
       "quota": 10,
       "permissions": []

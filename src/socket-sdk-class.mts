@@ -29,6 +29,7 @@ import {
   startOrgFixComputation as requestStartOrgFixComputation,
 } from './org-fixes.mts'
 import { getOrgPurlVersions } from './purl-versions-v1.mts'
+import { getPurlFileList } from './purl-file-list.mts'
 import {
   postOrgPackageChecks as requestPostOrgPackageChecks,
   postOrgPackageSummaries as requestPostOrgPackageSummaries,
@@ -166,6 +167,7 @@ import type {
   PatchViewResponse,
 } from './types/patches.mts'
 import type {
+  AlertsListOptions,
   CreateOrgRepoDiffOptions,
   GetOrgFullScanCsvOptions,
   GetOrgFullScanPdfOptions,
@@ -3153,51 +3155,7 @@ export class SocketSdk {
    */
   async getOrgAlertsList(
     orgSlug: string,
-    options?:
-      | {
-          'filters.alertAction'?: string | undefined
-          'filters.alertAction.notIn'?: string | undefined
-          'filters.alertCategory'?: string | undefined
-          'filters.alertCategory.notIn'?: string | undefined
-          'filters.alertCveId'?: string | undefined
-          'filters.alertCveId.notIn'?: string | undefined
-          'filters.alertCveTitle'?: string | undefined
-          'filters.alertCveTitle.notIn'?: string | undefined
-          'filters.alertCweId'?: string | undefined
-          'filters.alertCweId.notIn'?: string | undefined
-          'filters.alertCweName'?: string | undefined
-          'filters.alertCweName.notIn'?: string | undefined
-          'filters.alertEPSS'?: string | undefined
-          'filters.alertEPSS.notIn'?: string | undefined
-          'filters.alertFixType'?: string | undefined
-          'filters.alertFixType.notIn'?: string | undefined
-          'filters.alertKEV'?: boolean | undefined
-          'filters.alertKEV.notIn'?: boolean | undefined
-          'filters.alertPriority'?: string | undefined
-          'filters.alertPriority.notIn'?: string | undefined
-          'filters.alertReachabilityType'?: string | undefined
-          'filters.alertReachabilityType.notIn'?: string | undefined
-          'filters.alertSeverity'?: string | undefined
-          'filters.alertSeverity.notIn'?: string | undefined
-          'filters.alertStatus'?: string | undefined
-          'filters.alertStatus.notIn'?: string | undefined
-          'filters.alertType'?: string | undefined
-          'filters.alertType.notIn'?: string | undefined
-          'filters.alertUpdatedAt.eq'?: string | undefined
-          'filters.alertUpdatedAt.gt'?: string | undefined
-          'filters.alertUpdatedAt.gte'?: string | undefined
-          'filters.alertUpdatedAt.lt'?: string | undefined
-          'filters.alertUpdatedAt.lte'?: string | undefined
-          'filters.repoFullName'?: string | undefined
-          'filters.repoFullName.notIn'?: string | undefined
-          'filters.repoLabels'?: string | undefined
-          'filters.repoLabels.notIn'?: string | undefined
-          'filters.repoSlug'?: string | undefined
-          'filters.repoSlug.notIn'?: string | undefined
-          per_page?: number | undefined
-          startAfterCursor?: string | undefined
-        }
-      | undefined,
+    options?: AlertsListOptions | undefined,
   ): Promise<SocketSdkResult<'alertsList'>> {
     try {
       const data = await this.#executeWithRetry(
@@ -6757,6 +6715,28 @@ export class SocketSdk {
       options,
       this.#requireApiV1BaseUrl(),
     )
+  }
+
+  /**
+   * List the files in a package archive by PURL. Directory entries have
+   * `type: "dir"`; files carry `size` in bytes and a content `hash`.
+   *
+   * @param purl - Package URL, e.g. `pkg:npm/lodash@4.17.21`.
+   *
+   * @returns The package's file listing
+   *
+   * @throws {Error} When server returns 5xx status codes
+   *
+   * @apiEndpoint GET /purl/file-list/{purl}
+   *
+   * @operationId none
+   *
+   * @quota 100 units
+   *
+   * @scopes packages:list
+   */
+  async getPurlFileList(purl: string): ReturnType<typeof getPurlFileList> {
+    return await getPurlFileList(this.#apiContext, purl)
   }
 
   /**

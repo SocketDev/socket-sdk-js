@@ -86,6 +86,7 @@ export { SocketSdk } from './socket-sdk-class.mts'
 export { getAbortController, getAbortSignal } from './utils/lifecycle.mts'
 // Re-export option/response types for the newer endpoint methods.
 export type {
+  AlertsListOptions,
   CreateOrgRepoDiffOptions,
   GetOrgFullScanCsvOptions,
   GetOrgFullScanPdfOptions,
@@ -215,6 +216,7 @@ export type * from './types/fixes.mts'
 export type * from './types/full-scan-results-v1.mts'
 export type * from './types/malware.mts'
 export type * from './types/purl.mts'
+export type { PurlFileListData, PurlFileListEntry } from './purl-file-list.mts'
 export type {
   PurlVersionEntry,
   PurlVersionsData,
