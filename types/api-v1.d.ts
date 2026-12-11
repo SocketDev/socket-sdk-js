@@ -224,6 +224,11 @@ export interface paths {
      * paginated resource. Fetch them per campaign from
      * `/threat-campaigns/:campaign_id/packages`.
      *
+     * Each campaign's `detection` says whether it reached the organization in
+     * the last 365 days. It is null when the caller does not have access to
+     * every repository in the organization. Fetch where it was seen from
+     * `/threat-campaigns/:campaign_id/impact`.
+     *
      * Authentication: Organization API token, OAuth2, or NextAuth session.
      * Required token scope: `threat-campaigns:list`.
      *
@@ -249,6 +254,40 @@ export interface paths {
      * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
      */
     get: operations['getV1OrgThreatCampaign']
+  }
+  '/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/impact': {
+    /**
+     * Get threat campaign impact for an organization.
+     *
+     * Returns whether a supply chain attack campaign reached the organization
+     * and where: each campaign package seen in the organization's full scans,
+     * diff scans, or Socket Firewall traffic, with the repositories and
+     * branches it was scanned in and the days Socket Firewall blocked or
+     * allowed it.
+     *
+     * Covers the last 365 days. New sightings appear:
+     *
+     * - Full scans: periodically refreshed based on the update frequency of
+     *   default branches, pattern-tracked branches, and policies, typically on
+     *   the order of minutes to hours.
+     * - Diff scans: within minutes.
+     * - Socket Firewall: within minutes after the event reaches Socket.
+     *
+     * Returns at most 50 packages (`truncated` is true when there
+     * are more) and at most 100 repository/branch
+     * locations per package (`scansTruncated` is true when there are more).
+     *
+     * Campaign impact spans every repository, so callers limited to specific
+     * repositories get 403. The campaign list's `detection` field is null for
+     * them.
+     *
+     * Authentication: Organization API token, OAuth2, or NextAuth session.
+     * Required token scope: `threat-campaigns:list`. Costs 10
+     * quota units.
+     *
+     * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
+     */
+    get: operations['getV1OrgThreatCampaignImpact']
   }
   '/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/packages': {
     /**
@@ -3497,6 +3536,11 @@ export interface operations {
    * paginated resource. Fetch them per campaign from
    * `/threat-campaigns/:campaign_id/packages`.
    *
+   * Each campaign's `detection` says whether it reached the organization in
+   * the last 365 days. It is null when the caller does not have access to every
+   * repository in the organization. Fetch where it was seen from
+   * `/threat-campaigns/:campaign_id/impact`.
+   *
    * Authentication: Organization API token, OAuth2, or NextAuth session.
    * Required token scope: `threat-campaigns:list`.
    *
@@ -3575,6 +3619,57 @@ export interface operations {
                * Format: date-time.
                */
               updatedAt: string
+              /**
+               * Whether the campaign reached the organization in the last 365
+               * days. Null when the caller does not have access to every
+               * repository in the organization. Campaign impact is only
+               * available to callers who can see every repository.
+               */
+              detection: null | {
+                /**
+                 * The most severe way a campaign package reached the
+                 * organization in the last 365 days, from most to least
+                 * severe: `allowed` (dashboard: Detected in Firewall): a
+                 * Socket Firewall policy allowed an install of a campaign
+                 * package. When `detectionTypes` also includes `full_scan` or
+                 * `diff_scan`, the dashboard shows Detected in Firewall/SCA.
+                 * `detected` (Detected in SCA): a campaign package was found
+                 * in a full or diff scan. `blocked` (Blocked by Socket):
+                 * Socket Firewall blocked every install; no scan found it.
+                 * `not_detected` (Not detected): no campaign package was seen
+                 * in the last 365 days.
+                 *
+                 * @enum {string}
+                 */
+                status: 'not_detected' | 'blocked' | 'detected' | 'allowed'
+                /**
+                 * Every way a campaign package reached the organization:
+                 * `full_scan` (found in a full scan), `diff_scan` (found in a
+                 * diff scan), `firewall_blocked` (Socket Firewall blocked an
+                 * install), `firewall_allowed` (Socket Firewall allowed an
+                 * install).
+                 */
+                detectionTypes: (
+                  | 'full_scan'
+                  | 'diff_scan'
+                  | 'firewall_blocked'
+                  | 'firewall_allowed'
+                )[]
+                /**
+                 * Format: date-time.
+                 *
+                 * When Socket first detected a campaign package in the
+                 * organization. Null when not detected.
+                 */
+                firstDetectedAt: null | string
+                /**
+                 * Format: date-time.
+                 *
+                 * Start of the UTC day a campaign package was last seen. Null
+                 * when not detected.
+                 */
+                lastSeenAt: null | string
+              }
               [key: string]: unknown
             }[]
             endCursor?: null | string
@@ -3765,6 +3860,285 @@ export interface operations {
              */
             code?: 'missing_scope' | 'missing_capability'
             requiredScopes?: string[]
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Get threat campaign impact for an organization.
+   *
+   * Returns whether a supply chain attack campaign reached the organization
+   * and where: each campaign package seen in the organization's full scans,
+   * diff scans, or Socket Firewall traffic, with the repositories and branches
+   * it was scanned in and the days Socket Firewall blocked or allowed it.
+   *
+   * Covers the last 365 days. New sightings appear:
+   *
+   * - Full scans: periodically refreshed based on the update frequency of default
+   *   branches, pattern-tracked branches, and policies, typically on the order
+   *   of minutes to hours.
+   * - Diff scans: within minutes.
+   * - Socket Firewall: within minutes after the event reaches Socket.
+   *
+   * Returns at most 50 packages (`truncated` is true when there
+   * are more) and at most 100 repository/branch
+   * locations per package (`scansTruncated` is true when there are more).
+   *
+   * Campaign impact spans every repository, so callers limited to specific
+   * repositories get 403. The campaign list's `detection` field is null for
+   * them.
+   *
+   * Authentication: Organization API token, OAuth2, or NextAuth session.
+   * Required token scope: `threat-campaigns:list`. Costs 10
+   * quota units.
+   *
+   * This endpoint requires an Enterprise Plan with the Threat Feed add-on.
+   */
+  getV1OrgThreatCampaignImpact: {
+    parameters: {
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+        /**
+         * Campaign ID.
+         */
+        campaign_id: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            campaignId: string
+            /**
+             * The most severe way a campaign package reached the organization
+             * in the last 365 days, from most to least severe: `allowed`
+             * (dashboard: Detected in Firewall): a Socket Firewall policy
+             * allowed an install of a campaign package. When `detectionTypes`
+             * also includes `full_scan` or `diff_scan`, the dashboard shows
+             * Detected in Firewall/SCA. `detected` (Detected in SCA): a
+             * campaign package was found in a full or diff scan. `blocked`
+             * (Blocked by Socket): Socket Firewall blocked every install; no
+             * scan found it. `not_detected` (Not detected): no campaign package
+             * was seen in the last 365 days.
+             *
+             * @enum {string}
+             */
+            status: 'not_detected' | 'blocked' | 'detected' | 'allowed'
+            /**
+             * Every way a campaign package reached the organization:
+             * `full_scan` (found in a full scan), `diff_scan` (found in a diff
+             * scan), `firewall_blocked` (Socket Firewall blocked an install),
+             * `firewall_allowed` (Socket Firewall allowed an install).
+             */
+            detectionTypes: (
+              | 'full_scan'
+              | 'diff_scan'
+              | 'firewall_blocked'
+              | 'firewall_allowed'
+            )[]
+            /**
+             * Campaign packages seen in the organization in the last 365 days,
+             * sorted by PURL. At most 50.
+             */
+            packages: {
+              purl: string
+              /**
+               * Every way a campaign package reached the organization:
+               * `full_scan` (found in a full scan), `diff_scan` (found in a
+               * diff scan), `firewall_blocked` (Socket Firewall blocked an
+               * install), `firewall_allowed` (Socket Firewall allowed an
+               * install).
+               */
+              detectionTypes: (
+                | 'full_scan'
+                | 'diff_scan'
+                | 'firewall_blocked'
+                | 'firewall_allowed'
+              )[]
+              /**
+               * Repositories and branches the package was scanned in, most
+               * recently seen first. At most 100.
+               */
+              scans: {
+                repository: string
+                branch: string
+                firstSeen: {
+                  /**
+                   * Whether the package was found in a full scan or a diff
+                   * scan.
+                   *
+                   * @enum {string}
+                   */
+                  source: 'full' | 'diff'
+                  /**
+                   * Format: date-time.
+                   *
+                   * When the scan ran.
+                   */
+                  scannedAt: string
+                  /**
+                   * Dashboard URL of the full scan or diff scan report.
+                   */
+                  reportUrl: string
+                  /**
+                   * Full scan ID. Null for diff scans.
+                   */
+                  fullScanId: null | string
+                  /**
+                   * Base full scan ID of the diff scan. Null for full
+                   * scans.
+                   */
+                  baseFullScanId: null | string
+                  /**
+                   * Head full scan ID of the diff scan. Null for full
+                   * scans.
+                   */
+                  headFullScanId: null | string
+                }
+                lastSeen: {
+                  /**
+                   * Whether the package was found in a full scan or a diff
+                   * scan.
+                   *
+                   * @enum {string}
+                   */
+                  source: 'full' | 'diff'
+                  /**
+                   * Format: date-time.
+                   *
+                   * When the scan ran.
+                   */
+                  scannedAt: string
+                  /**
+                   * Dashboard URL of the full scan or diff scan report.
+                   */
+                  reportUrl: string
+                  /**
+                   * Full scan ID. Null for diff scans.
+                   */
+                  fullScanId: null | string
+                  /**
+                   * Base full scan ID of the diff scan. Null for full
+                   * scans.
+                   */
+                  baseFullScanId: null | string
+                  /**
+                   * Head full scan ID of the diff scan. Null for full
+                   * scans.
+                   */
+                  headFullScanId: null | string
+                }
+              }[]
+              /**
+               * True when the package was scanned in more than 100
+               * repository/branch locations; only the 100 most recently seen
+               * are returned.
+               */
+              scansTruncated: boolean
+              /**
+               * Socket Firewall decisions on installs of the package, one
+               * entry per decision. Empty when Socket Firewall never saw it.
+               */
+              firewall: {
+                /**
+                 * Blocked: Socket Firewall blocked the install, including
+                 * fail-closed blocks after an error. allowed: a Socket
+                 * Firewall policy allowed the install.
+                 *
+                 * @enum {string}
+                 */
+                decision: 'blocked' | 'allowed'
+                /**
+                 * Format: date.
+                 *
+                 * First UTC day Socket Firewall made this decision.
+                 */
+                firstSeenDay: string
+                /**
+                 * Format: date.
+                 *
+                 * Last UTC day Socket Firewall made this decision.
+                 */
+                lastSeenDay: string
+              }[]
+            }[]
+            /**
+             * True when more than 50 campaign packages were seen; only the
+             * first 50 by PURL are returned.
+             */
+            truncated: boolean
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
             [key: string]: unknown
           }
         }

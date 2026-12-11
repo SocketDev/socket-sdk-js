@@ -14309,6 +14309,7 @@
                         "telemetry-policy:update",
                         "telemetry-events",
                         "telemetry-events:list",
+                        "events:create",
                         "threat-feed",
                         "threat-feed:list",
                         "triage",
@@ -14529,6 +14530,7 @@
                           "telemetry-policy:update",
                           "telemetry-events",
                           "telemetry-events:list",
+                          "events:create",
                           "threat-feed",
                           "threat-feed:list",
                           "triage",
@@ -14860,6 +14862,7 @@
                                 "telemetry-policy:update",
                                 "telemetry-events",
                                 "telemetry-events:list",
+                                "events:create",
                                 "threat-feed",
                                 "threat-feed:list",
                                 "triage",
@@ -15653,7 +15656,7 @@
             "basicAuth": ["report:read"]
           }
         ],
-        "description": "Export the packages of a full scan as a SPDX SBOM\n\nPackages of every ecosystem are exported. A package without a name, a version or a valid package URL is left out. A scan that contains an SPDX file is the exception: see \"Uploaded SPDX files\" below.\n\nApplied Socket patches:\n\n- **Packages**: a package with an applied Socket patch carries a \"SECURITY\" external reference of type \"fix\" that links the patch. Its comment names the advisories the patch fixes. Its \"supplier\" is Socket Inc and its \"originator\" is the original author.\n- **Vulnerability status**: SPDX 2.3 has no status field, so \"include_vulnerabilities\" has no effect here. Use the OpenVEX export for machine-readable status.\n- **Uploaded SPDX files**: a scan that contains an SPDX file is exported from that file, limited to the fields this endpoint returns, and carries no patch references.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- report:read",
+        "description": "Export the packages of a full scan as a SPDX SBOM\n\nPackages of every ecosystem are exported. A package without a name, a version or a valid package URL is left out. A scan whose only manifest file is an SPDX document is the exception: see \"Uploaded SPDX files\" below.\n\nApplied Socket patches:\n\n- **Packages**: a package with an applied Socket patch carries a \"SECURITY\" external reference of type \"fix\" that links the patch. Its comment names the advisories the patch fixes. Its \"supplier\" is Socket Inc and its \"originator\" is the original author.\n- **Vulnerability status**: SPDX 2.3 has no status field, so \"include_vulnerabilities\" has no effect here. Use the OpenVEX export for machine-readable status.\n- **Uploaded SPDX files**: a scan whose only manifest file is an SPDX document is exported from that file, limited to the fields this endpoint returns, and carries no patch references.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- report:read",
         "responses": {
           "200": {
             "content": {
@@ -21843,6 +21846,7 @@
                           "telemetry-policy:update",
                           "telemetry-events",
                           "telemetry-events:list",
+                          "events:create",
                           "threat-feed",
                           "threat-feed:list",
                           "triage",
@@ -22102,6 +22106,7 @@
                         "telemetry-policy:update",
                         "telemetry-events",
                         "telemetry-events:list",
+                        "events:create",
                         "threat-feed",
                         "threat-feed:list",
                         "triage",
@@ -50618,6 +50623,371 @@
         "x-readme": {}
       }
     },
+    "/orgs/{org_slug}/historical/dependencies/deep-search": {
+      "get": {
+        "tags": ["dependencies"],
+        "summary": "Deep search dependencies (Beta)",
+        "operationId": "historicalDependenciesDeepSearch",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "description": "The slug of the organization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purl",
+            "in": "query",
+            "required": true,
+            "description": "Versioned package PURL to search for, e.g. pkg:npm/foo@1.2.3. Must be a package URL — raw package names are rejected with a 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of items to return. Does not change `total` or `truncated`.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2500,
+              "default": 2500
+            }
+          },
+          {
+            "name": "repoFullName",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of repo full names that should be included.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of branch names that should be included.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": ["dependencies:list"]
+          },
+          {
+            "basicAuth": ["dependencies:list"]
+          }
+        ],
+        "description": "Search every full and diff scan in the organization for a versioned package PURL. Returns one item per repository, branch, and package version last seen in the past 365 days, with its first and last scan. While a package keeps being seen, its first scan, scan count, and days present can include scans older than 365 days. Returns every match in one response, capped at 2500 items; `total` counts matches up to the cap, and `truncated` is true when more matches exist beyond the cap. Only repositories the token can access are searched.\n\nThis endpoint consumes 10 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- dependencies:list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "",
+                        "properties": {
+                          "repositoryFullName": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "repositorySlug": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "branch": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "version": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "purl": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "direct": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "",
+                            "nullable": true
+                          },
+                          "scanCount": {
+                            "type": "integer",
+                            "description": "",
+                            "default": 0
+                          },
+                          "daysPresent": {
+                            "type": "integer",
+                            "description": "",
+                            "default": 0
+                          },
+                          "firstSeen": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "scannedAt": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "reportUrl": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "fullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              },
+                              "baseFullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              },
+                              "headFullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "baseFullScanId",
+                              "fullScanId",
+                              "headFullScanId",
+                              "reportUrl",
+                              "scannedAt",
+                              "source"
+                            ]
+                          },
+                          "lastSeen": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "scannedAt": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "reportUrl": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "fullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              },
+                              "baseFullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              },
+                              "headFullScanId": {
+                                "type": "string",
+                                "description": "",
+                                "default": "",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "baseFullScanId",
+                              "fullScanId",
+                              "headFullScanId",
+                              "reportUrl",
+                              "scannedAt",
+                              "source"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "branch",
+                          "daysPresent",
+                          "direct",
+                          "firstSeen",
+                          "lastSeen",
+                          "purl",
+                          "repositoryFullName",
+                          "repositorySlug",
+                          "scanCount",
+                          "version"
+                        ]
+                      },
+                      "description": ""
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "",
+                      "default": 0
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": ""
+                    }
+                  },
+                  "required": ["items", "total", "truncated"]
+                }
+              }
+            },
+            "description": "Places the versioned PURL was seen across the organization's scans."
+          },
+          "400": {
+            "$ref": "#/components/responses/SocketBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/SocketUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SocketForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/SocketNotFoundResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/SocketTooManyRequestsResponse"
+          }
+        },
+        "x-readme": {}
+      }
+    },
+    "/orgs/{org_slug}/historical/dependencies/deep-search/firewall-events": {
+      "get": {
+        "tags": ["dependencies"],
+        "summary": "Deep search firewall events (Beta)",
+        "operationId": "historicalDependenciesDeepSearchFirewallEvents",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "description": "The slug of the organization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purl",
+            "in": "query",
+            "required": true,
+            "description": "Versioned package PURL to look up, e.g. pkg:npm/foo@1.2.3.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": ["telemetry-events:list"]
+          },
+          {
+            "basicAuth": ["telemetry-events:list"]
+          }
+        ],
+        "description": "Whether Socket Firewall blocked or allowed a versioned package PURL in the last 365 days, with the first and last day for each decision. Returns at most one item per decision. Tokens limited to specific repositories get 403, since firewall events are not tied to a repository.\n\nThis endpoint consumes 10 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- telemetry-events:list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "",
+                        "properties": {
+                          "decision": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "firstSeenDay": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "lastSeenDay": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          }
+                        },
+                        "required": ["decision", "firstSeenDay", "lastSeenDay"]
+                      },
+                      "description": ""
+                    }
+                  },
+                  "required": ["items"]
+                }
+              }
+            },
+            "description": "Socket Firewall decisions for the versioned PURL."
+          },
+          "400": {
+            "$ref": "#/components/responses/SocketBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/SocketUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SocketForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/SocketNotFoundResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/SocketTooManyRequestsResponse"
+          }
+        },
+        "x-readme": {}
+      }
+    },
     "/license-metadata": {
       "post": {
         "tags": ["metadata", "license-policy"],
@@ -50904,9 +51274,11 @@
                 "EnqueueAutopatchPrepareJob",
                 "ExpireAlertResolution",
                 "FinalizeAlertPolicyMigration",
+                "MoveToPolicies",
                 "OrganizationIpPolicyDenied",
                 "OptOutRulesAndPolicies",
                 "RestoreRulesAndPolicies",
+                "RollbackFromPolicies",
                 "SetRulesAndPoliciesNewOrgCutoff",
                 "JoinOrganization",
                 "AsanaIntegrationConnected",
@@ -51012,6 +51384,7 @@
                 "OAuthClientEnabled",
                 "OAuthClientDeleted",
                 "OAuthClientEnrollmentDeleted",
+                "OAuthManagedCredentialRevoked",
                 "OAuthManagementPolicyCreated",
                 "OAuthManagementPolicyUpdated",
                 "OAuthManagementPolicyArchived",
@@ -51021,7 +51394,8 @@
                 "OAuthManagementBindingRemoved",
                 "OAuthManagementRoleCapabilitiesChanged",
                 "OAuthManagementRoleAssignment",
-                "OAuthManagementDefaultProvisioned"
+                "OAuthManagementDefaultProvisioned",
+                "OAuthManagementDefaultRestored"
               ]
             }
           },
