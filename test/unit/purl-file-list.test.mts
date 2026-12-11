@@ -2,10 +2,17 @@
  * @file Package file listing by PURL and artifact alert filters.
  */
 import nock from 'nock'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import { SocketSdk } from '../../src/index.mts'
 import { setupNockEnvironment } from '../utils/environment.mts'
+
+import type {
+  AlertsListOptions,
+  PurlFileListData,
+  PurlFileListEntry,
+  SocketSdkGenericResult,
+} from '../../src/index.mts'
 
 const client = new SocketSdk('test-token', {
   baseUrl: 'https://api.socket.dev/v0/',
@@ -27,7 +34,7 @@ describe('getPurlFileList', () => {
           hash: 'abc123',
         },
       ],
-    }
+    } satisfies PurlFileListData
     nock('https://api.socket.dev')
       .get(`/v0/purl/file-list/${encodeURIComponent(purl)}`)
       .matchHeader('authorization', /^Basic /)
@@ -76,5 +83,46 @@ describe('getOrgAlertsList artifact filters', () => {
         'filters.artifactName.notIn': 'left-pad',
       }),
     ).toMatchObject({ success: true, data: { items: [] } })
+  })
+})
+
+describe('public types', () => {
+  it('narrows file entries to a size and hash, and dir entries to neither', () => {
+    function check(entry: PurlFileListEntry) {
+      if (entry.type === 'file') {
+        expectTypeOf(entry.size).toEqualTypeOf<number>()
+        expectTypeOf(entry.hash).toEqualTypeOf<string>()
+      } else {
+        expectTypeOf(entry.size).toEqualTypeOf<undefined>()
+        expectTypeOf(entry.hash).toEqualTypeOf<undefined>()
+      }
+    }
+    check({ path: 'package/', type: 'dir' })
+    check({ path: 'package/a.js', type: 'file', size: 1, hash: 'h' })
+    // @ts-expect-error a file must carry its size and hash
+    check({ path: 'package/a.js', type: 'file' })
+    // @ts-expect-error a directory has no size
+    check({ path: 'package/', type: 'dir', size: 0 })
+  })
+
+  it('returns the file listing type from getPurlFileList', () => {
+    expectTypeOf<ReturnType<SocketSdk['getPurlFileList']>>().toEqualTypeOf<
+      Promise<SocketSdkGenericResult<PurlFileListData>>
+    >()
+  })
+
+  it('accepts artifact alert filters and rejects unknown filter keys', () => {
+    expectTypeOf<AlertsListOptions['filters.artifactType']>().toEqualTypeOf<
+      string | undefined
+    >()
+    expectTypeOf<AlertsListOptions['filters.artifactName']>().toEqualTypeOf<
+      string | undefined
+    >()
+    expectTypeOf<Parameters<SocketSdk['getOrgAlertsList']>[1]>().toEqualTypeOf<
+      AlertsListOptions | undefined
+    >()
+    // @ts-expect-error misspelled filters are not part of the spec
+    const typo: AlertsListOptions = { 'filters.artifactTypo': 'npm' }
+    expect(typo).toBeDefined()
   })
 })

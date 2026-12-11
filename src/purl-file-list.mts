@@ -8,13 +8,9 @@ import { requestSdkJson } from './api-client.mts'
 import type { SdkApiContext } from './api-client.mts'
 import type { SocketSdkGenericResult } from './types/core.mts'
 
-export type PurlFileListEntry = {
-  path: string
-  type: 'file' | 'dir'
-  // Present on files; absent on directories.
-  size?: number | undefined
-  hash?: string | undefined
-}
+export type PurlFileListEntry =
+  | { path: string; type: 'file'; size: number; hash: string }
+  | { path: string; type: 'dir'; size?: never; hash?: never }
 
 export type PurlFileListData = { files: PurlFileListEntry[] }
 

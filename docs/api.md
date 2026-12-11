@@ -4077,7 +4077,7 @@ type PurlFetchResult = SocketSdkGenericResult<PurlRecord[]>
 
 #### `PurlFileListData` (type)
 
-Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L19).
+Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L15).
 
 ```typescript
 type PurlFileListData = { files: PurlFileListEntry[] }
@@ -4088,13 +4088,9 @@ type PurlFileListData = { files: PurlFileListEntry[] }
 Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L11).
 
 ```typescript
-type PurlFileListEntry = {
-  path: string
-  type: 'file' | 'dir'
-  // Present on files; absent on directories.
-  size?: number | undefined
-  hash?: string | undefined
-}
+type PurlFileListEntry =
+  | { path: string; type: 'file'; size: number; hash: string }
+  | { path: string; type: 'dir'; size?: never; hash?: never }
 ```
 
 #### `PurlQuery` (type)
