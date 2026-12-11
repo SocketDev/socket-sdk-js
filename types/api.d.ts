@@ -221,8 +221,9 @@ export interface paths {
      * Export the packages of a full scan as a SPDX SBOM.
      *
      * Packages of every ecosystem are exported. A package without a name, a
-     * version or a valid package URL is left out. A scan that contains an SPDX
-     * file is the exception: see "Uploaded SPDX files" below.
+     * version or a valid package URL is left out. A scan whose only manifest
+     * file is an SPDX document is the exception: see "Uploaded SPDX files"
+     * below.
      *
      * Applied Socket patches:
      *
@@ -233,9 +234,9 @@ export interface paths {
      * - **Vulnerability status**: SPDX 2.3 has no status field, so
      *   "include_vulnerabilities" has no effect here. Use the OpenVEX export
      *   for machine-readable status.
-     * - **Uploaded SPDX files**: a scan that contains an SPDX file is exported
-     *   from that file, limited to the fields this endpoint returns, and
-     *   carries no patch references.
+     * - **Uploaded SPDX files**: a scan whose only manifest file is an SPDX
+     *   document is exported from that file, limited to the fields this
+     *   endpoint returns, and carries no patch references.
      *
      * This endpoint consumes 1 unit of your quota.
      *
@@ -2574,6 +2575,44 @@ export interface paths {
      * - Triage:alerts-update
      */
     post: operations['updateOrgAlertTriage']
+  }
+  '/orgs/{org_slug}/historical/dependencies/deep-search': {
+    /**
+     * Deep search dependencies (Beta)
+     *
+     * Search every full and diff scan in the organization for a versioned
+     * package PURL. Returns one item per repository, branch, and package
+     * version last seen in the past 365 days, with its first and last scan.
+     * While a package keeps being seen, its first scan, scan count, and days
+     * present can include scans older than 365 days. Returns every match in one
+     * response, capped at 2500 items; `total` counts matches up to the cap, and
+     * `truncated` is true when more matches exist beyond the cap. Only
+     * repositories the token can access are searched.
+     *
+     * This endpoint consumes 10 units of your quota.
+     *
+     * This endpoint requires the following org token scopes:
+     *
+     * - Dependencies:list
+     */
+    get: operations['historicalDependenciesDeepSearch']
+  }
+  '/orgs/{org_slug}/historical/dependencies/deep-search/firewall-events': {
+    /**
+     * Deep search firewall events (Beta)
+     *
+     * Whether Socket Firewall blocked or allowed a versioned package PURL in
+     * the last 365 days, with the first and last day for each decision. Returns
+     * at most one item per decision. Tokens limited to specific repositories
+     * get 403, since firewall events are not tied to a repository.
+     *
+     * This endpoint consumes 10 units of your quota.
+     *
+     * This endpoint requires the following org token scopes:
+     *
+     * - Telemetry-events:list
+     */
+    get: operations['historicalDependenciesDeepSearchFirewallEvents']
   }
   '/license-metadata': {
     /**
@@ -11258,6 +11297,7 @@ export interface operations {
                 | 'telemetry-policy:update'
                 | 'telemetry-events'
                 | 'telemetry-events:list'
+                | 'events:create'
                 | 'threat-feed'
                 | 'threat-feed:list'
                 | 'triage'
@@ -11505,6 +11545,7 @@ export interface operations {
             | 'telemetry-policy:update'
             | 'telemetry-events'
             | 'telemetry-events:list'
+            | 'events:create'
             | 'threat-feed'
             | 'threat-feed:list'
             | 'triage'
@@ -11703,6 +11744,7 @@ export interface operations {
               | 'telemetry-policy:update'
               | 'telemetry-events'
               | 'telemetry-events:list'
+              | 'events:create'
               | 'threat-feed'
               | 'threat-feed:list'
               | 'triage'
@@ -12147,8 +12189,8 @@ export interface operations {
    * Export the packages of a full scan as a SPDX SBOM.
    *
    * Packages of every ecosystem are exported. A package without a name, a
-   * version or a valid package URL is left out. A scan that contains an SPDX
-   * file is the exception: see "Uploaded SPDX files" below.
+   * version or a valid package URL is left out. A scan whose only manifest file
+   * is an SPDX document is the exception: see "Uploaded SPDX files" below.
    *
    * Applied Socket patches:
    *
@@ -12159,9 +12201,9 @@ export interface operations {
    * - **Vulnerability status**: SPDX 2.3 has no status field, so
    *   "include_vulnerabilities" has no effect here. Use the OpenVEX export for
    *   machine-readable status.
-   * - **Uploaded SPDX files**: a scan that contains an SPDX file is exported from
-   *   that file, limited to the fields this endpoint returns, and carries no
-   *   patch references.
+   * - **Uploaded SPDX files**: a scan whose only manifest file is an SPDX
+   *   document is exported from that file, limited to the fields this endpoint
+   *   returns, and carries no patch references.
    *
    * This endpoint consumes 1 unit of your quota.
    *
@@ -15923,6 +15965,7 @@ export interface operations {
               | 'telemetry-policy:update'
               | 'telemetry-events'
               | 'telemetry-events:list'
+              | 'events:create'
               | 'threat-feed'
               | 'threat-feed:list'
               | 'triage'
@@ -16147,6 +16190,7 @@ export interface operations {
             | 'telemetry-policy:update'
             | 'telemetry-events'
             | 'telemetry-events:list'
+            | 'events:create'
             | 'threat-feed'
             | 'threat-feed:list'
             | 'triage'
@@ -33915,6 +33959,230 @@ export interface operations {
     }
   }
   /**
+   * Deep search dependencies (Beta)
+   *
+   * Search every full and diff scan in the organization for a versioned package
+   * PURL. Returns one item per repository, branch, and package version last
+   * seen in the past 365 days, with its first and last scan. While a package
+   * keeps being seen, its first scan, scan count, and days present can include
+   * scans older than 365 days. Returns every match in one response, capped at
+   * 2500 items; `total` counts matches up to the cap, and `truncated` is true
+   * when more matches exist beyond the cap. Only repositories the token can
+   * access are searched.
+   *
+   * This endpoint consumes 10 units of your quota.
+   *
+   * This endpoint requires the following org token scopes:
+   *
+   * - Dependencies:list
+   */
+  historicalDependenciesDeepSearch: {
+    parameters: {
+      query: {
+        /**
+         * Versioned package PURL to search for, e.g. pkg:npm/foo@1.2.3. Must be
+         * a package URL — raw package names are rejected with a 400.
+         */
+        purl: string
+        /**
+         * Maximum number of items to return. Does not change `total` or
+         * `truncated`.
+         */
+        limit?: number
+        /**
+         * Comma-separated list of repo full names that should be included.
+         */
+        repoFullName?: string
+        /**
+         * Comma-separated list of branch names that should be included.
+         */
+        branch?: string
+      }
+      path: {
+        /**
+         * The slug of the organization.
+         */
+        org_slug: string
+      }
+    }
+    responses: {
+      /**
+       * Places the versioned PURL was seen across the organization's scans.
+       */
+      200: {
+        content: {
+          'application/json': {
+            items: {
+              /**
+               * @default
+               */
+              repositoryFullName: string
+              /**
+               * @default
+               */
+              repositorySlug: string
+              /**
+               * @default
+               */
+              branch: string
+              /**
+               * @default
+               */
+              version: string
+              /**
+               * @default
+               */
+              purl: string
+              /**
+               * @default false
+               */
+              direct: boolean | null
+              /**
+               * @default 0
+               */
+              scanCount: number
+              /**
+               * @default 0
+               */
+              daysPresent: number
+              firstSeen: {
+                /**
+                 * @default
+                 */
+                source: string
+                /**
+                 * @default
+                 */
+                scannedAt: string
+                /**
+                 * @default
+                 */
+                reportUrl: string
+                /**
+                 * @default
+                 */
+                fullScanId: string | null
+                /**
+                 * @default
+                 */
+                baseFullScanId: string | null
+                /**
+                 * @default
+                 */
+                headFullScanId: string | null
+                [key: string]: unknown
+              }
+              lastSeen: {
+                /**
+                 * @default
+                 */
+                source: string
+                /**
+                 * @default
+                 */
+                scannedAt: string
+                /**
+                 * @default
+                 */
+                reportUrl: string
+                /**
+                 * @default
+                 */
+                fullScanId: string | null
+                /**
+                 * @default
+                 */
+                baseFullScanId: string | null
+                /**
+                 * @default
+                 */
+                headFullScanId: string | null
+                [key: string]: unknown
+              }
+              [key: string]: unknown
+            }[]
+            /**
+             * @default 0
+             */
+            total: number
+            /**
+             * @default false
+             */
+            truncated: boolean
+            [key: string]: unknown
+          }
+        }
+      }
+      400: components['responses']['SocketBadRequest']
+      401: components['responses']['SocketUnauthorized']
+      403: components['responses']['SocketForbidden']
+      404: components['responses']['SocketNotFoundResponse']
+      429: components['responses']['SocketTooManyRequestsResponse']
+    }
+  }
+  /**
+   * Deep search firewall events (Beta)
+   *
+   * Whether Socket Firewall blocked or allowed a versioned package PURL in the
+   * last 365 days, with the first and last day for each decision. Returns at
+   * most one item per decision. Tokens limited to specific repositories get
+   * 403, since firewall events are not tied to a repository.
+   *
+   * This endpoint consumes 10 units of your quota.
+   *
+   * This endpoint requires the following org token scopes:
+   *
+   * - Telemetry-events:list
+   */
+  historicalDependenciesDeepSearchFirewallEvents: {
+    parameters: {
+      query: {
+        /**
+         * Versioned package PURL to look up, e.g. pkg:npm/foo@1.2.3.
+         */
+        purl: string
+      }
+      path: {
+        /**
+         * The slug of the organization.
+         */
+        org_slug: string
+      }
+    }
+    responses: {
+      /**
+       * Socket Firewall decisions for the versioned PURL.
+       */
+      200: {
+        content: {
+          'application/json': {
+            items: {
+              /**
+               * @default
+               */
+              decision: string
+              /**
+               * @default
+               */
+              firstSeenDay: string
+              /**
+               * @default
+               */
+              lastSeenDay: string
+              [key: string]: unknown
+            }[]
+            [key: string]: unknown
+          }
+        }
+      }
+      400: components['responses']['SocketBadRequest']
+      401: components['responses']['SocketUnauthorized']
+      403: components['responses']['SocketForbidden']
+      404: components['responses']['SocketNotFoundResponse']
+      429: components['responses']['SocketTooManyRequestsResponse']
+    }
+  }
+  /**
    * License Metadata.
    *
    * For an array of license identifiers or names (short form SPDX identifiers,
@@ -34372,9 +34640,11 @@ export interface operations {
           | 'EnqueueAutopatchPrepareJob'
           | 'ExpireAlertResolution'
           | 'FinalizeAlertPolicyMigration'
+          | 'MoveToPolicies'
           | 'OrganizationIpPolicyDenied'
           | 'OptOutRulesAndPolicies'
           | 'RestoreRulesAndPolicies'
+          | 'RollbackFromPolicies'
           | 'SetRulesAndPoliciesNewOrgCutoff'
           | 'JoinOrganization'
           | 'AsanaIntegrationConnected'
@@ -34480,6 +34750,7 @@ export interface operations {
           | 'OAuthClientEnabled'
           | 'OAuthClientDeleted'
           | 'OAuthClientEnrollmentDeleted'
+          | 'OAuthManagedCredentialRevoked'
           | 'OAuthManagementPolicyCreated'
           | 'OAuthManagementPolicyUpdated'
           | 'OAuthManagementPolicyArchived'
@@ -34490,6 +34761,7 @@ export interface operations {
           | 'OAuthManagementRoleCapabilitiesChanged'
           | 'OAuthManagementRoleAssignment'
           | 'OAuthManagementDefaultProvisioned'
+          | 'OAuthManagementDefaultRestored'
         /**
          * Number of events per page.
          */

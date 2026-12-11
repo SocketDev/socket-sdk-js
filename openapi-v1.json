@@ -6864,7 +6864,7 @@
         "operationId": "listV1OrgThreatCampaigns",
         "summary": "List threat campaigns",
         "tags": ["threat-campaigns"],
-        "description": "Returns a paginated list of supply chain attack campaigns. Supports filtering\nby status, ecosystem, and an incremental sync parameter (`updated_after`).\n\nPackage PURLs are not inlined on the campaign object — they are their own\npaginated resource. Fetch them per campaign from\n`/threat-campaigns/:campaign_id/packages`.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
+        "description": "Returns a paginated list of supply chain attack campaigns. Supports filtering\nby status, ecosystem, and an incremental sync parameter (`updated_after`).\n\nPackage PURLs are not inlined on the campaign object — they are their own\npaginated resource. Fetch them per campaign from\n`/threat-campaigns/:campaign_id/packages`.\n\nEach campaign's `detection` says whether it reached the organization in\nthe last 365 days. It is null when the caller does not have access to every\nrepository in the organization. Fetch where it was seen from\n`/threat-campaigns/:campaign_id/impact`.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
         "parameters": [
           {
             "schema": {
@@ -6957,7 +6957,8 @@
                           "linkedPackageArtifactsCount",
                           "htmlUrl",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "detection"
                         ],
                         "properties": {
                           "id": {
@@ -7010,6 +7011,52 @@
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "detection": {
+                            "type": ["null", "object"],
+                            "additionalProperties": false,
+                            "required": [
+                              "status",
+                              "detectionTypes",
+                              "firstDetectedAt",
+                              "lastSeenAt"
+                            ],
+                            "description": "Whether the campaign reached the organization in the last 365 days. Null when the caller does not have access to every repository in the organization. Campaign impact is only available to callers who can see every repository.",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "not_detected",
+                                  "blocked",
+                                  "detected",
+                                  "allowed"
+                                ],
+                                "description": "The most severe way a campaign package reached the organization in the last 365 days, from most to least severe: `allowed` (dashboard: Detected in Firewall): a Socket Firewall policy allowed an install of a campaign package. When `detectionTypes` also includes `full_scan` or `diff_scan`, the dashboard shows Detected in Firewall/SCA. `detected` (Detected in SCA): a campaign package was found in a full or diff scan. `blocked` (Blocked by Socket): Socket Firewall blocked every install; no scan found it. `not_detected` (Not detected): no campaign package was seen in the last 365 days."
+                              },
+                              "detectionTypes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "full_scan",
+                                    "diff_scan",
+                                    "firewall_blocked",
+                                    "firewall_allowed"
+                                  ]
+                                },
+                                "description": "Every way a campaign package reached the organization: `full_scan` (found in a full scan), `diff_scan` (found in a diff scan), `firewall_blocked` (Socket Firewall blocked an install), `firewall_allowed` (Socket Firewall allowed an install)."
+                              },
+                              "firstDetectedAt": {
+                                "type": ["null", "string"],
+                                "format": "date-time",
+                                "description": "When Socket first detected a campaign package in the organization. Null when not detected."
+                              },
+                              "lastSeenAt": {
+                                "type": ["null", "string"],
+                                "format": "date-time",
+                                "description": "Start of the UTC day a campaign package was last seen. Null when not detected."
+                              }
+                            }
                           }
                         }
                       }
@@ -7333,6 +7380,375 @@
                       "items": {
                         "type": "string"
                       }
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_slug}/threat-campaigns/{campaign_id}/impact": {
+      "get": {
+        "operationId": "getV1OrgThreatCampaignImpact",
+        "summary": "Get threat campaign impact for an organization",
+        "tags": ["threat-campaigns"],
+        "description": "Returns whether a supply chain attack campaign reached the organization\nand where: each campaign package seen in the organization's full scans,\ndiff scans, or Socket Firewall traffic, with the repositories and branches\nit was scanned in and the days Socket Firewall blocked or allowed it.\n\nCovers the last 365 days. New sightings appear:\n- Full scans: periodically refreshed based on the update frequency of default branches,\npattern-tracked branches, and policies, typically on the order of minutes to hours.\n- Diff scans: within minutes.\n- Socket Firewall: within minutes after the event reaches Socket.\n\nReturns at most 50 packages (`truncated` is true when there\nare more) and at most 100 repository/branch\nlocations per package (`scansTruncated` is true when there are more).\n\nCampaign impact spans every repository, so callers limited to specific\nrepositories get 403. The campaign list's `detection` field is null for\nthem.\n\nAuthentication: Organization API token, OAuth2, or NextAuth session.\nRequired token scope: `threat-campaigns:list`. Costs 10\nquota units.\n\nThis endpoint requires an Enterprise Plan with the Threat Feed add-on.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "org_slug",
+            "required": true,
+            "description": "Organization slug"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "description": "Campaign ID"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "campaignId",
+                    "status",
+                    "detectionTypes",
+                    "packages",
+                    "truncated"
+                  ],
+                  "properties": {
+                    "campaignId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "not_detected",
+                        "blocked",
+                        "detected",
+                        "allowed"
+                      ],
+                      "description": "The most severe way a campaign package reached the organization in the last 365 days, from most to least severe: `allowed` (dashboard: Detected in Firewall): a Socket Firewall policy allowed an install of a campaign package. When `detectionTypes` also includes `full_scan` or `diff_scan`, the dashboard shows Detected in Firewall/SCA. `detected` (Detected in SCA): a campaign package was found in a full or diff scan. `blocked` (Blocked by Socket): Socket Firewall blocked every install; no scan found it. `not_detected` (Not detected): no campaign package was seen in the last 365 days."
+                    },
+                    "detectionTypes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "full_scan",
+                          "diff_scan",
+                          "firewall_blocked",
+                          "firewall_allowed"
+                        ]
+                      },
+                      "description": "Every way a campaign package reached the organization: `full_scan` (found in a full scan), `diff_scan` (found in a diff scan), `firewall_blocked` (Socket Firewall blocked an install), `firewall_allowed` (Socket Firewall allowed an install)."
+                    },
+                    "packages": {
+                      "type": "array",
+                      "description": "Campaign packages seen in the organization in the last 365 days, sorted by PURL. At most 50.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "purl",
+                          "detectionTypes",
+                          "scans",
+                          "scansTruncated",
+                          "firewall"
+                        ],
+                        "properties": {
+                          "purl": {
+                            "type": "string"
+                          },
+                          "detectionTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "full_scan",
+                                "diff_scan",
+                                "firewall_blocked",
+                                "firewall_allowed"
+                              ]
+                            },
+                            "description": "Every way a campaign package reached the organization: `full_scan` (found in a full scan), `diff_scan` (found in a diff scan), `firewall_blocked` (Socket Firewall blocked an install), `firewall_allowed` (Socket Firewall allowed an install)."
+                          },
+                          "scans": {
+                            "type": "array",
+                            "description": "Repositories and branches the package was scanned in, most recently seen first. At most 100.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "repository",
+                                "branch",
+                                "firstSeen",
+                                "lastSeen"
+                              ],
+                              "properties": {
+                                "repository": {
+                                  "type": "string"
+                                },
+                                "branch": {
+                                  "type": "string"
+                                },
+                                "firstSeen": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "source",
+                                    "scannedAt",
+                                    "reportUrl",
+                                    "fullScanId",
+                                    "baseFullScanId",
+                                    "headFullScanId"
+                                  ],
+                                  "properties": {
+                                    "source": {
+                                      "type": "string",
+                                      "enum": ["full", "diff"],
+                                      "description": "Whether the package was found in a full scan or a diff scan."
+                                    },
+                                    "scannedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When the scan ran."
+                                    },
+                                    "reportUrl": {
+                                      "type": "string",
+                                      "description": "Dashboard URL of the full scan or diff scan report."
+                                    },
+                                    "fullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Full scan ID. Null for diff scans."
+                                    },
+                                    "baseFullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Base full scan ID of the diff scan. Null for full scans."
+                                    },
+                                    "headFullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Head full scan ID of the diff scan. Null for full scans."
+                                    }
+                                  }
+                                },
+                                "lastSeen": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "source",
+                                    "scannedAt",
+                                    "reportUrl",
+                                    "fullScanId",
+                                    "baseFullScanId",
+                                    "headFullScanId"
+                                  ],
+                                  "properties": {
+                                    "source": {
+                                      "type": "string",
+                                      "enum": ["full", "diff"],
+                                      "description": "Whether the package was found in a full scan or a diff scan."
+                                    },
+                                    "scannedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When the scan ran."
+                                    },
+                                    "reportUrl": {
+                                      "type": "string",
+                                      "description": "Dashboard URL of the full scan or diff scan report."
+                                    },
+                                    "fullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Full scan ID. Null for diff scans."
+                                    },
+                                    "baseFullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Base full scan ID of the diff scan. Null for full scans."
+                                    },
+                                    "headFullScanId": {
+                                      "type": ["null", "string"],
+                                      "description": "Head full scan ID of the diff scan. Null for full scans."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "scansTruncated": {
+                            "type": "boolean",
+                            "description": "True when the package was scanned in more than 100 repository/branch locations; only the 100 most recently seen are returned."
+                          },
+                          "firewall": {
+                            "type": "array",
+                            "description": "Socket Firewall decisions on installs of the package, one entry per decision. Empty when Socket Firewall never saw it.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "decision",
+                                "firstSeenDay",
+                                "lastSeenDay"
+                              ],
+                              "properties": {
+                                "decision": {
+                                  "type": "string",
+                                  "enum": ["blocked", "allowed"],
+                                  "description": "blocked: Socket Firewall blocked the install, including fail-closed blocks after an error. allowed: a Socket Firewall policy allowed the install."
+                                },
+                                "firstSeenDay": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "description": "First UTC day Socket Firewall made this decision."
+                                },
+                                "lastSeenDay": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "description": "Last UTC day Socket Firewall made this decision."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "True when more than 50 campaign packages were seen; only the first 50 by PURL are returned."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
                     }
                   },
                   "required": ["statusCode", "error", "message"]

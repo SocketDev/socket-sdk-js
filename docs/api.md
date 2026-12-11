@@ -5988,19 +5988,19 @@ const scanFixtures = {
 
 #### `$defs` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9835).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9874).
 
 #### `components` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3125).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3164).
 
 #### `external` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9837).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9876).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36013).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36285).
 
 #### `paths` (type)
 
@@ -6010,7 +6010,7 @@ Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L6).
 
 #### `webhooks` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3123).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L3162).
 
 </details>
 
@@ -6082,19 +6082,19 @@ type OpReturnType<Operation> = Operation extends {
 
 #### `$defs` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L295).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L334).
 
 #### `components` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L286).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L325).
 
 #### `external` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L297).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L336).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L299).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L338).
 
 #### `paths` (type)
 
@@ -6102,6 +6102,6 @@ Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1
 
 #### `webhooks` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L284).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L323).
 
 </details>
