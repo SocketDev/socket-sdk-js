@@ -50,12 +50,24 @@ function artifactConsumerSource(manifest: ArtifactManifest): string {
     ([, value]) =>
       value !== null && typeof value === 'object' && 'types' in value,
   )
-  return exports
-    .map(([subpath], index) => {
-      const specifier = `sdk-artifact${subpath === '.' ? '' : subpath.slice(1)}`
-      return `export type * as SdkEntry${index} from ${JSON.stringify(specifier)}`
-    })
-    .join('\n')
+  const declarationImports = exports.map(([subpath], index) => {
+    const specifier = `sdk-artifact${subpath === '.' ? '' : subpath.slice(1)}`
+    return `export type * as SdkEntry${index} from ${JSON.stringify(specifier)}`
+  })
+  return [
+    ...declarationImports,
+    '',
+    "import type { SocketSdk } from 'sdk-artifact'",
+    'declare const sdk: SocketSdk',
+    "void sdk.getOrgAlertsList('example-org', {",
+    "  'filters.artifactName': 'lodash',",
+    "  'filters.artifactType.notIn': undefined,",
+    '})',
+    "void sdk.getOrgAlertsList('example-org', {",
+    '  // @ts-expect-error misspelled filter keys must fail',
+    "  'filters.artifactTypo': 'npm',",
+    '})',
+  ].join('\n')
 }
 
 async function checkArtifactDeclarations(
@@ -68,6 +80,7 @@ async function checkArtifactDeclarations(
   const consumerSource = artifactConsumerSource(manifest)
   const config = JSON.stringify({
     compilerOptions: {
+      exactOptionalPropertyTypes: true,
       module: 'nodenext',
       noEmit: true,
       skipLibCheck: false,

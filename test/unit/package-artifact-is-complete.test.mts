@@ -22,8 +22,21 @@ type PackageManifest = {
   types: string
 }
 
+const alertFilters = `{
+  'filters.artifactName'?: string | undefined
+  'filters.artifactType.notIn'?: string | undefined
+}`
+
+function sdkDeclaration(options: string): string {
+  return `export type { PackageResult } from './types/core.mts'
+export declare class SocketSdk {
+  getOrgAlertsList(org: string, options?: ${options}): Promise<unknown>
+}
+`
+}
+
 const declarationFiles = {
-  'dist/index.d.mts': "export type { PackageResult } from './types/core.mts'\n",
+  'dist/index.d.mts': sdkDeclaration(alertFilters),
   'dist/types/core.d.mts':
     "export type { PackageResult } from './purl.mts'\nexport { readNdjson } from '../utils/ndjson.mts'\n",
   'dist/types/purl.d.mts':
@@ -125,6 +138,31 @@ it.each([
       )
     }
     await expect(checkPackageArtifact(sourcePath)).rejects.toBeInstanceOf(Error)
+  })
+})
+
+it.each([
+  ['artifact filters are missing', '{ limit?: number }', 'TS2353'],
+  [
+    'undefined is disallowed',
+    alertFilters.replace(
+      "'filters.artifactType.notIn'?: string | undefined",
+      "'filters.artifactType.notIn'?: string",
+    ),
+    'TS2379',
+  ],
+  [
+    'unknown filter keys are allowed',
+    'Record<string, string | undefined>',
+    'TS2578',
+  ],
+])('rejects packed alert options when %s', async (_, options, diagnostic) => {
+  await withPackageFixture(async sourcePath => {
+    await writeFile(
+      path.join(sourcePath, 'dist/index.d.mts'),
+      sdkDeclaration(options),
+    )
+    await expect(checkPackageArtifact(sourcePath)).rejects.toThrow(diagnostic)
   })
 })
 
