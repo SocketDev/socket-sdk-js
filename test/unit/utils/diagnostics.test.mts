@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 
 import { afterEach, expect, it, vi } from 'vitest'
 import {
@@ -8,11 +9,7 @@ import {
   perfTimer,
 } from '../../../src/utils/diagnostics.mts'
 
-const nextTurn = () => new Promise(resolve => setImmediate(resolve))
-
-afterEach(async () => {
-  await nextTurn()
-  await nextTurn()
+afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
 })
@@ -37,13 +34,14 @@ it('routes each logger method to its console destination', () => {
 })
 
 function mockStderrWrite() {
-  return vi.spyOn(process.stderr, 'write').mockImplementation(((
-    _chunk: unknown,
-    done?: () => void,
-  ) => {
-    setImmediate(() => done?.())
-    return true
-  }) as typeof process.stderr.write)
+  return vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+}
+
+function finishWrite(callback: unknown, error: Error | null) {
+  if (typeof callback !== 'function') {
+    throw new Error('Missing write callback')
+  }
+  callback(error)
 }
 
 it('writes selected namespaces and elapsed time to stderr', () => {
@@ -64,21 +62,77 @@ it('writes selected namespaces and elapsed time to stderr', () => {
   expect(stdout).not.toHaveBeenCalled()
 })
 
-it('ignores stderr errors only while its own writes are pending', async () => {
-  mockStderrWrite()
+it('leaves host error handling alone before and after a successful write', () => {
+  const stderr = mockStderrWrite()
   vi.stubEnv('SOCKET_DEBUG', 'sdk')
   const listeners = process.stderr.listenerCount('error')
   debugLog('one')
-  debugLog('two')
-  expect(process.stderr.listenerCount('error')).toBe(listeners + 1)
-  expect(process.stderr.emit('error', new Error('EPIPE'))).toBe(true)
-  await nextTurn()
-  debugLog('three')
-  await nextTurn()
-  expect(process.stderr.listenerCount('error')).toBe(listeners + 1)
-  await nextTurn()
+  expect(process.stderr.listenerCount('error')).toBe(listeners)
+  finishWrite(stderr.mock.calls[0]?.[1], null)
+  expect(process.stderr.listenerCount('error')).toBe(listeners)
+})
+
+it('handles failed write callbacks through the next turn, then releases stderr', async () => {
+  const stderr = mockStderrWrite()
+  const hostListener = vi.fn()
+  process.stderr.on('error', hostListener)
+  try {
+    vi.stubEnv('SOCKET_DEBUG', 'sdk')
+    const listeners = process.stderr.listenerCount('error')
+    debugLog('one')
+    debugLog('two')
+    const error = Object.assign(new Error('closed pipe'), { code: 'EPIPE' })
+    for (const call of stderr.mock.calls) {
+      finishWrite(call[1], error)
+    }
+    expect(process.stderr.listenerCount('error')).toBe(listeners + 1)
+    process.stderr.emit('error', error)
+    expect(hostListener).toHaveBeenCalledWith(error)
+    await nextTurn()
+    expect(process.stderr.listenerCount('error')).toBe(listeners)
+  } finally {
+    process.stderr.off('error', hostListener)
+  }
+})
+
+it('releases stderr when a broken pipe emits no error event', async () => {
+  const stderr = mockStderrWrite()
+  vi.stubEnv('SOCKET_DEBUG', 'sdk')
+  const listeners = process.stderr.listenerCount('error')
+  debugLog('one')
+  const error = Object.assign(new Error('closed pipe'), { code: 'EPIPE' })
+  finishWrite(stderr.mock.calls[0]?.[1], error)
   await nextTurn()
   expect(process.stderr.listenerCount('error')).toBe(listeners)
+})
+
+it('leaves other failed write callbacks to the host', () => {
+  const stderr = mockStderrWrite()
+  vi.stubEnv('SOCKET_DEBUG', 'sdk')
+  const listeners = process.stderr.listenerCount('error')
+  debugLog('one')
+  finishWrite(stderr.mock.calls[0]?.[1], new Error('write failed'))
+  expect(process.stderr.listenerCount('error')).toBe(listeners)
+})
+
+it('handles a synchronous broken pipe without leaving a listener behind', () => {
+  const error = Object.assign(new Error('closed pipe'), { code: 'EPIPE' })
+  vi.spyOn(process.stderr, 'write').mockImplementation(() => {
+    throw error
+  })
+  vi.stubEnv('SOCKET_DEBUG', 'sdk')
+  const listeners = process.stderr.listenerCount('error')
+  expect(() => debugLog('one')).not.toThrow()
+  expect(process.stderr.listenerCount('error')).toBe(listeners)
+})
+
+it('preserves other synchronous write errors', () => {
+  const error = new Error('unexpected write failure')
+  vi.spyOn(process.stderr, 'write').mockImplementation(() => {
+    throw error
+  })
+  vi.stubEnv('SOCKET_DEBUG', 'sdk')
+  expect(() => debugLog('one')).toThrow(error)
 })
 
 it('skips writes once stderr is no longer writable', () => {

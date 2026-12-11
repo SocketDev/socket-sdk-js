@@ -6744,6 +6744,8 @@ export class SocketSdk {
    * policy. This uses 100 quota units per request and does not start a scan.
    * Pending, unknown, unsupported, and error rows remain in successful data.
    *
+   * @operationId none
+   *
    * @quota 100 units
    *
    * @scopes packages:list
@@ -6765,6 +6767,8 @@ export class SocketSdk {
    * decisions, scores, findings, coverage, and freshness. This uses 100 quota
    * units per request and does not start a scan. Incomplete artifact results
    * remain visible in successful data.
+   *
+   * @operationId none
    *
    * @quota 100 units
    *

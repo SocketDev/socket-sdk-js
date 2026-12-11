@@ -170,7 +170,7 @@ Set `SOCKET_DEBUG` to a comma- or space-separated list of namespaces to print SD
 
 | Namespace  | Output                                                    |
 | ---------- | --------------------------------------------------------- |
-| `sdk`      | API responses, polling, and fallback notices.             |
+| `sdk`      | API response status, polling, and fallback notices.       |
 | `perf`     | Request and JSON parsing timings.                         |
 | `heap`     | Heap usage when the SDK is imported.                      |
 | `1` or `*` | Everything except `heap`, which must be named explicitly. |

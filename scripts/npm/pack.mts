@@ -60,7 +60,7 @@ export function verifyNpmTarball(
   }
   const entries = execFileSync('tar', ['-tzf', tarball], options)
     .trim()
-    .split(/\r?\n/u)
+    .split(/\r?\n/)
   const packed: unknown = JSON.parse(
     execFileSync('tar', ['-xOzf', tarball, 'package/package.json'], options),
   )

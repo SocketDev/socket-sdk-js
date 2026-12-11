@@ -125,12 +125,9 @@ export function filterRedundantCause(
  * proper URL joining with relative paths. Memoized for performance since base
  * URLs are typically reused.
  */
-export const normalizeBaseUrl = memoize(
-  (baseUrl: string): string => {
-    return StringPrototypeEndsWith(baseUrl, '/') ? baseUrl : `${baseUrl}/`
-  },
-  { name: 'normalizeBaseUrl' },
-)
+export const normalizeBaseUrl = memoize((baseUrl: string): string => {
+  return StringPrototypeEndsWith(baseUrl, '/') ? baseUrl : `${baseUrl}/`
+})
 
 /**
  * Normalize a string to a set of lowercase words (alphanumeric sequences).
@@ -181,43 +178,36 @@ export function queryToSearchParams(
     | null
     | undefined,
 ): URLSearchParams {
+  // Omit undefined object values before URLSearchParams stringifies them.
+  const input =
+    init &&
+    typeof init === 'object' &&
+    !(Symbol.iterator in init && init[Symbol.iterator] != null)
+      ? Object.entries(init).filter(([, value]) => value !== undefined)
+      : init
   const params = new URLSearchParamsCtor(
-    init as ConstructorParameters<typeof URLSearchParams>[0],
+    input as ConstructorParameters<typeof URLSearchParams>[0],
   )
-  // Check if normalization is needed before creating a second instance.
-  // Materialize entries so length is hoistable (URLSearchParams iterator
-  // would allocate per-iteration).
-  const entries = [...params]
-  let needsNormalization = false
-  let hasEmpty = false
-  for (let i = 0, { length } = entries; i < length; i += 1) {
-    const pair = entries[i]!
-    const key = pair[0]
-    if (key === 'defaultBranch' || key === 'perPage') {
-      needsNormalization = true
-      break
-    }
-    if (!pair[1]) {
-      hasEmpty = true
+  for (const [key, value] of params) {
+    if (!value || key === 'defaultBranch' || key === 'perPage') {
+      return normalizeQueryParams(params)
     }
   }
-  if (!needsNormalization && !hasEmpty) {
-    return params
-  }
+  return params
+}
+
+function normalizeQueryParams(params: URLSearchParams): URLSearchParams {
   const normalized = new URLSearchParamsCtor()
-  for (let i = 0, { length } = entries; i < length; i += 1) {
-    const pair = entries[i]!
-    const key = pair[0]
-    const value = pair[1]
+  for (const [key, value] of params) {
     if (!value) {
       continue
     }
     if (key === 'defaultBranch') {
-      normalized.set('default_branch', value)
+      normalized.append('default_branch', value)
     } else if (key === 'perPage') {
-      normalized.set('per_page', value)
+      normalized.append('per_page', value)
     } else {
-      normalized.set(key, value)
+      normalized.append(key, value)
     }
   }
   return normalized
