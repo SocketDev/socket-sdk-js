@@ -39,6 +39,35 @@ describe('SocketSdk#createFullScan cache-aware v1 path — v1-body param normali
     await safeDelete(tempDir)
   })
 
+  it('sends the GitLab owner and merge request on the cached upload', async () => {
+    const metadata = {
+      integration_org_slug: 'team',
+      integration_type: 'gitlab',
+      pull_request: 42,
+      repo: 'test-repo',
+    } as const
+    const scope = nock('https://api.socket.dev')
+      .post('/v1/orgs/test-org/full-scans', body => {
+        expect(body).toMatchObject({
+          ...metadata,
+          manifest: { algo: 'sha256' },
+        })
+        return true
+      })
+      .reply(201, buildV1CreatedBody({ pull_request: 42 }))
+
+    const result = await createTestClient('test-api-token').createFullScan(
+      'test-org',
+      [filePath],
+      { ...metadata, pathsRelativeTo: tempDir },
+    )
+    expect(result).toMatchObject({
+      success: true,
+      data: { id: 'scan-v1', integration_type: 'gitlab', pull_request: 42 },
+    })
+    expect(scope.isDone()).toBe(true)
+  })
+
   it('maps tmp:true to ephemeral:true and drops the tmp key', async () => {
     let capturedBody: JsonRecord | undefined
 

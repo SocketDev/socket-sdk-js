@@ -11,6 +11,7 @@ import path from 'node:path'
 import { isAbsolute, normalizePath } from './utils/file-paths.mts'
 
 import type { FilePath } from './types/keys.mts'
+import type { CreateFullScanOptions } from './types/strict.mts'
 
 export type FileHashResult = {
   hash: string
@@ -39,6 +40,8 @@ export type CreateFullScanFromManifestParams = {
   commit_message?: string | undefined
   committers?: string[] | undefined
   ephemeral?: boolean | undefined
+  integration_org_slug?: string | undefined
+  integration_type?: CreateFullScanOptions['integration_type']
   make_default_branch?: boolean | undefined
   pull_request?: number | undefined
   repo: string

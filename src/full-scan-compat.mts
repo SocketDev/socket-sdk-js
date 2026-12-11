@@ -1,36 +1,36 @@
 /**
  * @file Parameter and response conversion for v1 manifest scans.
  */
-import type { QueryParams } from './types/core.mts'
-import type { FullScanResult } from './types/strict.mts'
+import type { CreateFullScanOptions, FullScanResult } from './types/strict.mts'
 import type {
   CreateFullScanFromManifestParams,
   FullScanV1CreatedData,
 } from './full-scans-v1.mts'
 
 export function createFullScanManifestParams(
-  query: QueryParams,
+  options: CreateFullScanOptions,
 ): CreateFullScanFromManifestParams {
   return {
-    branch: query['branch'] as string | undefined,
-    commit_hash: query['commit_hash'] as string | undefined,
-    commit_message: query['commit_message'] as string | undefined,
-    committers: normalizeScanCommitters(query['committers']),
-    ephemeral: query['tmp'] as boolean | undefined,
-    make_default_branch: query['make_default_branch'] as boolean | undefined,
-    pull_request: normalizeScanPullRequest(query['pull_request']),
-    repo: query['repo'] as string,
-    scan_type: query['scan_type'] as string | undefined,
-    set_as_pending_head: query['set_as_pending_head'] as boolean | undefined,
-    workspace: query['workspace'] as string | undefined,
+    branch: options.branch,
+    commit_hash: options.commit_hash,
+    commit_message: options.commit_message,
+    committers: normalizeScanCommitters(options.committers),
+    ephemeral: options.tmp,
+    integration_org_slug: options.integration_org_slug,
+    integration_type: options.integration_type,
+    make_default_branch: options.make_default_branch,
+    pull_request: normalizeScanPullRequest(options.pull_request),
+    repo: options.repo,
+    scan_type: options.scan_type,
+    set_as_pending_head: options.set_as_pending_head,
+    workspace: options.workspace,
   }
 }
 
 export function createFullScanV0Result(
   created: FullScanV1CreatedData,
   orgSlug: string,
-  repo: string,
-  workspace: string | undefined,
+  { repo, workspace, integration_type }: CreateFullScanFromManifestParams,
 ): FullScanResult {
   // Mirror the exact key set the deployed v0 create endpoint's
   // schema serializer emits (additionalProperties: false): fields
@@ -54,7 +54,7 @@ export function createFullScanV0Result(
     integration_commit_url: WIRE_NULL,
     integration_pull_request_url: WIRE_NULL,
     integration_repo_url: WIRE_NULL,
-    integration_type: WIRE_NULL,
+    integration_type: integration_type ?? WIRE_NULL,
     organization_id: created.organization_id,
     organization_slug: orgSlug,
     pull_request: created.pull_request,
