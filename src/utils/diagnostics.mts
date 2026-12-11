@@ -2,6 +2,7 @@
  * @file SDK debug output and request timing.
  */
 import process from 'node:process'
+import { format } from 'node:util'
 
 const logger = {
   done: (...args: unknown[]) => console.log(...args),
@@ -20,15 +21,30 @@ export function getDefaultLogger(): typeof logger {
   return logger
 }
 
-export function isDebugNs(namespace: string): boolean {
-  const setting = process.env['SOCKET_DEBUG'] ?? ''
-  return setting
-    .split(/[ ,]+/u)
-    .some(value => value === '*' || value === '1' || value === namespace)
+function debugNamespaces(): string[] {
+  return (process.env['SOCKET_DEBUG'] ?? '').split(/[ ,]+/u)
+}
+
+// Diagnostics go to stderr so they never corrupt a consumer's stdout protocol.
+function writeDebug(...args: unknown[]): void {
+  process.stderr.write(`${format(...args)}\n`)
+}
+
+function isDebugNs(namespace: string): boolean {
+  return debugNamespaces().some(
+    value => value === '*' || value === '1' || value === namespace,
+  )
 }
 
 export function debugLog(message: string, ...details: unknown[]): void {
-  if (isDebugNs('sdk') || isDebugNs(message)) console.debug(message, ...details)
+  if (isDebugNs('sdk') || isDebugNs(message)) writeDebug(message, ...details)
+}
+
+// Runs at import time, so only an explicit `heap` namespace enables it.
+export function logHeapUsage(): void {
+  if (!debugNamespaces().includes('heap')) return
+  const { heapUsed } = process.memoryUsage()
+  writeDebug(`heap used: ${Math.round(heapUsed / 1024 / 1024)}MB`)
 }
 
 export function perfTimer(
@@ -38,7 +54,7 @@ export function perfTimer(
   if (!isDebugNs('perf')) return () => {}
   const start = Date.now()
   return result =>
-    console.debug(label, {
+    writeDebug(label, {
       ...context,
       ...result,
       duration: Date.now() - start,

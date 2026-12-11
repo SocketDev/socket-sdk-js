@@ -307,13 +307,19 @@ export function hasAbsolutePaths(content: string): {
 }
 
 describe('Bundle validation', () => {
-  it('calls the shipped SDK bundle with debug logging enabled', async () => {
-    const indexPath = path.join(distPath, 'index.js')
-    const result = await spawn(
-      process.execPath,
-      [
-        '-e',
-        `const { createServer } = require('node:http')
+  it.each([
+    { debug: '1', stderr: ['API response:', 'http:get'] },
+    { debug: '*', stderr: ['API response:', 'http:get'] },
+    { debug: 'heap', stderr: ['heap used:'] },
+  ])(
+    'keeps SOCKET_DEBUG=$debug output off stdout',
+    async ({ debug, stderr }) => {
+      const indexPath = path.join(distPath, 'index.js')
+      const result = await spawn(
+        process.execPath,
+        [
+          '-e',
+          `const { createServer } = require('node:http')
 const { SocketSdk } = require(${JSON.stringify(indexPath)})
 const server = createServer((_req, res) => {
   res.setHeader('content-type', 'application/json')
@@ -326,6 +332,7 @@ server.listen(0, '127.0.0.1', async () => {
     if (!result.success || !result.data?.organizations) {
       throw new Error(JSON.stringify(result))
     }
+    process.stdout.write('ok\\n')
   } catch (error) {
     console.error(error)
     process.exitCode = 1
@@ -333,16 +340,24 @@ server.listen(0, '127.0.0.1', async () => {
     server.close()
   }
 })`,
-      ],
-      {
-        env: { ...process.env, SOCKET_DEBUG: 'true' },
-        stdio: 'pipe',
-        stdioString: true,
-        throws: false,
-      },
-    )
-    expect(result.code, result.stderr).toBe(0)
-  })
+        ],
+        {
+          env: { ...process.env, SOCKET_DEBUG: debug },
+          stdio: 'pipe',
+          stdioString: true,
+          throws: false,
+        },
+      )
+      expect(result.code, result.stderr).toBe(0)
+      expect(result.stdout).toBe('ok\n')
+      for (const line of stderr) {
+        expect(result.stderr).toContain(line)
+      }
+      if (debug !== 'heap') {
+        expect(result.stderr).not.toContain('heap used:')
+      }
+    },
+  )
 
   it('should not contain absolute paths in dist/index.js', async () => {
     const indexPath = path.join(distPath, 'index.js')

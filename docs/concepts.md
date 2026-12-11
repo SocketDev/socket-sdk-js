@@ -163,3 +163,14 @@ These are the only methods that take a free-form URL path. Everything else is na
 | `5xx`  | Server error.                                 | The SDK retries automatically up to `retries` times.               |
 
 The SDK retries `5xx` and network failures automatically. It does **not** retry `4xx` - those won't change on retry.
+
+## Debug output
+
+Set `SOCKET_DEBUG` to a comma- or space-separated list of namespaces to print SDK diagnostics. The SDK writes them to stderr, so stdout stays clean for CLIs and stdio MCP servers.
+
+| Namespace  | Output                                                    |
+| ---------- | --------------------------------------------------------- |
+| `sdk`      | API responses, polling, and fallback notices.             |
+| `perf`     | Request and JSON parsing timings.                         |
+| `heap`     | Heap usage when the SDK is imported.                      |
+| `1` or `*` | Everything except `heap`, which must be named explicitly. |
