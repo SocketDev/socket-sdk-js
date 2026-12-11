@@ -25,9 +25,31 @@ function debugNamespaces(): string[] {
   return (process.env['SOCKET_DEBUG'] ?? '').split(/[ ,]+/u)
 }
 
+let pendingWrites = 0
+let ignoringWriteErrors = false
+
+function ignoreWriteError(): void {}
+
 // Diagnostics go to stderr so they never corrupt a consumer's stdout protocol.
+// While the SDK's own writes are pending, a closed stderr (EPIPE) must not
+// crash the host app; the listener is removed once those writes settle.
 function writeDebug(...args: unknown[]): void {
-  console.error(...args)
+  const { stderr } = process
+  if (!stderr.writable) return
+  pendingWrites += 1
+  if (!ignoringWriteErrors) {
+    ignoringWriteErrors = true
+    stderr.on('error', ignoreWriteError)
+  }
+  stderr.write(`${format(...args)}\n`, () => {
+    pendingWrites -= 1
+    setImmediate(() => {
+      if (pendingWrites === 0 && ignoringWriteErrors) {
+        ignoringWriteErrors = false
+        stderr.off('error', ignoreWriteError)
+      }
+    })
+  })
 }
 
 function isDebugNs(namespace: string): boolean {
