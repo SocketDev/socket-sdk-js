@@ -60,7 +60,7 @@ import process from 'node:process'
 import { createTtlCache } from './utils/cache.mts'
 import { UNKNOWN_ERROR } from './utils/values.mts'
 import { getAbortSignal } from './utils/lifecycle.mts'
-import { isDebugNs } from './utils/diagnostics.mts'
+import { logHeapUsage } from './utils/diagnostics.mts'
 import { debugLog } from './utils/diagnostics.mts'
 import { errorMessage as getErrorMessage } from './utils/values.mts'
 import { validateFiles } from './utils/file-paths.mts'
@@ -6834,10 +6834,4 @@ export class SocketSdk {
   }
 }
 
-// Optional live heap trace.
-/* c8 ignore start - optional debug logging for heap monitoring */
-if (isDebugNs('heap')) {
-  const used = process.memoryUsage()
-  debugLog('heap', `heap used: ${Math.round(used.heapUsed / 1024 / 1024)}MB`)
-}
-/* c8 ignore stop - end debug logging */
+logHeapUsage()

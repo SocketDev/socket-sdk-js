@@ -373,6 +373,18 @@ module.exports = {
   pathToFileURL(p) { return new g.URL('file://' + p) },
 }
 module.exports.default = module.exports`,
+
+  // Functional: SDK diagnostics format debug lines before writing them to
+  // stderr, which the process shim drops.
+  util: `'use strict'
+module.exports = {
+  format() {
+    return Array.prototype.map.call(arguments, value =>
+      typeof value === 'string' ? value : JSON.stringify(value)
+    ).join(' ')
+  },
+}
+module.exports.default = module.exports`,
 }
 
 /**

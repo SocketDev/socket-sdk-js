@@ -1,7 +1,10 @@
+import process from 'node:process'
+
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   debugLog,
   getDefaultLogger,
+  logHeapUsage,
   perfTimer,
 } from '../../../src/utils/diagnostics.mts'
 
@@ -29,16 +32,34 @@ it('routes each logger method to its console destination', () => {
   }
 })
 
-it('logs selected namespaces and reports elapsed time with context', () => {
-  const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
+it('writes selected namespaces and elapsed time to stderr', () => {
+  const stdout = vi.spyOn(process.stdout, 'write')
+  const stderr = vi
+    .spyOn(process.stderr, 'write')
+    .mockImplementation(() => true)
   vi.stubEnv('SOCKET_DEBUG', 'request perf')
   debugLog('request', 'begin')
-  expect(spy).toHaveBeenCalledWith('request', 'begin')
+  expect(stderr).toHaveBeenLastCalledWith('request begin\n')
   vi.spyOn(Date, 'now').mockReturnValueOnce(10).mockReturnValueOnce(17)
   perfTimer('upload', { batch: 3 })({ status: 201 })
-  expect(spy).toHaveBeenCalledWith('upload', {
-    batch: 3,
-    status: 201,
-    duration: 7,
-  })
+  expect(stderr).toHaveBeenLastCalledWith(
+    'upload { batch: 3, status: 201, duration: 7 }\n',
+  )
+  expect(stdout).not.toHaveBeenCalled()
+})
+
+it('logs heap usage only when the heap namespace is named', () => {
+  const stderr = vi
+    .spyOn(process.stderr, 'write')
+    .mockImplementation(() => true)
+  vi.stubEnv('SOCKET_DEBUG', '*')
+  logHeapUsage()
+  vi.stubEnv('SOCKET_DEBUG', '1')
+  logHeapUsage()
+  expect(stderr).not.toHaveBeenCalled()
+  vi.stubEnv('SOCKET_DEBUG', 'sdk,heap')
+  logHeapUsage()
+  expect(stderr).toHaveBeenCalledWith(
+    expect.stringMatching(/^heap used: \d+MB\n$/u),
+  )
 })
