@@ -6717,8 +6717,9 @@ export class SocketSdk {
   }
 
   /**
-   * List the files in a package archive by PURL. Directory entries have
-   * `type: "dir"`; files carry `size` in bytes and a content `hash`.
+   * List the entries in a package archive by PURL. Each entry has a `path`.
+   * Files have `type: 'file'`, a `size` in bytes, and a content `hash`.
+   * Directories have `type: 'dir'`.
    *
    * @param purl - Package URL, e.g. `pkg:npm/lodash@4.17.21`.
    *

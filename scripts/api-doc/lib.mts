@@ -35,7 +35,10 @@ const dataPath = path.join(
 )
 
 export interface QuotaData {
-  api: Record<string, { quota: number; permissions: string[] }>
+  api: Record<
+    string,
+    { operationId?: null; quota: number; permissions: string[] }
+  >
 }
 
 export interface MethodInfo {
@@ -163,14 +166,18 @@ export function extractMethods(
       continue
     }
     names.add(name)
-    const operationId =
-      method.operationId ??
-      (!hadOperationIdNone && data.api[name] ? name : undefined)
-    const entry = operationId
+    const methodQuota = data.api[name]
+    const tracksSdkMethod = methodQuota?.operationId === null
+    const operationId = tracksSdkMethod
+      ? undefined
+      : (method.operationId ??
+        (!hadOperationIdNone && methodQuota ? name : undefined))
+    const operationQuota = operationId
       ? Object.entries(data.api).find(
           ([key]) => key.toLowerCase() === operationId.toLowerCase(),
         )?.[1]
       : undefined
+    const entry = tracksSdkMethod ? methodQuota : operationQuota
     methods.push({
       name,
       isGenerator,
@@ -204,6 +211,7 @@ function isQuotaData(value: unknown): value is QuotaData {
     !Object.values(api).every(
       entry =>
         isPlainObject(entry) &&
+        (entry['operationId'] === undefined || entry['operationId'] === null) &&
         typeof entry['quota'] === 'number' &&
         Array.isArray(entry['permissions']) &&
         entry['permissions'].every(

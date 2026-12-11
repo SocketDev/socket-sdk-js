@@ -43,6 +43,14 @@ describe('API documentation method extraction', () => {
   })
 })
 
+it('documents the package file list quota and permission from metadata', () => {
+  const method = extractMethods().find(item => item.name === 'getPurlFileList')
+  const rendered = method && renderMethod(method)
+  expect(rendered).toContain(
+    '**Quota:** `100` (Expensive) · **Permissions:** `packages:list`',
+  )
+})
+
 describe('API documentation reference rendering', () => {
   const method = {
     name: 'readScan',

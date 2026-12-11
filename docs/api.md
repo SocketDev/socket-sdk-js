@@ -2227,14 +2227,15 @@ async getPatchBlob(orgSlug: string, hash: string): Promise<Uint8Array>
 
 ### `getPurlFileList`
 
-List the files in a package archive by PURL. Directory entries have
-`type: "dir"`; files carry `size` in bytes and a content `hash`.
+List the entries in a package archive by PURL. Each entry has a `path`.
+Files have `type: 'file'`, a `size` in bytes, and a content `hash`.
+Directories have `type: 'dir'`.
 
 ```typescript
 async getPurlFileList(purl: string): ReturnType<typeof getPurlFileList>
 ```
 
-**Quota:** _not tracked_
+**Quota:** `100` (Expensive) · **Permissions:** `packages:list`
 
 ### `postOrgPackageChecks`
 
