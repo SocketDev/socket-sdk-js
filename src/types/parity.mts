@@ -11,6 +11,16 @@
 
 import type { operations } from '../../types/api.d.ts'
 
+type AlertsListQuery = NonNullable<
+  operations['alertsList']['parameters']['query']
+>
+
+// Each filter also accepts explicit `undefined` under
+// exactOptionalPropertyTypes, so callers can pass optional values through.
+export type AlertsListOptions = {
+  [Key in keyof AlertsListQuery]?: AlertsListQuery[Key] | undefined
+}
+
 export type HistoricalAlertsListOptions = NonNullable<
   operations['historicalAlertsList']['parameters']['query']
 >

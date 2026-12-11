@@ -10,7 +10,7 @@ Public SDK class methods, exported values, and types. For the runtime model (res
 
 Main entry point for the Socket SDK. Provides the SocketSdk class and utility functions for Socket security analysis API interactions.
 
-There are **137** public methods.
+There are **138** public methods.
 
 ## Contents
 
@@ -769,61 +769,12 @@ Surface and triage alerts across an organization.
 List latest alerts for an organization (Beta). Returns paginated alerts
 with comprehensive filtering options.
 
-<details>
-<summary>Signature</summary>
-
 ```typescript
 async getOrgAlertsList(
   orgSlug: string,
-  options?:
-    | {
-        'filters.alertAction'?: string | undefined
-        'filters.alertAction.notIn'?: string | undefined
-        'filters.alertCategory'?: string | undefined
-        'filters.alertCategory.notIn'?: string | undefined
-        'filters.alertCveId'?: string | undefined
-        'filters.alertCveId.notIn'?: string | undefined
-        'filters.alertCveTitle'?: string | undefined
-        'filters.alertCveTitle.notIn'?: string | undefined
-        'filters.alertCweId'?: string | undefined
-        'filters.alertCweId.notIn'?: string | undefined
-        'filters.alertCweName'?: string | undefined
-        'filters.alertCweName.notIn'?: string | undefined
-        'filters.alertEPSS'?: string | undefined
-        'filters.alertEPSS.notIn'?: string | undefined
-        'filters.alertFixType'?: string | undefined
-        'filters.alertFixType.notIn'?: string | undefined
-        'filters.alertKEV'?: boolean | undefined
-        'filters.alertKEV.notIn'?: boolean | undefined
-        'filters.alertPriority'?: string | undefined
-        'filters.alertPriority.notIn'?: string | undefined
-        'filters.alertReachabilityType'?: string | undefined
-        'filters.alertReachabilityType.notIn'?: string | undefined
-        'filters.alertSeverity'?: string | undefined
-        'filters.alertSeverity.notIn'?: string | undefined
-        'filters.alertStatus'?: string | undefined
-        'filters.alertStatus.notIn'?: string | undefined
-        'filters.alertType'?: string | undefined
-        'filters.alertType.notIn'?: string | undefined
-        'filters.alertUpdatedAt.eq'?: string | undefined
-        'filters.alertUpdatedAt.gt'?: string | undefined
-        'filters.alertUpdatedAt.gte'?: string | undefined
-        'filters.alertUpdatedAt.lt'?: string | undefined
-        'filters.alertUpdatedAt.lte'?: string | undefined
-        'filters.repoFullName'?: string | undefined
-        'filters.repoFullName.notIn'?: string | undefined
-        'filters.repoLabels'?: string | undefined
-        'filters.repoLabels.notIn'?: string | undefined
-        'filters.repoSlug'?: string | undefined
-        'filters.repoSlug.notIn'?: string | undefined
-        per_page?: number | undefined
-        startAfterCursor?: string | undefined
-      }
-    | undefined,
+  options?: AlertsListOptions | undefined,
 ): Promise<SocketSdkResult<'alertsList'>>
 ```
-
-</details>
 
 **Quota:** _not tracked_ · **OpenAPI:** `alertsList`
 
@@ -2274,6 +2225,17 @@ async getPatchBlob(orgSlug: string, hash: string): Promise<Uint8Array>
 
 **Quota:** `1` (1 units) · **OpenAPI:** `getPatchBlob`
 
+### `getPurlFileList`
+
+List the files in a package archive by PURL. Directory entries have
+`type: "dir"`; files carry `size` in bytes and a content `hash`.
+
+```typescript
+async getPurlFileList(purl: string): ReturnType<typeof getPurlFileList>
+```
+
+**Quota:** _not tracked_
+
 ### `postOrgPackageChecks`
 
 Evaluate package versions with cached facts and the organization-default
@@ -2353,6 +2315,16 @@ Declared in [src/types/alert-policies.mts](../src/types/alert-policies.mts#L6).
 
 ```typescript
 type AlertPolicyWriteOptions = { dry_run?: boolean | undefined }
+```
+
+#### `AlertsListOptions` (type)
+
+Declared in [src/types/parity.mts](../src/types/parity.mts#L20).
+
+```typescript
+type AlertsListOptions = {
+  [Key in keyof AlertsListQuery]?: AlertsListQuery[Key] | undefined
+}
 ```
 
 #### `ArtifactPatches` (type)
@@ -2618,7 +2590,7 @@ type CreateOrgAlertResolutionBody =
 
 #### `CreateOrgRepoDiffOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L50).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L60).
 
 ```typescript
 type CreateOrgRepoDiffOptions = NonNullable<
@@ -3200,7 +3172,7 @@ type GetOptions = {
 
 #### `GetOrgFullScanCsvOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L33).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L43).
 
 ```typescript
 type GetOrgFullScanCsvOptions = NonNullable<
@@ -3213,7 +3185,7 @@ type GetOrgFullScanCsvOptions = NonNullable<
 
 #### `GetOrgFullScanPdfOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L40).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L50).
 
 ```typescript
 type GetOrgFullScanPdfOptions = NonNullable<
@@ -3271,7 +3243,7 @@ type HeadersRecord = Record<string, string | string[]> | undefined
 
 #### `HistoricalAlertsListOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L14).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L24).
 
 ```typescript
 type HistoricalAlertsListOptions = NonNullable<
@@ -3281,7 +3253,7 @@ type HistoricalAlertsListOptions = NonNullable<
 
 #### `HistoricalAlertsTrendOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L18).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L28).
 
 ```typescript
 type HistoricalAlertsTrendOptions = NonNullable<
@@ -3291,7 +3263,7 @@ type HistoricalAlertsTrendOptions = NonNullable<
 
 #### `HistoricalDependenciesTrendOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L22).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L32).
 
 ```typescript
 type HistoricalDependenciesTrendOptions = NonNullable<
@@ -3301,7 +3273,7 @@ type HistoricalDependenciesTrendOptions = NonNullable<
 
 #### `HistoricalSnapshotsListOptions` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L26).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L36).
 
 ```typescript
 type HistoricalSnapshotsListOptions = NonNullable<
@@ -3311,7 +3283,7 @@ type HistoricalSnapshotsListOptions = NonNullable<
 
 #### `LicensePolicyViolations` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L64).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L74).
 
 ```typescript
 type LicensePolicyViolations = NonNullable<
@@ -4103,6 +4075,24 @@ Declared in [src/types/purl.mts](../src/types/purl.mts#L29).
 
 ```typescript
 type PurlFetchResult = SocketSdkGenericResult<PurlRecord[]>
+```
+
+#### `PurlFileListData` (type)
+
+Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L15).
+
+```typescript
+type PurlFileListData = { files: PurlFileListEntry[] }
+```
+
+#### `PurlFileListEntry` (type)
+
+Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L11).
+
+```typescript
+type PurlFileListEntry =
+  | { path: string; type: 'file'; size: number; hash: string }
+  | { path: string; type: 'dir'; size?: never; hash?: never }
 ```
 
 #### `PurlQuery` (type)
@@ -5259,7 +5249,7 @@ type UpdateOrgAlertPolicyRuleBody =
 
 #### `UpdateOrgRepoLabelSettingBody` (type)
 
-Declared in [src/types/parity.mts](../src/types/parity.mts#L58).
+Declared in [src/types/parity.mts](../src/types/parity.mts#L68).
 
 ```typescript
 type UpdateOrgRepoLabelSettingBody = NonNullable<
