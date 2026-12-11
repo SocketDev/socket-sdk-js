@@ -27,7 +27,7 @@ function debugNamespaces(): string[] {
 
 // Diagnostics go to stderr so they never corrupt a consumer's stdout protocol.
 function writeDebug(...args: unknown[]): void {
-  process.stderr.write(`${format(...args)}\n`)
+  console.error(...args)
 }
 
 function isDebugNs(namespace: string): boolean {
