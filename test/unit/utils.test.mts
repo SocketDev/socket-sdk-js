@@ -253,7 +253,7 @@ describe('Query Parameter Normalization', () => {
       expect(resultString).not.toContain('defaultBranch=')
     })
 
-    it('should return early when no normalization or empty values', () => {
+    it('preserves keys and values that need no normalization', () => {
       const params = { key1: 'value1', key2: 'value2' }
       const result = queryToSearchParams(params)
 
@@ -262,9 +262,31 @@ describe('Query Parameter Normalization', () => {
       expect(result.toString()).toBe('key1=value1&key2=value2')
     })
 
+    it('preserves repeated keys when normalizing a query', () => {
+      const params = queryToSearchParams('tag=first&perPage=50&tag=second&tag=')
+
+      expect(params.getAll('tag')).toEqual(['first', 'second'])
+      expect(params.get('per_page')).toBe('50')
+    })
+
+    it('omits undefined values and preserves literal strings and false values', () => {
+      const params = queryToSearchParams({
+        missing: undefined,
+        label: 'undefined',
+        active: false,
+        count: 0,
+      })
+
+      expect(Object.fromEntries(params)).toEqual({
+        label: 'undefined',
+        active: 'false',
+        count: '0',
+      })
+    })
+
     it('should handle undefined/null/empty input', () => {
       expect(queryToSearchParams(undefined).toString()).toBe('')
-      expect(queryToSearchParams(undefined).toString()).toBe('')
+      expect(queryToSearchParams(null).toString()).toBe('')
       expect(queryToSearchParams('').toString()).toBe('')
     })
   })

@@ -45,7 +45,8 @@ jobs:
         run: npm install --global npm@11.21.3 pnpm@12.28.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run repo:check && pnpm run cover
-      - run: pnpm run check:package-artifact
+      - name: Pack and verify the release tarball
+        run: node scripts/npm/publish.mts --pack
 
   preview-release-pr:
     permissions:

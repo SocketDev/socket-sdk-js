@@ -96,6 +96,26 @@ describe('Quota Utils', () => {
       })
     })
 
+    it('isolates requirement data from changes by callers', () => {
+      const method = 'batchPackageFetch'
+      const requirements = getMethodRequirements(method)
+      requirements.quota = 0
+      requirements.permissions.length = 0
+      getRequiredPermissions(method).length = 0
+
+      expect(getMethodRequirements(method)).toEqual({
+        quota: 100,
+        permissions: ['packages:list'],
+      })
+      expect(getRequiredPermissions(method)).toEqual(['packages:list'])
+    })
+
+    it('rejects inherited properties as method names', () => {
+      expect(() => getQuotaCost('toString')).toThrow(
+        'Unknown SDK method: "toString"',
+      )
+    })
+
     it('should return requirements for free method with no permissions', () => {
       const requirements = getMethodRequirements('getQuota')
       expect(requirements).toEqual({
@@ -103,6 +123,18 @@ describe('Quota Utils', () => {
         permissions: [],
       })
     })
+  })
+
+  it('protects cached quota collections from changes by callers', () => {
+    getMethodsByPermissions(['packages:list']).length = 0
+    getMethodsByQuotaCost(100).length = 0
+    getQuotaUsageSummary()['100 units']!.length = 0
+
+    expect(getMethodsByPermissions(['packages:list'])).toContain(
+      'batchPackageFetch',
+    )
+    expect(getMethodsByQuotaCost(100)).toContain('batchPackageFetch')
+    expect(getQuotaUsageSummary()['100 units']).toContain('batchPackageFetch')
   })
 
   describe('calculateTotalQuotaCost', () => {

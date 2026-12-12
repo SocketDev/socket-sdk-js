@@ -90,147 +90,119 @@ export function getAllMethodRequirements(): Record<
   return result
 }
 
-/**
- * Get complete requirement information for a SDK method. Returns both quota
- * cost and required permissions. Memoized to avoid repeated lookups for the
- * same method.
- */
-export const getMethodRequirements = memoize(
-  (methodName: SocketSdkOperations | string): ApiRequirement => {
-    const reqs = loadRequirements()
-    const requirement = reqs.api[methodName]
-
-    if (!requirement) {
-      throw new ErrorCtor(`Unknown SDK method: "${String(methodName)}"`)
-    }
-
-    return {
-      permissions: [...requirement.permissions],
-      quota: requirement.quota,
-    }
-  },
-  { name: 'getMethodRequirements' },
-)
+function lookupMethodRequirement(methodName: string): ApiRequirement {
+  const { api } = loadRequirements()
+  if (!Object.hasOwn(api, methodName)) {
+    throw new ErrorCtor(`Unknown SDK method: "${String(methodName)}"`)
+  }
+  return api[methodName]!
+}
 
 /**
- * Get all methods that require specific permissions. Returns methods that need
- * any of the specified permissions. Memoized since the same permission queries
- * are often repeated.
+ * Get quota cost and a fresh copy of the permissions for a SDK method.
  */
-export const getMethodsByPermissions = memoize(
-  (permissions: string[]): string[] => {
-    const reqs = loadRequirements()
+export function getMethodRequirements(
+  methodName: SocketSdkOperations | string,
+): ApiRequirement {
+  const { permissions, quota } = lookupMethodRequirement(methodName)
+  return { permissions: [...permissions], quota }
+}
 
-    return (
-      Object.entries(reqs.api)
-        .filter(([, requirement]) => {
-          return permissions.some(permission =>
-            requirement.permissions.includes(permission),
-          )
-        })
-        .map(([methodName]) => methodName)
-        // toSorted throws on Node <20 (engines floor 18.20.8); .map already
-        // returns a fresh array so the in-place sort is safe.
-        // oxlint-disable-next-line unicorn/no-array-sort -- fresh array
-        .sort()
-    )
-  },
-  { name: 'getMethodsByPermissions' },
-)
+const findMethodsByPermissions = memoize((permissions: string[]): string[] => {
+  const reqs = loadRequirements()
+
+  return (
+    Object.entries(reqs.api)
+      .filter(([, requirement]) => {
+        return permissions.some(permission =>
+          requirement.permissions.includes(permission),
+        )
+      })
+      .map(([methodName]) => methodName)
+      // toSorted throws on Node <20 (engines floor 18.20.8); .map already
+      // returns a fresh array so the in-place sort is safe.
+      // oxlint-disable-next-line unicorn/no-array-sort -- fresh array
+      .sort()
+  )
+})
 
 /**
- * Get all methods that consume a specific quota amount. Useful for finding
- * high-cost or free operations. Memoized to cache results for commonly queried
- * quota costs.
+ * Get all methods that need any of the specified permissions.
  */
-export const getMethodsByQuotaCost = memoize(
-  (quotaCost: number): string[] => {
-    const reqs = loadRequirements()
+export function getMethodsByPermissions(permissions: string[]): string[] {
+  return [...findMethodsByPermissions(permissions)]
+}
 
-    return (
-      Object.entries(reqs.api)
-        .filter(([, requirement]) => requirement.quota === quotaCost)
-        .map(([methodName]) => methodName)
-        // toSorted throws on Node <20 (engines floor 18.20.8); .map already
-        // returns a fresh array so the in-place sort is safe.
-        // oxlint-disable-next-line unicorn/no-array-sort -- fresh array
-        .sort()
-    )
-  },
-  { name: 'getMethodsByQuotaCost' },
-)
+const findMethodsByQuotaCost = memoize((quotaCost: number): string[] => {
+  const reqs = loadRequirements()
+
+  return (
+    Object.entries(reqs.api)
+      .filter(([, requirement]) => requirement.quota === quotaCost)
+      .map(([methodName]) => methodName)
+      // toSorted throws on Node <20 (engines floor 18.20.8); .map already
+      // returns a fresh array so the in-place sort is safe.
+      // oxlint-disable-next-line unicorn/no-array-sort -- fresh array
+      .sort()
+  )
+})
 
 /**
- * Get quota cost for a specific SDK method. Returns the number of quota units
- * consumed by the method. Memoized since quota costs are frequently queried.
+ * Get all methods that consume a specific quota amount.
  */
-export const getQuotaCost = memoize(
-  (methodName: SocketSdkOperations | string): number => {
-    const reqs = loadRequirements()
-    const requirement = reqs.api[methodName]
-
-    if (!requirement) {
-      throw new ErrorCtor(`Unknown SDK method: "${String(methodName)}"`)
-    }
-
-    return requirement.quota
-  },
-  { name: 'getQuotaCost' },
-)
+export function getMethodsByQuotaCost(quotaCost: number): string[] {
+  return [...findMethodsByQuotaCost(quotaCost)]
+}
 
 /**
- * Get quota usage summary grouped by cost levels. Returns methods categorized
- * by their quota consumption. Memoized since the summary structure is immutable
- * after load.
+ * Get the number of quota units a SDK method consumes.
  */
-export const getQuotaUsageSummary = memoize(
-  (): Record<QuotaCost, ApiMethodName[]> => {
-    const reqs = loadRequirements()
-    const summary: Record<QuotaCost, ApiMethodName[]> = {}
+export function getQuotaCost(methodName: SocketSdkOperations | string): number {
+  return lookupMethodRequirement(methodName).quota
+}
 
-    const entries = Object.entries(reqs.api)
-    for (let i = 0, { length } = entries; i < length; i += 1) {
-      const entry = entries[i]!
-      const methodName = entry[0]
-      const requirement = entry[1]
-      const costKey = `${requirement.quota} units`
+const loadQuotaUsageSummary = once((): Record<QuotaCost, ApiMethodName[]> => {
+  const reqs = loadRequirements()
+  const summary: Record<QuotaCost, ApiMethodName[]> = {}
 
-      if (!summary[costKey]) {
-        summary[costKey] = []
-      }
+  const entries = Object.entries(reqs.api)
+  for (let i = 0, { length } = entries; i < length; i += 1) {
+    const entry = entries[i]!
+    const methodName = entry[0]
+    const requirement = entry[1]
+    const costKey = `${requirement.quota} units`
 
-      summary[costKey].push(methodName)
+    if (!summary[costKey]) {
+      summary[costKey] = []
     }
 
-    // Sort methods within each cost level
-    const keys = Object.keys(summary)
-    for (let i = 0, { length } = keys; i < length; i += 1) {
-      summary[keys[i]!]?.sort()
-    }
+    summary[costKey].push(methodName)
+  }
 
-    return summary
-  },
-  { name: 'getQuotaUsageSummary' },
-)
+  // Sort methods within each cost level
+  const keys = Object.keys(summary)
+  for (let i = 0, { length } = keys; i < length; i += 1) {
+    summary[keys[i]!]?.sort()
+  }
+
+  return summary
+})
 
 /**
- * Get required permissions for a specific SDK method. Returns array of
- * permission strings needed to call the method. Memoized to cache permission
- * lookups per method.
+ * Get quota usage summary grouped by cost.
  */
-export const getRequiredPermissions = memoize(
-  (methodName: SocketSdkOperations | string): string[] => {
-    const reqs = loadRequirements()
-    const requirement = reqs.api[methodName]
+export function getQuotaUsageSummary(): Record<QuotaCost, ApiMethodName[]> {
+  return structuredClone(loadQuotaUsageSummary())
+}
 
-    if (!requirement) {
-      throw new ErrorCtor(`Unknown SDK method: "${String(methodName)}"`)
-    }
-
-    return [...requirement.permissions]
-  },
-  { name: 'getRequiredPermissions' },
-)
+/**
+ * Get a fresh copy of the permissions needed to call a SDK method.
+ */
+export function getRequiredPermissions(
+  methodName: SocketSdkOperations | string,
+): string[] {
+  return [...lookupMethodRequirement(methodName).permissions]
+}
 
 /**
  * Check if user has sufficient quota for method calls. Returns true if

@@ -5485,9 +5485,9 @@ function getAllMethodRequirements(): Record<ApiMethodName, ApiRequirement>
 
 #### `getMethodRequirements` (value)
 
-Get complete requirement information for a SDK method. Returns both quota cost and required permissions. Memoized to avoid repeated lookups for the same method.
+Get quota cost and a fresh copy of the permissions for a SDK method.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L98).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L104).
 
 ```typescript
 function getMethodRequirements(
@@ -5497,9 +5497,9 @@ function getMethodRequirements(
 
 #### `getMethodsByPermissions` (value)
 
-Get all methods that require specific permissions. Returns methods that need any of the specified permissions. Memoized since the same permission queries are often repeated.
+Get all methods that need any of the specified permissions.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L120).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L132).
 
 ```typescript
 function getMethodsByPermissions(permissions: string[]): string[]
@@ -5507,9 +5507,9 @@ function getMethodsByPermissions(permissions: string[]): string[]
 
 #### `getMethodsByQuotaCost` (value)
 
-Get all methods that consume a specific quota amount. Useful for finding high-cost or free operations. Memoized to cache results for commonly queried quota costs.
+Get all methods that consume a specific quota amount.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L146).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L153).
 
 ```typescript
 function getMethodsByQuotaCost(quotaCost: number): string[]
@@ -5517,9 +5517,9 @@ function getMethodsByQuotaCost(quotaCost: number): string[]
 
 #### `getQuotaCost` (value)
 
-Get quota cost for a specific SDK method. Returns the number of quota units consumed by the method. Memoized since quota costs are frequently queried.
+Get the number of quota units a SDK method consumes.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L167).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L160).
 
 ```typescript
 function getQuotaCost(methodName: SocketSdkOperations | string): number
@@ -5527,9 +5527,9 @@ function getQuotaCost(methodName: SocketSdkOperations | string): number
 
 #### `getQuotaUsageSummary` (value)
 
-Get quota usage summary grouped by cost levels. Returns methods categorized by their quota consumption. Memoized since the summary structure is immutable after load.
+Get quota usage summary grouped by cost.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L186).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L194).
 
 ```typescript
 function getQuotaUsageSummary(): Record<QuotaCost, ApiMethodName[]>
@@ -5537,9 +5537,9 @@ function getQuotaUsageSummary(): Record<QuotaCost, ApiMethodName[]>
 
 #### `getRequiredPermissions` (value)
 
-Get required permissions for a specific SDK method. Returns array of permission strings needed to call the method. Memoized to cache permission lookups per method.
+Get a fresh copy of the permissions needed to call a SDK method.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L221).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L201).
 
 ```typescript
 function getRequiredPermissions(
@@ -5551,7 +5551,7 @@ function getRequiredPermissions(
 
 Check if user has sufficient quota for method calls. Returns true if available quota covers the total cost.
 
-Declared in [src/quota-utils.mts](../src/quota-utils.mts#L239).
+Declared in [src/quota-utils.mts](../src/quota-utils.mts#L211).
 
 ```typescript
 function hasQuotaForMethods(

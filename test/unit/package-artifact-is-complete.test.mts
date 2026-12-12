@@ -29,8 +29,17 @@ const alertFilters = `{
 
 function sdkDeclaration(options: string): string {
   return `export type { PackageResult } from './types/core.mts'
+export type PurlFileListData = {
+  files: Array<
+    | { path: string; type: 'dir' }
+    | { path: string; type: 'file'; hash: string; size: number }
+  >
+}
 export declare class SocketSdk {
   getOrgAlertsList(org: string, options?: ${options}): Promise<unknown>
+  getPurlFileList(purl: string): Promise<
+    { success: true; data: PurlFileListData } | { success: false }
+  >
 }
 `
 }

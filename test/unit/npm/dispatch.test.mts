@@ -31,7 +31,8 @@ it('runs the default verification job with read-only permissions', () => {
   expect(dryRun.permissions).toBeUndefined()
   expect(dryRun.environment).toBeUndefined()
   expect(dryRun.steps).toContainEqual({
-    run: 'pnpm run check:package-artifact',
+    name: 'Pack and verify the release tarball',
+    run: 'node scripts/npm/publish.mts --pack',
   })
   expect(workflow.jobs.publish.if).toContain('inputs.dry-run == false')
 })

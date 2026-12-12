@@ -65,7 +65,7 @@ describe('getPurlFileList', () => {
 describe('getOrgAlertsList artifact filters', () => {
   setupNockEnvironment()
 
-  it('sends artifactType and artifactName filters as query parameters', async () => {
+  it('sends artifact filters with values and omits undefined filters', async () => {
     nock('https://api.socket.dev')
       .get('/v0/orgs/example-org/alerts')
       .query({

@@ -497,6 +497,14 @@
       "quota": 10,
       "permissions": ["alerts:list"]
     },
+    "postOrgPackageChecks": {
+      "permissions": ["packages:list"],
+      "quota": 100
+    },
+    "postOrgPackageSummaries": {
+      "permissions": ["packages:list"],
+      "quota": 100
+    },
     "postOrgTelemetry": {
       "quota": 0,
       "permissions": []

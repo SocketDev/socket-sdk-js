@@ -59,7 +59,7 @@ export function parseShmRows(
   const lines = ipcsOutput.split(/\r?\n/)
   for (let i = 0, { length } = lines; i < length; i += 1) {
     const line = lines[i]!
-    const cols = line.trim().split(/\s+/u)
+    const cols = line.trim().split(/\s+/)
     // Data rows start with the type marker `m` (shared memory).
     if (cols[0] !== 'm' || cols.length < 11) {
       continue

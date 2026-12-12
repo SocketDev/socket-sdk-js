@@ -13,16 +13,19 @@ export function once<T>(read: () => T): () => T {
 
 export function memoize<Args extends unknown[], Result>(
   compute: (...args: Args) => Result,
-  _options?: { name?: string },
 ): (...args: Args) => Result {
   const cache = new Map<string, Result>()
   return (...args) => {
     const key = JSON.stringify(args)
-    if (cache.has(key)) return cache.get(key)!
+    if (cache.has(key)) {
+      return cache.get(key)!
+    }
     const value = compute(...args)
     if (cache.size >= MAX_CACHE_ENTRIES) {
       const first = cache.keys().next()
-      if (!first.done) cache.delete(first.value)
+      if (!first.done) {
+        cache.delete(first.value)
+      }
     }
     cache.set(key, value)
     return value
