@@ -3,6 +3,7 @@
  *   dist files don't contain absolute paths or external dependencies.
  */
 
+import { spawn as spawnChild } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -306,20 +307,8 @@ export function hasAbsolutePaths(content: string): {
   }
 }
 
-describe('Bundle validation', () => {
-  it.each([
-    { debug: '1', stderr: ['API response:', 'http:get'] },
-    { debug: '*', stderr: ['API response:', 'http:get'] },
-    { debug: 'heap', stderr: ['heap used:'] },
-  ])(
-    'keeps SOCKET_DEBUG=$debug output off stdout',
-    async ({ debug, stderr }) => {
-      const indexPath = path.join(distPath, 'index.js')
-      const result = await spawn(
-        process.execPath,
-        [
-          '-e',
-          `const { createServer } = require('node:http')
+const indexPath = path.join(distPath, 'index.js')
+const debugScript = `const { createServer } = require('node:http')
 const { SocketSdk } = require(${JSON.stringify(indexPath)})
 const server = createServer((_req, res) => {
   res.setHeader('content-type', 'application/json')
@@ -339,15 +328,22 @@ server.listen(0, '127.0.0.1', async () => {
   } finally {
     server.close()
   }
-})`,
-        ],
-        {
-          env: { ...process.env, SOCKET_DEBUG: debug },
-          stdio: 'pipe',
-          stdioString: true,
-          throws: false,
-        },
-      )
+})`
+
+describe('Bundle validation', () => {
+  it.each([
+    { debug: '1', stderr: ['API response:', 'http:get'] },
+    { debug: '*', stderr: ['API response:', 'http:get'] },
+    { debug: 'heap', stderr: ['heap used:'] },
+  ])(
+    'keeps SOCKET_DEBUG=$debug output off stdout',
+    async ({ debug, stderr }) => {
+      const result = await spawn(process.execPath, ['-e', debugScript], {
+        env: { ...process.env, SOCKET_DEBUG: debug },
+        stdio: 'pipe',
+        stdioString: true,
+        throws: false,
+      })
       expect(result.code, result.stderr).toBe(0)
       expect(result.stdout).toBe('ok\n')
       for (const line of stderr) {
@@ -359,8 +355,22 @@ server.listen(0, '127.0.0.1', async () => {
     },
   )
 
+  it('keeps running when the stderr reader closes', async () => {
+    const child = spawnChild(process.execPath, ['-e', debugScript], {
+      env: { ...process.env, SOCKET_DEBUG: 'heap,sdk' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    child.stderr.destroy()
+    let stdout = ''
+    child.stdout.setEncoding('utf8').on('data', chunk => {
+      stdout += chunk
+    })
+    const code = await new Promise(resolve => child.on('close', resolve))
+    expect(code).toBe(0)
+    expect(stdout).toBe('ok\n')
+  })
+
   it('should not contain absolute paths in dist/index.js', async () => {
-    const indexPath = path.join(distPath, 'index.js')
     const content = await fs.readFile(indexPath, 'utf8')
 
     const result = hasAbsolutePaths(content)
@@ -379,7 +389,6 @@ server.listen(0, '127.0.0.1', async () => {
   })
 
   it('should not bundle dependencies inline (validate against package.json dependencies)', async () => {
-    const indexPath = path.join(distPath, 'index.js')
     const content = await fs.readFile(indexPath, 'utf8')
 
     const result = await checkBundledDependencies(content)
