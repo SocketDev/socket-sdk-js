@@ -4,9 +4,11 @@
  */
 
 import { spawn as spawnChild } from 'node:child_process'
+import { once } from 'node:events'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { text } from 'node:stream/consumers'
 import { fileURLToPath } from 'node:url'
 
 import { parse } from '@babel/parser'
@@ -308,27 +310,7 @@ export function hasAbsolutePaths(content: string): {
 }
 
 const indexPath = path.join(distPath, 'index.js')
-const debugScript = `const { createServer } = require('node:http')
-const { SocketSdk } = require(${JSON.stringify(indexPath)})
-const server = createServer((_req, res) => {
-  res.setHeader('content-type', 'application/json')
-  res.end('{"organizations":{}}')
-})
-server.listen(0, '127.0.0.1', async () => {
-  try {
-    const baseUrl = 'http://127.0.0.1:' + server.address().port + '/v0/'
-    const result = await new SocketSdk('test-token', { baseUrl }).listOrganizations()
-    if (!result.success || !result.data?.organizations) {
-      throw new Error(JSON.stringify(result))
-    }
-    process.stdout.write('ok\\n')
-  } catch (error) {
-    console.error(error)
-    process.exitCode = 1
-  } finally {
-    server.close()
-  }
-})`
+const debugRequest = path.join(packagePath, 'test/fixtures/debug-request.cjs')
 
 describe('Bundle validation', () => {
   it.each([
@@ -338,10 +320,9 @@ describe('Bundle validation', () => {
   ])(
     'keeps SOCKET_DEBUG=$debug output off stdout',
     async ({ debug, stderr }) => {
-      const result = await spawn(process.execPath, ['-e', debugScript], {
+      const result = await spawn(process.execPath, [debugRequest], {
         env: { ...process.env, SOCKET_DEBUG: debug },
         stdio: 'pipe',
-        stdioString: true,
         throws: false,
       })
       expect(result.code, result.stderr).toBe(0)
@@ -351,23 +332,34 @@ describe('Bundle validation', () => {
       }
       if (debug !== 'heap') {
         expect(result.stderr).not.toContain('heap used:')
+        expect(result.stderr).not.toContain('sample response payload')
+        expect(result.stderr).toContain('API response: { status: 200 }')
       }
     },
   )
 
-  it('keeps running when the stderr reader closes', async () => {
-    const child = spawnChild(process.execPath, ['-e', debugScript], {
-      env: { ...process.env, SOCKET_DEBUG: 'heap,sdk' },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    child.stderr.destroy()
-    let stdout = ''
-    child.stdout.setEncoding('utf8').on('data', chunk => {
-      stdout += chunk
-    })
-    const code = await new Promise(resolve => child.on('close', resolve))
-    expect(code).toBe(0)
-    expect(stdout).toBe('ok\n')
+  it('completes a request when stderr closes before SDK import', async () => {
+    const child = spawnChild(
+      process.execPath,
+      [debugRequest, '--wait-for-stdin'],
+      {
+        env: { ...process.env, SOCKET_DEBUG: 'heap,sdk' },
+        timeout: 10_000,
+      },
+    )
+    try {
+      const finished = Promise.all([once(child, 'close'), text(child.stdout)])
+      child.stderr.once('close', () => child.stdin.end('start'))
+      child.stderr.destroy()
+      const [[code, signal], stdout] = await finished
+      expect({ code, signal, stdout }).toEqual({
+        code: 0,
+        signal: null,
+        stdout: 'ok\n',
+      })
+    } finally {
+      child.kill()
+    }
   })
 
   it('should not contain absolute paths in dist/index.js', async () => {

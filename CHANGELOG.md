@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.5.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.5.0) - 2026-12-11
+
+- Added `getPurlFileList` for package contents ([#722](https://github.com/SocketDev/socket-sdk-js/pull/722), [#730](https://github.com/SocketDev/socket-sdk-js/pull/730)).
+- Added typed artifact filters to `getOrgAlertsList` ([#722](https://github.com/SocketDev/socket-sdk-js/pull/722), [#729](https://github.com/SocketDev/socket-sdk-js/pull/729)).
+- Kept CI links on cached scan uploads ([#723](https://github.com/SocketDev/socket-sdk-js/pull/723)).
+- Synced API contracts ([#728](https://github.com/SocketDev/socket-sdk-js/pull/728)).
+- Send debug logs to stderr without response bodies and handle closed pipes ([#731](https://github.com/SocketDev/socket-sdk-js/pull/731), [#732](https://github.com/SocketDev/socket-sdk-js/pull/732)).
+
 ## [4.4.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.4.0) - 2026-12-09
 
 - Added `httpAgent` and `httpsAgent` options for Node.js requests.

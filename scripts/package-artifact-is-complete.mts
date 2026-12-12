@@ -54,20 +54,28 @@ function artifactConsumerSource(manifest: ArtifactManifest): string {
     const specifier = `sdk-artifact${subpath === '.' ? '' : subpath.slice(1)}`
     return `export type * as SdkEntry${index} from ${JSON.stringify(specifier)}`
   })
-  return [
-    ...declarationImports,
-    '',
-    "import type { SocketSdk } from 'sdk-artifact'",
-    'declare const sdk: SocketSdk',
-    "void sdk.getOrgAlertsList('example-org', {",
-    "  'filters.artifactName': 'lodash',",
-    "  'filters.artifactType.notIn': undefined,",
-    '})',
-    "void sdk.getOrgAlertsList('example-org', {",
-    '  // @ts-expect-error misspelled filter keys must fail',
-    "  'filters.artifactTypo': 'npm',",
-    '})',
-  ].join('\n')
+  return `${declarationImports.join('\n')}
+
+import type { PurlFileListData, SocketSdk } from 'sdk-artifact'
+declare const sdk: SocketSdk
+const listing = await sdk.getPurlFileList('pkg:npm/lodash@4.17.21')
+if (listing.success) {
+  const data: PurlFileListData = listing.data
+  for (const entry of data.files) {
+    if (entry.type === 'file') {
+      const hash: string = entry.hash
+      void hash
+    }
+  }
+}
+void sdk.getOrgAlertsList('example-org', {
+  'filters.artifactName': 'lodash',
+  'filters.artifactType.notIn': undefined,
+})
+void sdk.getOrgAlertsList('example-org', {
+  // @ts-expect-error misspelled filter keys must fail
+  'filters.artifactTypo': 'npm',
+})`
 }
 
 async function checkArtifactDeclarations(

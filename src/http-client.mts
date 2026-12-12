@@ -296,7 +296,7 @@ export async function getResponseJson(
 
     try {
       const responseJson = parseJson(responseBody)
-      debugLog('API response:', responseJson)
+      debugLog('API response:', { status: response.status })
       stopTimer({ success: true })
       return responseJson as JsonValue
     } catch (e) {
