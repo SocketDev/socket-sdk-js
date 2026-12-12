@@ -36,12 +36,13 @@ function ignoreWriteError(): void {}
 function writeDebug(...args: unknown[]): void {
   const { stderr } = process
   if (!stderr.writable) return
+  const line = `${format(...args)}\n`
   pendingWrites += 1
   if (!ignoringWriteErrors) {
     ignoringWriteErrors = true
     stderr.on('error', ignoreWriteError)
   }
-  stderr.write(`${format(...args)}\n`, () => {
+  stderr.write(line, () => {
     pendingWrites -= 1
     setImmediate(() => {
       if (pendingWrites === 0 && ignoringWriteErrors) {
