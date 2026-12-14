@@ -1,0 +1,7 @@
+{
+  "name": "ci-tools",
+  "private": true,
+  "dependencies": {
+    "pnpm": "12.28.0"
+  }
+}

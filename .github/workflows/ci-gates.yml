@@ -27,8 +27,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
-      - name: Install pnpm
-        run: npm install --global npm@11.21.3 pnpm@12.28.0
+      - uses: ./.github/actions/setup-tools
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Check and build
@@ -59,8 +58,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
-      - name: Install pnpm
-        run: npm install --global npm@11.21.3 pnpm@12.28.0
+      - uses: ./.github/actions/setup-tools
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build package
