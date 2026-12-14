@@ -41,14 +41,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
-      - name: Install release toolchain
-        run: npm install --global npm@11.21.3 pnpm@12.28.0
+      - uses: ./.github/actions/setup-tools
       - run: pnpm install --frozen-lockfile
       - run: pnpm run repo:check && pnpm run cover
       - name: Pack and verify the release tarball
         run: node scripts/npm/publish.mts --pack
 
   preview-release-pr:
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: read
@@ -102,8 +102,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
-      - name: Install npm and pnpm
-        run: npm install --global npm@11.21.3 pnpm@12.28.0
+      - uses: ./.github/actions/setup-tools
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Prepare signed release pull request or select merged release
