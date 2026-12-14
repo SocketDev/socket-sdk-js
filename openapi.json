@@ -25878,7 +25878,7 @@
             "name": "workspace",
             "in": "query",
             "required": false,
-            "description": "A repository workspace to filter full-scans by.",
+            "description": "The workspace of the repository named by repo. Requires repo.",
             "schema": {
               "type": "string"
             }
@@ -39050,7 +39050,7 @@
     "/orgs/{org_slug}/diff-scans/{diff_scan_id}/gfm": {
       "get": {
         "tags": ["diff-scans"],
-        "summary": "SCM Comment for Diff Scan",
+        "summary": "SCM Comment for Diff Scan in GitHub Flavored Markdown (GFM)",
         "deprecated": true,
         "operationId": "GetDiffScanGfm",
         "parameters": [
@@ -39091,7 +39091,7 @@
             "basicAuth": ["diff-scans:list"]
           }
         ],
-        "description": "**This endpoint is deprecated.**\n\nGet the dependency overview and dependency alert comments in GitHub flavored markdown for an existing diff scan. Use GetDiffScanComments instead, which renders comments for the platform that displays them.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- diff-scans:list",
+        "description": "**This endpoint is deprecated.**\n\nGet the dependency overview and dependency alert comments for an existing diff scan in GitHub Flavored Markdown (GFM). Use GetDiffScanComments instead, which renders comments for the platform that displays them.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- diff-scans:list",
         "responses": {
           "200": {
             "content": {
@@ -40718,7 +40718,7 @@
     "/orgs/{org_slug}/full-scans/diff/gfm": {
       "get": {
         "tags": ["deprecated"],
-        "summary": "SCM Comment for Scan Diff",
+        "summary": "SCM Comment for Scan Diff in GitHub Flavored Markdown (GFM)",
         "deprecated": true,
         "operationId": "GetOrgFullScanDiffGfm",
         "parameters": [
@@ -40767,7 +40767,7 @@
             "basicAuth": ["full-scans:list"]
           }
         ],
-        "description": "**This endpoint is deprecated.**\n\nGet the dependency overview and dependency alert comments in GitHub flavored markdown between the diff between two existing full scans.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:list",
+        "description": "**This endpoint is deprecated.**\n\nGet the dependency overview and dependency alert comments for the diff between two full scans in GitHub Flavored Markdown (GFM).\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:list",
         "responses": {
           "200": {
             "content": {
@@ -51276,6 +51276,8 @@
                 "FinalizeAlertPolicyMigration",
                 "MoveToPolicies",
                 "OrganizationIpPolicyDenied",
+                "CredentialNetworkPolicyDenied",
+                "CredentialNetworkPolicyChanged",
                 "OptOutRulesAndPolicies",
                 "RestoreRulesAndPolicies",
                 "RollbackFromPolicies",
@@ -51364,6 +51366,7 @@
                 "UpdateFirewallDeploymentConfig",
                 "UpdateLabel",
                 "UpdateLabelSetting",
+                "UpdateLicenseApprovals",
                 "UpdateLicenseOverlay",
                 "UpdateOrganizationSetting",
                 "UpdateRepoAccessRule",
@@ -51491,7 +51494,7 @@
                           "payload": {
                             "type": "object",
                             "additionalProperties": true,
-                            "description": "",
+                            "description": "Event-specific details. Credential network denials may include the verified API-visible source and credential name here when enabled. Their generic IP address is null.",
                             "default": null,
                             "nullable": true
                           },

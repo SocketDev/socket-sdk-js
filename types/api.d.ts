@@ -2048,12 +2048,12 @@ export interface paths {
   }
   '/orgs/{org_slug}/diff-scans/{diff_scan_id}/gfm': {
     /**
-     * SCM Comment for Diff Scan.
+     * SCM Comment for Diff Scan in GitHub Flavored Markdown (GFM)
      *
      * _This endpoint is deprecated._*
      *
-     * Get the dependency overview and dependency alert comments in GitHub
-     * flavored markdown for an existing diff scan. Use GetDiffScanComments
+     * Get the dependency overview and dependency alert comments for an existing
+     * diff scan in GitHub Flavored Markdown (GFM). Use GetDiffScanComments
      * instead, which renders comments for the platform that displays them.
      *
      * This endpoint consumes 1 unit of your quota.
@@ -2456,12 +2456,12 @@ export interface paths {
   }
   '/orgs/{org_slug}/full-scans/diff/gfm': {
     /**
-     * SCM Comment for Scan Diff.
+     * SCM Comment for Scan Diff in GitHub Flavored Markdown (GFM)
      *
      * _This endpoint is deprecated._*
      *
-     * Get the dependency overview and dependency alert comments in GitHub
-     * flavored markdown between the diff between two existing full scans.
+     * Get the dependency overview and dependency alert comments for the diff
+     * between two full scans in GitHub Flavored Markdown (GFM).
      *
      * This endpoint consumes 1 unit of your quota.
      *
@@ -18969,7 +18969,7 @@ export interface operations {
          */
         from?: string
         /**
-         * A repository workspace to filter full-scans by.
+         * The workspace of the repository named by repo. Requires repo.
          */
         workspace?: string
         /**
@@ -27468,12 +27468,12 @@ export interface operations {
     }
   }
   /**
-   * SCM Comment for Diff Scan.
+   * SCM Comment for Diff Scan in GitHub Flavored Markdown (GFM)
    *
    * _This endpoint is deprecated._*
    *
-   * Get the dependency overview and dependency alert comments in GitHub
-   * flavored markdown for an existing diff scan. Use GetDiffScanComments
+   * Get the dependency overview and dependency alert comments for an existing
+   * diff scan in GitHub Flavored Markdown (GFM). Use GetDiffScanComments
    * instead, which renders comments for the platform that displays them.
    *
    * This endpoint consumes 1 unit of your quota.
@@ -28806,12 +28806,12 @@ export interface operations {
     }
   }
   /**
-   * SCM Comment for Scan Diff.
+   * SCM Comment for Scan Diff in GitHub Flavored Markdown (GFM)
    *
    * _This endpoint is deprecated._*
    *
-   * Get the dependency overview and dependency alert comments in GitHub
-   * flavored markdown between the diff between two existing full scans.
+   * Get the dependency overview and dependency alert comments for the diff
+   * between two full scans in GitHub Flavored Markdown (GFM).
    *
    * This endpoint consumes 1 unit of your quota.
    *
@@ -34642,6 +34642,8 @@ export interface operations {
           | 'FinalizeAlertPolicyMigration'
           | 'MoveToPolicies'
           | 'OrganizationIpPolicyDenied'
+          | 'CredentialNetworkPolicyDenied'
+          | 'CredentialNetworkPolicyChanged'
           | 'OptOutRulesAndPolicies'
           | 'RestoreRulesAndPolicies'
           | 'RollbackFromPolicies'
@@ -34730,6 +34732,7 @@ export interface operations {
           | 'UpdateFirewallDeploymentConfig'
           | 'UpdateLabel'
           | 'UpdateLabelSetting'
+          | 'UpdateLicenseApprovals'
           | 'UpdateLicenseOverlay'
           | 'UpdateOrganizationSetting'
           | 'UpdateRepoAccessRule'
@@ -34816,6 +34819,10 @@ export interface operations {
                */
               ip_address?: string | null
               /**
+               * Event-specific details. Credential network denials may
+               * include the verified API-visible source and credential name
+               * here when enabled. Their generic IP address is null.
+               *
                * @default null
                */
               payload?: {
