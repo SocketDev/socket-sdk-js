@@ -5991,7 +5991,7 @@ Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9876).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36285).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L36292).
 
 #### `paths` (type)
 
@@ -6073,19 +6073,19 @@ type OpReturnType<Operation> = Operation extends {
 
 #### `$defs` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L334).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L344).
 
 #### `components` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L325).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L335).
 
 #### `external` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L336).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L346).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L338).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L348).
 
 #### `paths` (type)
 
@@ -6093,6 +6093,6 @@ Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L1
 
 #### `webhooks` (type)
 
-Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L323).
+Canonical generated API declaration: [types/api-v1.d.ts](../types/api-v1.d.ts#L333).
 
 </details>

@@ -141,6 +141,16 @@ export interface paths {
      */
     post: operations['revokeMemberAccess']
   }
+  '/v1/orgs/{org_slug}/alerts/{alert_id}': {
+    /**
+     * Get an organization alert.
+     *
+     * Fetch one alert from its dashboard link. The response includes the full
+     * description and locations visible to the token. Requires an organization
+     * token with the `alerts:list` scope.
+     */
+    get: operations['getV1OrgAlert']
+  }
   '/v1/orgs/{org_slug}/events/': {
     /**
      * Post organization events.
@@ -2691,6 +2701,431 @@ export interface operations {
     }
   }
   /**
+   * Get an organization alert.
+   *
+   * Fetch one alert from its dashboard link. The response includes the full
+   * description and locations visible to the token. Requires an organization
+   * token with the `alerts:list` scope.
+   */
+  getV1OrgAlert: {
+    parameters: {
+      path: {
+        /**
+         * Organization slug.
+         */
+        org_slug: string
+        /**
+         * The alert_item_key from a dashboard URL, either the alert key or an
+         * ID such as SOCKET-ACME-123.
+         */
+        alert_id: string
+      }
+    }
+    responses: {
+      /**
+       * Default Response.
+       */
+      200: {
+        content: {
+          'application/json': {
+            /**
+             * @default
+             */
+            key: string
+            /**
+             * @default
+             */
+            type: string
+            /**
+             * @default
+             */
+            category: string
+            description: string | null
+            fix: {
+              /**
+               * @default
+               */
+              type: string
+              description: string | null
+            } | null
+            vulnerability: {
+              cveId: string | null
+              cveTitle: string | null
+              cveDescription: string | null
+              /**
+               * @default 0
+               */
+              cvssScore: number
+              cvssVectorString: string | null
+              cweIds: string[] | null
+              cweNames: string[] | null
+              ghsaIds: string[] | null
+              /**
+               * @default 0
+               */
+              epssScore: number
+              /**
+               * @default 0
+               */
+              epssPercentile: number
+              /**
+               * @default false
+               */
+              isKev: boolean
+              firstPatchedVersionIdentifier: string | null
+              url: string | null
+            } | null
+            /**
+             * @default
+             */
+            id: string
+            /**
+             * @default 0
+             */
+            version: number
+            /**
+             * @default open
+             *
+             * @enum {string}
+             */
+            status: 'open' | 'cleared'
+            /**
+             * @default
+             */
+            createdAt: string
+            /**
+             * @default
+             */
+            updatedAt: string
+            clearedAt: string | null
+            /**
+             * @default
+             */
+            dashboardUrl: string
+            /**
+             * @default
+             */
+            title: string
+            /**
+             * @default low
+             *
+             * @enum {string}
+             */
+            severity: 'low' | 'medium' | 'high' | 'critical'
+            locations: {
+              /**
+               * @default
+               */
+              scanType: string
+              /**
+               * @default
+               */
+              action: string
+              /**
+               * @default
+               */
+              actionSourceType: string
+              reachability: {
+                /**
+                 * @default
+                 */
+                type: string
+                analysisType: string | null
+              }
+              licenseViolation: {
+                violationData: {
+                  purl: string | null
+                  /**
+                   * @default
+                   */
+                  spdxAtomOrExtraData: string
+                }[]
+              } | null
+              prioritization: {
+                /**
+                 * @default 0
+                 */
+                overallScore: number
+                /**
+                 * @default 0
+                 */
+                fixableScore: number
+                /**
+                 * @default 0
+                 */
+                reachableScore: number
+                /**
+                 * @default 0
+                 */
+                severityScore: number
+              }
+              repository: {
+                fullName: string | null
+                id: string | null
+                slug: string | null
+                workspace: string | null
+                labels: string[]
+                labelIds: string[]
+              } | null
+              branch: {
+                /**
+                 * @default
+                 */
+                name: string
+                type: string | null
+              } | null
+              patch: {
+                uuid: string | null
+                /**
+                 * @default patch_unavailable
+                 *
+                 * @enum {string}
+                 */
+                status:
+                  | 'patch_unavailable'
+                  | 'patch_available'
+                  | 'patch_applied'
+                /**
+                 * @default false
+                 */
+                deprecated: boolean
+              }
+              dependency: {
+                /**
+                 * @default false
+                 */
+                direct: boolean
+                /**
+                 * @default false
+                 */
+                dev: boolean
+                /**
+                 * @default false
+                 */
+                dead: boolean
+                manifestFiles: {
+                  /**
+                   * Path to the manifest file (e.g., package.json, pom.xml)
+                   *
+                   * @default
+                   */
+                  file: string
+                  /**
+                   * Starting line or position in the manifest file.
+                   *
+                   * @default 0
+                   */
+                  start?: number
+                  /**
+                   * Ending line or position in the manifest file.
+                   *
+                   * @default 0
+                   */
+                  end?: number
+                }[]
+                /**
+                 * Artifact IDs of the direct dependencies that pulled this
+                 * package in. They match artifact `id`s in the full scan
+                 * stream (`GET /orgs/{org_slug}/full-scans/{full_scan_id}`).
+                 * To get each ancestor's name, version, and `manifestFiles`,
+                 * fetch the latest full scan for the location's `repository`
+                 * and `branch` once per pair and look the IDs up there. The
+                 * IDs reflect the alert's last update, so a lookup can
+                 * occasionally miss; handle that case.
+                 */
+                topLevelAncestors: string[]
+              }
+              artifact: {
+                /**
+                 * @default
+                 */
+                type: string
+                namespace: string | null
+                /**
+                 * @default
+                 */
+                name: string
+                /**
+                 * @default
+                 */
+                id: string
+                /**
+                 * @default
+                 */
+                version: string
+                author: string | null
+                license: string | null
+                scores: {
+                  /**
+                   * Score from 0.0 to 1.0 evaluating license permissiveness
+                   * and compatibility.
+                   *
+                   * @default 0
+                   */
+                  license: number
+                  /**
+                   * Score from 0.0 to 1.0 evaluating project maintenance
+                   * health and activity.
+                   *
+                   * @default 0
+                   */
+                  maintenance: number
+                  /**
+                   * Combined score from 0.0 to 1.0 representing overall
+                   * package health and safety.
+                   *
+                   * @default 0
+                   */
+                  overall: number
+                  /**
+                   * Score from 0.0 to 1.0 evaluating code quality, testing,
+                   * and documentation.
+                   *
+                   * @default 0
+                   */
+                  quality: number
+                  /**
+                   * Score from 0.0 to 1.0 evaluating supply chain security
+                   * and provenance.
+                   *
+                   * @default 0
+                   */
+                  supplyChain: number
+                  /**
+                   * Score from 0.0 to 1.0 based on known vulnerabilities and
+                   * their severity.
+                   *
+                   * @default 0
+                   */
+                  vulnerability: number
+                }
+                artifactId: string | null
+                capabilities: {
+                  /**
+                   * Package can read or modify environment variables.
+                   *
+                   * @default false
+                   */
+                  env: boolean
+                  /**
+                   * Package uses dynamic code evaluation (eval, Function
+                   * constructor, etc.)
+                   *
+                   * @default false
+                   */
+                  eval: boolean
+                  /**
+                   * Package can read or write to the file system.
+                   *
+                   * @default false
+                   */
+                  fs: boolean
+                  /**
+                   * Package can make network requests or create servers.
+                   *
+                   * @default false
+                   */
+                  net: boolean
+                  /**
+                   * Package can execute shell commands or spawn processes.
+                   *
+                   * @default false
+                   */
+                  shell: boolean
+                  /**
+                   * Package uses unsafe or dangerous operations that could
+                   * compromise security.
+                   *
+                   * @default false
+                   */
+                  unsafe: boolean
+                  /**
+                   * Package contains remote URL(s) in the source code.
+                   *
+                   * @default false
+                   */
+                  url: boolean
+                } | null
+              }
+              /**
+               * EXC ID of the policy exception that lifted the Block deciding
+               * this alert, leaving it at Monitor; absent otherwise.
+               *
+               * @default
+               */
+              actionExcId?: string
+            }[]
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      400: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      401: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      403: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      404: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+      /**
+       * Default Response.
+       */
+      429: {
+        content: {
+          'application/json': {
+            statusCode: number
+            error: string
+            message: string
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  /**
    * Post organization events.
    *
    * Send events directly to Socket.
@@ -4528,19 +4963,6 @@ export interface operations {
        * Default Response.
        */
       400: {
-        content: {
-          'application/json': {
-            statusCode: number
-            error: string
-            message: string
-            [key: string]: unknown
-          }
-        }
-      }
-      /**
-       * Default Response.
-       */
-      404: {
         content: {
           'application/json': {
             statusCode: number

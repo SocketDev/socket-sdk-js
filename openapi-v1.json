@@ -5329,6 +5329,1029 @@
         }
       }
     },
+    "/v1/orgs/{org_slug}/alerts/{alert_id}": {
+      "get": {
+        "operationId": "getV1OrgAlert",
+        "summary": "Get an organization alert",
+        "tags": ["alerts"],
+        "description": "Fetch one alert from its dashboard link. The response includes the full description and locations visible to the token. Requires an organization token with the `alerts:list` scope.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "org_slug",
+            "required": true,
+            "description": "Organization slug"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "description": "The alert_item_key from a dashboard URL, either the alert key or an ID such as SOCKET-ACME-123."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "category": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fix": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "description": "",
+                              "default": ""
+                            },
+                            "description": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["description", "type"]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "vulnerability": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "",
+                          "properties": {
+                            "cveId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cveTitle": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cveDescription": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cvssScore": {
+                              "type": "number",
+                              "description": "",
+                              "default": 0
+                            },
+                            "cvssVectorString": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cweIds": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  "description": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cweNames": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  "description": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "ghsaIds": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  "description": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "epssScore": {
+                              "type": "number",
+                              "description": "",
+                              "default": 0
+                            },
+                            "epssPercentile": {
+                              "type": "number",
+                              "description": "",
+                              "default": 0
+                            },
+                            "isKev": {
+                              "type": "boolean",
+                              "default": false,
+                              "description": ""
+                            },
+                            "firstPatchedVersionIdentifier": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "url": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "cveDescription",
+                            "cveId",
+                            "cveTitle",
+                            "cvssScore",
+                            "cvssVectorString",
+                            "cweIds",
+                            "cweNames",
+                            "epssPercentile",
+                            "epssScore",
+                            "firstPatchedVersionIdentifier",
+                            "ghsaIds",
+                            "isKev",
+                            "url"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "version": {
+                      "type": "integer",
+                      "description": "",
+                      "default": 0
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "cleared"],
+                      "description": "",
+                      "default": "open"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "clearedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dashboardUrl": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "",
+                      "default": ""
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": ["low", "medium", "high", "critical"],
+                      "description": "",
+                      "default": "low"
+                    },
+                    "locations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "scanType": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "action": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "actionSourceType": {
+                            "type": "string",
+                            "description": "",
+                            "default": ""
+                          },
+                          "reachability": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "analysisType": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["analysisType", "type"]
+                          },
+                          "licenseViolation": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "",
+                                "properties": {
+                                  "violationData": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "description": "",
+                                      "properties": {
+                                        "purl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "description": "",
+                                              "default": ""
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "spdxAtomOrExtraData": {
+                                          "type": "string",
+                                          "description": "",
+                                          "default": ""
+                                        }
+                                      },
+                                      "required": [
+                                        "purl",
+                                        "spdxAtomOrExtraData"
+                                      ]
+                                    },
+                                    "description": ""
+                                  }
+                                },
+                                "required": ["violationData"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "prioritization": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "",
+                            "properties": {
+                              "overallScore": {
+                                "type": "number",
+                                "description": "",
+                                "default": 0
+                              },
+                              "fixableScore": {
+                                "type": "number",
+                                "description": "",
+                                "default": 0
+                              },
+                              "reachableScore": {
+                                "type": "number",
+                                "description": "",
+                                "default": 0
+                              },
+                              "severityScore": {
+                                "type": "number",
+                                "description": "",
+                                "default": 0
+                              }
+                            },
+                            "required": [
+                              "fixableScore",
+                              "overallScore",
+                              "reachableScore",
+                              "severityScore"
+                            ]
+                          },
+                          "repository": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "",
+                                "properties": {
+                                  "fullName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "",
+                                        "default": ""
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "",
+                                        "default": ""
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "slug": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "",
+                                        "default": ""
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "workspace": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "",
+                                        "default": ""
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "labels": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "description": "",
+                                      "default": ""
+                                    },
+                                    "description": ""
+                                  },
+                                  "labelIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "description": "",
+                                      "default": ""
+                                    },
+                                    "description": ""
+                                  }
+                                },
+                                "required": [
+                                  "fullName",
+                                  "id",
+                                  "labelIds",
+                                  "labels",
+                                  "slug",
+                                  "workspace"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "branch": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  "type": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "",
+                                        "default": ""
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["name", "type"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "patch": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "",
+                            "properties": {
+                              "uuid": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "patch_unavailable",
+                                  "patch_available",
+                                  "patch_applied"
+                                ],
+                                "description": "",
+                                "default": "patch_unavailable"
+                              },
+                              "deprecated": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": ""
+                              }
+                            },
+                            "required": ["deprecated", "status", "uuid"]
+                          },
+                          "dependency": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "",
+                            "properties": {
+                              "direct": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": ""
+                              },
+                              "dev": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": ""
+                              },
+                              "dead": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": ""
+                              },
+                              "manifestFiles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "file": {
+                                      "type": "string",
+                                      "description": "Path to the manifest file (e.g., package.json, pom.xml)",
+                                      "default": ""
+                                    },
+                                    "start": {
+                                      "type": "integer",
+                                      "description": "Starting line or position in the manifest file",
+                                      "default": 0
+                                    },
+                                    "end": {
+                                      "type": "integer",
+                                      "description": "Ending line or position in the manifest file",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": ["file"]
+                                },
+                                "description": ""
+                              },
+                              "topLevelAncestors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "description": "",
+                                  "default": ""
+                                },
+                                "description": "Artifact IDs of the direct dependencies that pulled this package in. They match artifact `id`s in the full scan stream (`GET /orgs/{org_slug}/full-scans/{full_scan_id}`). To get each ancestor's name, version, and `manifestFiles`, fetch the latest full scan for the location's `repository` and `branch` once per pair and look the IDs up there. The IDs reflect the alert's last update, so a lookup can occasionally miss; handle that case."
+                              }
+                            },
+                            "required": [
+                              "dead",
+                              "dev",
+                              "direct",
+                              "manifestFiles",
+                              "topLevelAncestors"
+                            ]
+                          },
+                          "artifact": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "namespace": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "id": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "version": {
+                                "type": "string",
+                                "description": "",
+                                "default": ""
+                              },
+                              "author": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "license": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "scores": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "",
+                                "properties": {
+                                  "license": {
+                                    "type": "number",
+                                    "description": "Score from 0.0 to 1.0 evaluating license permissiveness and compatibility",
+                                    "default": 0
+                                  },
+                                  "maintenance": {
+                                    "type": "number",
+                                    "description": "Score from 0.0 to 1.0 evaluating project maintenance health and activity",
+                                    "default": 0
+                                  },
+                                  "overall": {
+                                    "type": "number",
+                                    "description": "Combined score from 0.0 to 1.0 representing overall package health and safety",
+                                    "default": 0
+                                  },
+                                  "quality": {
+                                    "type": "number",
+                                    "description": "Score from 0.0 to 1.0 evaluating code quality, testing, and documentation",
+                                    "default": 0
+                                  },
+                                  "supplyChain": {
+                                    "type": "number",
+                                    "description": "Score from 0.0 to 1.0 evaluating supply chain security and provenance",
+                                    "default": 0
+                                  },
+                                  "vulnerability": {
+                                    "type": "number",
+                                    "description": "Score from 0.0 to 1.0 based on known vulnerabilities and their severity",
+                                    "default": 0
+                                  }
+                                },
+                                "required": [
+                                  "license",
+                                  "maintenance",
+                                  "overall",
+                                  "quality",
+                                  "supplyChain",
+                                  "vulnerability"
+                                ]
+                              },
+                              "artifactId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "",
+                                    "default": ""
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "capabilities": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "description": "",
+                                    "properties": {
+                                      "env": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package can read or modify environment variables"
+                                      },
+                                      "eval": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package uses dynamic code evaluation (eval, Function constructor, etc.)"
+                                      },
+                                      "fs": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package can read or write to the file system"
+                                      },
+                                      "net": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package can make network requests or create servers"
+                                      },
+                                      "shell": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package can execute shell commands or spawn processes"
+                                      },
+                                      "unsafe": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package uses unsafe or dangerous operations that could compromise security"
+                                      },
+                                      "url": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Package contains remote URL(s) in the source code"
+                                      }
+                                    },
+                                    "required": [
+                                      "env",
+                                      "eval",
+                                      "fs",
+                                      "net",
+                                      "shell",
+                                      "unsafe",
+                                      "url"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "artifactId",
+                              "author",
+                              "capabilities",
+                              "id",
+                              "license",
+                              "name",
+                              "namespace",
+                              "scores",
+                              "type",
+                              "version"
+                            ]
+                          },
+                          "actionExcId": {
+                            "type": "string",
+                            "description": "EXC ID of the policy exception that lifted the Block deciding this alert, leaving it at Monitor; absent otherwise",
+                            "default": ""
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "actionSourceType",
+                          "artifact",
+                          "branch",
+                          "dependency",
+                          "licenseViolation",
+                          "patch",
+                          "prioritization",
+                          "reachability",
+                          "repository",
+                          "scanType"
+                        ]
+                      },
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "category",
+                    "clearedAt",
+                    "createdAt",
+                    "dashboardUrl",
+                    "description",
+                    "fix",
+                    "id",
+                    "key",
+                    "locations",
+                    "severity",
+                    "status",
+                    "title",
+                    "type",
+                    "updatedAt",
+                    "version",
+                    "vulnerability"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "statusCode": {
+                      "type": "number"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_slug}/events/": {
       "post": {
         "operationId": "createV1OrgEvents",
@@ -8486,29 +9509,6 @@
               }
             }
           },
-          "404": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "properties": {
-                    "statusCode": {
-                      "type": "number"
-                    },
-                    "error": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": ["statusCode", "error", "message"]
-                }
-              }
-            }
-          },
           "413": {
             "description": "Default Response",
             "content": {
@@ -8585,6 +9585,9 @@
   "tags": [
     {
       "name": "access-management"
+    },
+    {
+      "name": "alerts"
     },
     {
       "name": "blobs"
