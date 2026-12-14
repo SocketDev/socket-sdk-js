@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+coverage-*/
+.cache/
+.tmp/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+*.tgz
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

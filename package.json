@@ -1,0 +1,176 @@
+{
+  "name": "@socketsecurity/sdk",
+  "version": "4.5.0",
+  "description": "SDK for the Socket API client",
+  "homepage": "https://github.com/SocketDev/socket-sdk-js",
+  "license": "MIT",
+  "author": {
+    "name": "Socket Inc",
+    "email": "eng@socket.dev",
+    "url": "https://socket.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git://github.com/SocketDev/socket-sdk-js.git"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "data/*.json",
+    "dist/*.d.mts",
+    "dist/types/*.d.mts",
+    "dist/utils/*.d.mts",
+    "dist/*.js",
+    "dist/external/*",
+    "types/*.d.ts"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "source": "./src/index.mts",
+      "types": "./dist/index.d.mts",
+      "browser": "./dist/browser.js",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "source": "./src/testing.mts",
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.js"
+    },
+    "./types/api": {
+      "types": "./types/api.d.ts"
+    },
+    "./types/api-helpers": {
+      "types": "./types/api-helpers.d.ts"
+    },
+    "./package.json": "./package.json",
+    "./types/api-v1": {
+      "types": "./types/api-v1.d.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "approve:npm": "node scripts/npm/approve.mts",
+    "build": "node scripts/build/run.mts",
+    "check": "node scripts/check/run.mts",
+    "check:api-contracts": "node scripts/check/api-contracts-are-current.mts",
+    "check:openapi-pr": "node scripts/check/openapi-pr.mts",
+    "check:package-artifact": "node scripts/package-artifact-is-complete.mts",
+    "check:quota-sync": "node scripts/validate-quota-sync.mts",
+    "clean": "node scripts/clean/run.mts",
+    "cover": "vitest run --coverage --config .config/vitest.config.mts",
+    "coverage:badge": "node scripts/coverage-badge.mts",
+    "docs:api": "node scripts/gen-api-docs.mts",
+    "docs:api:check": "node scripts/gen-api-docs.mts --check",
+    "fix": "pnpm run fmt && oxlint --config .config/oxlintrc.json --fix src test scripts .config && pnpm run fmt",
+    "fmt": "oxfmt --config .config/oxfmtrc.json --write .",
+    "fmt:check": "oxfmt --config .config/oxfmtrc.json --check .",
+    "generate-sdk": "node scripts/generate-sdk.mts",
+    "lint": "oxlint --config .config/oxlintrc.json src test scripts .config",
+    "postpublish": "pnpm run clean",
+    "prepublishOnly": "node -e \"if (process.env.GITHUB_ACTIONS !== 'true') throw new Error('Publish through the npm workflow')\"",
+    "repo:check": "pnpm run repo:type && pnpm run build",
+    "repo:type": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config .config/vitest.config.mts",
+    "test:fuzz": "node scripts/fuzz.mts",
+    "type": "pnpm run repo:type",
+    "update:openapi": "pnpm run generate-sdk && pnpm run docs:api"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-code": "catalog:",
+    "@babel/parser": "catalog:",
+    "@babel/traverse": "catalog:",
+    "@bcoe/v8-coverage": "catalog:",
+    "@mdn/browser-compat-data": "catalog:",
+    "@modelcontextprotocol/client": "catalog:",
+    "@playwright/mcp": "catalog:",
+    "@shadscan/cli": "catalog:",
+    "@sinclair/typebox": "catalog:",
+    "@socketsecurity/sdk": "catalog:",
+    "@sveltejs/acorn-typescript": "catalog:",
+    "@types/babel__traverse": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "@ultrathink/acorn.rs.wasm": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/ui": "catalog:",
+    "@vitiate/core": "catalog:",
+    "acorn": "catalog:",
+    "ast-v8-to-istanbul": "catalog:",
+    "ata-validator": "catalog:",
+    "c8": "catalog:",
+    "chrome-devtools-mcp": "catalog:",
+    "del": "catalog:",
+    "ecc-agentshield": "catalog:",
+    "fallow": "catalog:",
+    "fast-check": "catalog:",
+    "fast-glob": "catalog:",
+    "form-data": "catalog:",
+    "magic-string": "catalog:",
+    "markdownlint-cli2": "catalog:",
+    "mcp-tada": "catalog:",
+    "neosanitize": "catalog:",
+    "nock": "catalog:",
+    "npm-high-impact": "catalog:",
+    "openapi-typescript": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "parse5": "catalog:",
+    "playwright-core": "catalog:",
+    "portless": "catalog:",
+    "regjsparser": "catalog:",
+    "rolldown": "catalog:",
+    "run-local-ci": "catalog:",
+    "svgo": "catalog:",
+    "taze": "catalog:",
+    "typebox": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "vitiate": "catalog:",
+    "yaml": "catalog:"
+  },
+  "typeCoverage": {
+    "atLeast": 99,
+    "cache": true,
+    "ignore-files": "test/*",
+    "ignore-non-null-assertion": true,
+    "ignore-type-assertion": true,
+    "ignoreAsAssertion": true,
+    "ignoreCatch": true,
+    "ignoreEmptyType": true,
+    "strict": true
+  },
+  "devEngines": {
+    "packageManager": [
+      {
+        "name": "npm",
+        "version": ">=11.20.0",
+        "onFail": "error"
+      },
+      {
+        "name": "pnpm",
+        "version": ">=12.23.0",
+        "onFail": "error"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=18.20.8",
+    "npm": ">=10.8.2",
+    "pnpm": ">=12.23.0"
+  },
+  "allowScripts": {
+    "cpu-features": false,
+    "protobufjs": false,
+    "puppeteer": false,
+    "rolldown": true,
+    "ssh2": false
+  },
+  "npm-run-all2": {
+    "nodeRun": true
+  }
+}

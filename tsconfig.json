@@ -1,0 +1,16 @@
+{
+  "extends": "./.config/tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "declarationMap": false,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": ["./src/**/*.mts", "./src/**/*.ts"]
+}

@@ -1,0 +1,93 @@
+name: 'chore: sync OpenAPI'
+run-name: 'chore: sync OpenAPI'
+
+on:
+  push:
+    paths:
+      - '.github/workflows/chore-sync-openapi.yml'
+      - 'scripts/check/api-contracts-are-current.mts'
+      - 'scripts/generate-*.mts'
+      - 'scripts/openapi-commit-request.mts'
+      - 'scripts/openapi-contracts.mts'
+      - 'scripts/package-artifact-is-complete.mts'
+      - 'src/types/core.mts'
+      - 'types/api-helpers.d.ts'
+  schedule:
+    - cron: '23 7 * * 1-5'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  sync:
+    timeout-minutes: 20
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - uses: ./.github/actions/setup-tools
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate contracts and API docs
+        run: pnpm run update:openapi
+      - name: Verify generated contracts and CI checks
+        run: pnpm run check:openapi-pr
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        id: pr-app
+        with:
+          app-id: ${{ secrets.SOCKET_PR_CLIENT_ID }}
+          private-key: ${{ secrets.SOCKET_PR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Create signed update pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.pr-app.outputs.token }}
+        run: |
+          node scripts/generate-sdk.mts --list-artifacts | git add --pathspec-from-file=-
+          git add -- docs/api.md
+          if git diff --cached --quiet; then
+            echo 'OpenAPI contracts are current.'
+            exit 0
+          fi
+          target=refs/heads/automated/open-api
+          staging="automated/openapi-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh_git() { git -c credential.helper= -c credential.helper='!gh auth git-credential' "$@"; }
+          previous=$(gh_git ls-remote origin "$target" | cut -f1)
+          # Sign on a temporary branch so a failed request leaves the current PR intact.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/heads/$staging" -f "sha=$GITHUB_SHA" > /dev/null
+          trap 'gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$staging" > /dev/null' EXIT
+          signed=$(node scripts/openapi-commit-request.mts "$GITHUB_REPOSITORY" "$staging" "$GITHUB_SHA" | \
+            gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$signed" --jq '.verification.verified')" = true
+          gh_git fetch --no-tags origin "refs/heads/$staging"
+          test "$(git rev-parse FETCH_HEAD)" = "$signed"
+          test "$(git rev-parse "$signed^{tree}")" = "$(git write-tree)"
+          gh_git push --force-with-lease="$target:$previous" origin "$signed:$target"
+          BODY="$RUNNER_TEMP/openapi-pr-body.md"
+          cat > "$BODY" <<'TEXT'
+          Updates the generated OpenAPI contracts from the current API schema.
+
+          Verified with `pnpm run check:api-contracts`, `pnpm run repo:type`, `pnpm run build`, and `pnpm run check:package-artifact`.
+          TEXT
+          PR="$(gh pr list --head automated/open-api --base "$GITHUB_REF_NAME" --json number --jq '.[0].number // empty')"
+          if [ -z "$PR" ]; then
+            gh pr create --head automated/open-api --base "$GITHUB_REF_NAME" \
+              --title 'fix(openapi): sync API contracts' --body-file "$BODY" \
+              --label dependencies --label automated
+          else
+            gh pr edit "$PR" --title 'fix(openapi): sync API contracts' --body-file "$BODY"
+          fi

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://oxc.rs/schemas/oxlintrc.json",
+  "categories": {
+    "correctness": "error"
+  },
+  "jsPlugins": ["./regexp-lint.mts"],
+  "rules": {
+    "socket/no-unneeded-regexp-flags": "error"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/*.generated.*"
+  ]
+}

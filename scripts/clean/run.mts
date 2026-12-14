@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+/**
+ * @file Unified clean runner with flag-based configuration. Removes build
+ *   artifacts, caches, and other generated files.
+ */
+
+import process from 'node:process'
+import { parseArgs } from 'node:util'
+
+import { deleteAsync } from 'del'
+import fastGlob from 'fast-glob'
+
+import { errorMessage } from '../../src/utils/values.mts'
+import { getDefaultLogger } from '../../src/utils/diagnostics.mts'
+import { createSectionHeader } from '../utils/output.mts'
+import { REPO_ROOT } from '../paths/repo.mts'
+import { isMainModule } from '../cli.mts'
+import type { ScriptMeta } from '../cli.mts'
+
+import { runMain } from '../cli.mts'
+
+// Initialize logger
+const logger = getDefaultLogger()
+
+interface CleanTask {
+  name: string
+  pattern?: string | undefined
+  patterns?: string[] | undefined
+}
+
+interface CleanOptions {
+  quiet?: boolean | undefined
+  rootPath?: string | undefined
+}
+
+/**
+ * Clean specific directories.
+ */
+export async function cleanDirectories(
+  tasks: CleanTask[],
+  options: CleanOptions = {},
+): Promise<number> {
+  const { quiet = false, rootPath = REPO_ROOT } = options
+
+  for (let i = 0, { length } = tasks; i < length; i += 1) {
+    const task = tasks[i]!
+    const { name, pattern, patterns } = task
+    const patternsToDelete = patterns || (pattern ? [pattern] : [])
+
+    if (!quiet) {
+      logger.progress(`Cleaning ${name}`)
+    }
+
+    try {
+      // Find all files/dirs matching the patterns
+      const files = await fastGlob(patternsToDelete, {
+        cwd: rootPath,
+        absolute: true,
+        dot: true,
+        onlyFiles: false,
+        markDirectories: true,
+      })
+
+      // Delete each file/directory
+      await deleteAsync(files, { cwd: rootPath })
+
+      if (!quiet) {
+        if (files.length > 0) {
+          logger.done(`Cleaned ${name} (${files.length} items)`)
+        } else {
+          logger.done(`Cleaned ${name} (already clean)`)
+        }
+      }
+    } catch (e) {
+      if (!quiet) {
+        logger.error(`Failed to clean ${name}`)
+        logger.error(errorMessage(e))
+      }
+      return 1
+    }
+  }
+
+  return 0
+}
+
+export function selectCleanTasks(values: Record<string, unknown>): CleanTask[] {
+  // Determine what to clean
+  const cleanAll =
+    values['all'] ||
+    (!values['cache'] &&
+      !values['coverage'] &&
+      !values['dist'] &&
+      !values['types'] &&
+      !values['modules'])
+
+  const tasks: CleanTask[] = []
+
+  // Build task list
+  if (cleanAll || values['cache']) {
+    // oxlint-disable-next-line socket/prefer-repo-root-dot-cache -- deletion-target glob, not a cache location.
+    tasks.push({ name: 'cache', pattern: '**/.cache' })
+  }
+
+  if (cleanAll || values['coverage']) {
+    tasks.push({ name: 'coverage', pattern: 'coverage' })
+  }
+
+  if (cleanAll || values['dist']) {
+    tasks.push({
+      name: 'dist',
+      patterns: ['dist', '*.tsbuildinfo', '.tsbuildinfo'],
+    })
+  } else if (values['types']) {
+    tasks.push({
+      name: 'declarations',
+      patterns: ['dist/**/*.d.mts', 'dist/**/*.d.mts.map'],
+    })
+  }
+
+  if (values['modules']) {
+    tasks.push({ name: 'node_modules', pattern: '**/node_modules' })
+  }
+
+  return tasks
+}
+
+async function main(): Promise<void> {
+  try {
+    // Parse arguments
+    const { values } = parseArgs({
+      options: {
+        help: {
+          type: 'boolean',
+          default: false,
+        },
+        all: {
+          type: 'boolean',
+          default: false,
+        },
+        cache: {
+          type: 'boolean',
+          default: false,
+        },
+        coverage: {
+          type: 'boolean',
+          default: false,
+        },
+        dist: {
+          type: 'boolean',
+          default: false,
+        },
+        types: {
+          type: 'boolean',
+          default: false,
+        },
+        modules: {
+          type: 'boolean',
+          default: false,
+        },
+        quiet: {
+          type: 'boolean',
+          default: false,
+        },
+        silent: {
+          type: 'boolean',
+          default: false,
+        },
+      },
+      allowPositionals: false,
+      strict: false,
+    })
+
+    const quiet = Boolean(values.quiet || values.silent)
+
+    const tasks = selectCleanTasks(values)
+
+    // Check if there's anything to clean
+    if (tasks.length === 0) {
+      if (!quiet) {
+        logger.info('Nothing to clean')
+      }
+      process.exitCode = 0
+      return
+    }
+
+    if (!quiet) {
+      logger.log(
+        createSectionHeader('Clean Runner', { width: 56, borderChar: '=' }),
+      )
+      logger.step('Cleaning project directories')
+    }
+
+    // Clean directories
+    const exitCode = await cleanDirectories(tasks, { quiet })
+
+    if (exitCode !== 0) {
+      if (!quiet) {
+        logger.error('Clean failed')
+      }
+      process.exitCode = exitCode
+    } else {
+      if (!quiet) {
+        logger.success('Clean completed successfully!')
+      }
+    }
+  } catch (e) {
+    logger.error(`Clean runner failed: ${errorMessage(e)}`)
+    process.exitCode = 1
+  }
+}
+
+const SCRIPT_META: ScriptMeta = {
+  describe: 'remove selected SDK build outputs',
+  help: `Usage: pnpm clean [options]\n\n--all  clean cache, coverage, and dist
+--cache  clean caches
+--coverage  clean coverage
+--dist  clean bundles and declarations
+--types  clean declarations
+--modules  clean dependencies
+--quiet, --silent  suppress progress\n--help, -h  show usage\n--describe  show purpose`,
+  json: 'result',
+}
+
+if (isMainModule(import.meta.url)) {
+  runMain(main, SCRIPT_META)
+}
