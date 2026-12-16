@@ -123,26 +123,12 @@ overrides:
   # Collapse unscoped to color-convert 2.0.1 (already present via
   # ansi-styles -> wrap-ansi -> cliui -> yargs).
   'color-convert': '2.0.1'
-  # Dedup: commander 8 (katex's cli.js, via micromark-extension-math ->
-  # markdownlint) vs 11 (svgo). katex's cli.js only uses `.version()`,
-  # `.option()`, `.parse()`, `.opts()` — stable across commander 8-11.
-  # Verified: program.parse(['-i','in.tex']).opts() returns {input:'in.tex'}
-  # under commander@11.1.0. Collapse unscoped to 11.1.0.
+  # Keep the AgentShield and KaTeX CLIs on one Commander version.
   'commander': '11.1.0'
   # Dedup compat shim: content-type 1 (body-parser direct) vs 2 (via type-is,
   # also a body-parser dep). See the patchedDependencies comment for the API
   # break + the shim that restores it.
   'content-type': '2.1.0'
-  # Dedup: css-tree 2.2.1 (csso, pinned ~2.2.0, via svgo) vs 3.2.1 (svgo
-  # direct). css-tree 3's changelog lists deep AST-shape breaks (Block/Ratio/
-  # MediaFeature node shape, List.getSize()->size), but none touch the
-  # surface csso actually exercises: functionally verified csso.minify()
-  # (restructure on/off, !important merging, shorthand collapse, @supports,
-  # @font-face/unicode-range, duplicate url() backgrounds) and a full
-  # svgo.optimize() pass (preset-default, inlineStyles + minifyStyles) both
-  # forced onto css-tree@3.2.1 and produced correct output. Collapse unscoped
-  # to 3.2.1.
-  'css-tree': '3.2.1'
   'defu': '>=6.1.7'
   'is-interactive': 'npm:@socketregistry/is-interactive@1.0.6'
   'is-unicode-supported': 'npm:@socketregistry/is-unicode-supported@1.0.5'
@@ -259,7 +245,6 @@ catalog:
   '@anthropic-ai/claude-code': 2.1.294
   '@typescript/native-preview': 7.0.0-dev.20260707.2
   '@vitiate/core': 0.3.1
-  'svgo': 4.1.0
   'vite': 8.4.0
   'vitiate': 0.3.1
   'yaml': 2.9.1
