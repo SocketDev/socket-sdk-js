@@ -11,6 +11,28 @@ import type { OrganizationSlug } from './keys.mts'
  */
 export type CreateFullScanOptions = {
   branch?: string | undefined
+  ci_job_name?: string | undefined
+  ci_job_url?: string | undefined
+  ci_pipeline_name?: string | undefined
+  ci_pipeline_number?: string | undefined
+  ci_pipeline_url?: string | undefined
+  ci_provider?:
+    | 'github_actions'
+    | 'gitlab_ci'
+    | 'jenkins'
+    | 'circleci'
+    | 'azure_pipelines'
+    | 'buildkite'
+    | 'bitbucket_pipelines'
+    | 'other'
+    | undefined
+  ci_trigger?:
+    | 'pull_request'
+    | 'push'
+    | 'schedule'
+    | 'manual'
+    | 'other'
+    | undefined
   commit_hash?: string | undefined
   commit_message?: string | undefined
   committers?: string | undefined
@@ -43,6 +65,13 @@ export type CreateFullScanOptions = {
 export type FullScanItem = {
   api_url: string | null
   branch?: string | null | undefined
+  ci_job_name?: string | null | undefined
+  ci_job_url?: string | null | undefined
+  ci_pipeline_name?: string | null | undefined
+  ci_pipeline_number?: string | null | undefined
+  ci_pipeline_url?: string | null | undefined
+  ci_provider?: string | null | undefined
+  ci_trigger?: string | null | undefined
   commit_hash?: string | null | undefined
   commit_message?: string | null | undefined
   committers?: string[] | undefined
@@ -91,6 +120,23 @@ export type GetRepositoryOptions = {
  */
 export type ListFullScansOptions = {
   branch?: string | undefined
+  ci_provider?:
+    | 'github_actions'
+    | 'gitlab_ci'
+    | 'jenkins'
+    | 'circleci'
+    | 'azure_pipelines'
+    | 'buildkite'
+    | 'bitbucket_pipelines'
+    | 'other'
+    | undefined
+  ci_trigger?:
+    | 'pull_request'
+    | 'push'
+    | 'schedule'
+    | 'manual'
+    | 'other'
+    | undefined
   commit_hash?: string | undefined
   direction?: 'asc' | 'desc' | undefined
   from?: string | undefined
