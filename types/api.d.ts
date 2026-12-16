@@ -1197,6 +1197,29 @@ export interface paths {
      * [api_url](/reference/getDiffScanById) URL to get the contents of the
      * diff.
      *
+     * **CI context**
+     *
+     * Set the `ci_*` values to record the CI run that created the scan. They
+     * are all optional, and an empty value counts as omitted. Socket shows the
+     * run on the scan page.
+     *
+     * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+     * on other providers. Each run of a pipeline has its own number and URL. A
+     * job is a unit of work inside a run, on providers that have them.
+     *
+     * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+     * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+     * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+     * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+     * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+     * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+     * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+     * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+     * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
+     *
+     * CI values sent here are stored on the diff scan only, not on its full
+     * scans.
+     *
      * This endpoint consumes 1 unit of your quota.
      *
      * This endpoint requires the following org token scopes:
@@ -1251,6 +1274,26 @@ export interface paths {
      *   'socket'. Must be 32 characters or less. Used for categorizing multiple
      *   SBOM heads per repository branch.
      *
+     * **CI context**
+     *
+     * Set the `ci_*` values to record the CI run that created the scan. They
+     * are all optional, and an empty value counts as omitted. Socket shows the
+     * run on the scan page.
+     *
+     * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+     * on other providers. Each run of a pipeline has its own number and URL. A
+     * job is a unit of work inside a run, on providers that have them.
+     *
+     * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+     * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+     * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+     * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+     * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+     * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+     * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+     * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+     * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
+     *
      * This endpoint consumes 1 unit of your quota.
      *
      * This endpoint requires the following org token scopes:
@@ -1288,6 +1331,26 @@ export interface paths {
      * created by this endpoint have no default branch until
      * `make_default_branch=true` sets one, and `set_as_pending_head` is ignored
      * on other branches.
+     *
+     * **CI context**
+     *
+     * Set the `ci_*` values to record the CI run that created the scan. They
+     * are all optional, and an empty value counts as omitted. Socket shows the
+     * run on the scan page.
+     *
+     * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+     * on other providers. Each run of a pipeline has its own number and URL. A
+     * job is a unit of work inside a run, on providers that have them.
+     *
+     * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+     * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+     * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+     * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+     * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+     * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+     * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+     * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+     * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
      *
      * This endpoint consumes 1 unit of your quota.
      *
@@ -1338,6 +1401,29 @@ export interface paths {
      *
      * The maximum number of files you can upload at a time is 10000 and each
      * file can be no bigger than 268 MB.
+     *
+     * **CI context**
+     *
+     * Set the `ci_*` values to record the CI run that created the scan. They
+     * are all optional, and an empty value counts as omitted. Socket shows the
+     * run on the scan page.
+     *
+     * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+     * on other providers. Each run of a pipeline has its own number and URL. A
+     * job is a unit of work inside a run, on providers that have them.
+     *
+     * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+     * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+     * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+     * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+     * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+     * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+     * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+     * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+     * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
+     *
+     * CI values sent here are stored on the diff scan only, not on its full
+     * scans.
      *
      * This endpoint consumes 1 unit of your quota.
      *
@@ -4582,6 +4668,13 @@ export interface components {
                */
               severity: string
               /**
+               * Socket Vulnerability Database identifier (e.g.,
+               * svd-5649cc74-444b-4ee7-9db9-7399a383354f)
+               *
+               * @default
+               */
+              svdId: string | null
+              /**
                * @default
                */
               title: string
@@ -4739,6 +4832,13 @@ export interface components {
                * @default critical
                */
               severity: string
+              /**
+               * Socket Vulnerability Database identifier (e.g.,
+               * svd-5649cc74-444b-4ee7-9db9-7399a383354f)
+               *
+               * @default
+               */
+              svdId: string | null
               /**
                * @default
                */
@@ -4898,6 +4998,13 @@ export interface components {
                */
               severity: string
               /**
+               * Socket Vulnerability Database identifier (e.g.,
+               * svd-5649cc74-444b-4ee7-9db9-7399a383354f)
+               *
+               * @default
+               */
+              svdId: string | null
+              /**
                * @default
                */
               title: string
@@ -5055,6 +5162,13 @@ export interface components {
                * @default critical
                */
               severity: string
+              /**
+               * Socket Vulnerability Database identifier (e.g.,
+               * svd-5649cc74-444b-4ee7-9db9-7399a383354f)
+               *
+               * @default
+               */
+              svdId: string | null
               /**
                * @default
                */
@@ -18294,6 +18408,29 @@ export interface operations {
    * scan is created, fetch the diff scan from the
    * [api_url](/reference/getDiffScanById) URL to get the contents of the diff.
    *
+   * **CI context**
+   *
+   * Set the `ci_*` values to record the CI run that created the scan. They are
+   * all optional, and an empty value counts as omitted. Socket shows the run on
+   * the scan page.
+   *
+   * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+   * on other providers. Each run of a pipeline has its own number and URL. A
+   * job is a unit of work inside a run, on providers that have them.
+   *
+   * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+   * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+   * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+   * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+   * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+   * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+   * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+   * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
+   *
+   * CI values sent here are stored on the diff scan only, not on its full
+   * scans.
+   *
    * This endpoint consumes 1 unit of your quota.
    *
    * This endpoint requires the following org token scopes:
@@ -18331,11 +18468,61 @@ export interface operations {
         /**
          * Set to "redirect" to receive a 302 redirect to the existing diff scan
          * instead of a 409 error when a duplicate is detected. Set to "update"
-         * to apply the supplied external_href to the existing diff scan and
-         * receive it in a 200 response; when external_href is omitted, the
-         * existing value is left untouched.
+         * to update the existing diff scan and receive it in a 200 response. A
+         * supplied external_href replaces the stored one; when omitted, the
+         * stored one is left as it is. The ci_* params replace the stored CI
+         * values as a set: sending any of them overwrites every stored CI
+         * value, and omitted ones are cleared. Sending none, or only empty
+         * values, leaves the stored CI values as they are.
          */
         on_duplicate?: string
+        /**
+         * CI provider of the run that created the scan: one of github_actions,
+         * gitlab_ci, jenkins, circleci, azure_pipelines, buildkite,
+         * bitbucket_pipelines, other. Use "other" for providers not listed.
+         */
+        ci_provider?:
+          | 'github_actions'
+          | 'gitlab_ci'
+          | 'jenkins'
+          | 'circleci'
+          | 'azure_pipelines'
+          | 'buildkite'
+          | 'bitbucket_pipelines'
+          | 'other'
+        /**
+         * What started the CI run: one of pull_request, push, schedule, manual,
+         * other. Use "other" for triggers not listed.
+         */
+        ci_trigger?: 'pull_request' | 'push' | 'schedule' | 'manual' | 'other'
+        /**
+         * Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins
+         * job. 256 characters or less.
+         */
+        ci_pipeline_name?: string
+        /**
+         * Run number of the pipeline, e.g. the Jenkins build number or the
+         * GitHub Actions run number. 64 characters or less.
+         */
+        ci_pipeline_number?: string
+        /**
+         * Link to the pipeline run. Must be an http or https URL of 2048
+         * characters or less, without a username or password. Shown as a link,
+         * never fetched.
+         */
+        ci_pipeline_url?: string
+        /**
+         * Job within the pipeline run, e.g. the GitHub Actions job. Leave empty
+         * when the provider has no separate jobs, as with Jenkins. 256
+         * characters or less.
+         */
+        ci_job_name?: string
+        /**
+         * Link to the job. Must be an http or https URL of 2048 characters or
+         * less, without a username or password. Shown as a link, never
+         * fetched.
+         */
+        ci_job_url?: string
       }
       path: {
         /**
@@ -18347,8 +18534,8 @@ export interface operations {
     responses: {
       /**
        * The existing diff scan when on_duplicate=update is set and a duplicate
-       * is detected. If external_href was supplied, it has been applied to the
-       * diff scan.
+       * is detected, with the supplied external_href and ci_* params applied as
+       * described for on_duplicate.
        */
       200: {
         content: {
@@ -18517,6 +18704,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Link to the diff scan report in the Socket dashboard.
                *
@@ -18705,6 +18939,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Link to the diff scan report in the Socket dashboard.
                *
@@ -18895,6 +19176,53 @@ export interface operations {
                */
               merge: boolean
               /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
+              /**
                * Link to the diff scan report in the Socket dashboard.
                *
                * @default
@@ -18993,6 +19321,24 @@ export interface operations {
          * socket_basics).
          */
         scan_type?: string
+        /**
+         * A CI trigger to filter full-scans by. Scans created outside CI never
+         * match.
+         */
+        ci_trigger?: 'pull_request' | 'push' | 'schedule' | 'manual' | 'other'
+        /**
+         * A CI provider to filter full-scans by. Scans created outside CI never
+         * match.
+         */
+        ci_provider?:
+          | 'github_actions'
+          | 'gitlab_ci'
+          | 'jenkins'
+          | 'circleci'
+          | 'azure_pipelines'
+          | 'buildkite'
+          | 'bitbucket_pipelines'
+          | 'other'
         /**
          * Set to true to only return full scans whose immutable result is still
          * cached and can be retrieved without triggering a rescan. The marker
@@ -19107,6 +19453,53 @@ export interface operations {
                */
               scan_type?: string | null
               /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci,
+               * azure_pipelines, buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider?: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger?: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name?: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number?: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url?: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name?: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url?: string | null
+              /**
                * The current processing status of the SBOM.
                *
                * @default pending
@@ -19181,6 +19574,26 @@ export interface operations {
    * - `scan_type` (optional): The type of scan to perform. Defaults to 'socket'.
    *   Must be 32 characters or less. Used for categorizing multiple SBOM heads
    *   per repository branch.
+   *
+   * **CI context**
+   *
+   * Set the `ci_*` values to record the CI run that created the scan. They are
+   * all optional, and an empty value counts as omitted. Socket shows the run on
+   * the scan page.
+   *
+   * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+   * on other providers. Each run of a pipeline has its own number and URL. A
+   * job is a unit of work inside a run, on providers that have them.
+   *
+   * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+   * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+   * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+   * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+   * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+   * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+   * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+   * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
    *
    * This endpoint consumes 1 unit of your quota.
    *
@@ -19293,6 +19706,53 @@ export interface operations {
          * repository branch.
          */
         scan_type?: string
+        /**
+         * CI provider of the run that created the scan: one of github_actions,
+         * gitlab_ci, jenkins, circleci, azure_pipelines, buildkite,
+         * bitbucket_pipelines, other. Use "other" for providers not listed.
+         */
+        ci_provider?:
+          | 'github_actions'
+          | 'gitlab_ci'
+          | 'jenkins'
+          | 'circleci'
+          | 'azure_pipelines'
+          | 'buildkite'
+          | 'bitbucket_pipelines'
+          | 'other'
+        /**
+         * What started the CI run: one of pull_request, push, schedule, manual,
+         * other. Use "other" for triggers not listed.
+         */
+        ci_trigger?: 'pull_request' | 'push' | 'schedule' | 'manual' | 'other'
+        /**
+         * Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins
+         * job. 256 characters or less.
+         */
+        ci_pipeline_name?: string
+        /**
+         * Run number of the pipeline, e.g. the Jenkins build number or the
+         * GitHub Actions run number. 64 characters or less.
+         */
+        ci_pipeline_number?: string
+        /**
+         * Link to the pipeline run. Must be an http or https URL of 2048
+         * characters or less, without a username or password. Shown as a link,
+         * never fetched.
+         */
+        ci_pipeline_url?: string
+        /**
+         * Job within the pipeline run, e.g. the GitHub Actions job. Leave empty
+         * when the provider has no separate jobs, as with Jenkins. 256
+         * characters or less.
+         */
+        ci_job_name?: string
+        /**
+         * Link to the job. Must be an http or https URL of 2048 characters or
+         * less, without a username or password. Shown as a link, never
+         * fetched.
+         */
+        ci_job_url?: string
       }
       path: {
         /**
@@ -19405,6 +19865,53 @@ export interface operations {
              */
             scan_type?: string | null
             /**
+             * CI provider of the run that created the scan: one of
+             * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+             * buildkite, bitbucket_pipelines, other.
+             *
+             * @default
+             */
+            ci_provider?: string | null
+            /**
+             * What started the CI run: one of pull_request, push, schedule,
+             * manual, other.
+             *
+             * @default
+             */
+            ci_trigger?: string | null
+            /**
+             * Name of the pipeline, e.g. the GitHub Actions workflow or the
+             * Jenkins job.
+             *
+             * @default
+             */
+            ci_pipeline_name?: string | null
+            /**
+             * Run number of the pipeline, e.g. the Jenkins build number or the
+             * GitHub Actions run number.
+             *
+             * @default
+             */
+            ci_pipeline_number?: string | null
+            /**
+             * Link to the pipeline run.
+             *
+             * @default
+             */
+            ci_pipeline_url?: string | null
+            /**
+             * Job within the pipeline run, e.g. the GitHub Actions job.
+             *
+             * @default
+             */
+            ci_job_name?: string | null
+            /**
+             * Link to the job.
+             *
+             * @default
+             */
+            ci_job_url?: string | null
+            /**
              * The current processing status of the SBOM.
              *
              * @default pending
@@ -19452,6 +19959,26 @@ export interface operations {
    * created by this endpoint have no default branch until
    * `make_default_branch=true` sets one, and `set_as_pending_head` is ignored
    * on other branches.
+   *
+   * **CI context**
+   *
+   * Set the `ci_*` values to record the CI run that created the scan. They are
+   * all optional, and an empty value counts as omitted. Socket shows the run on
+   * the scan page.
+   *
+   * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+   * on other providers. Each run of a pipeline has its own number and URL. A
+   * job is a unit of work inside a run, on providers that have them.
+   *
+   * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+   * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+   * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+   * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+   * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+   * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+   * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+   * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
    *
    * This endpoint consumes 1 unit of your quota.
    *
@@ -19564,6 +20091,53 @@ export interface operations {
          * repository branch.
          */
         scan_type?: string
+        /**
+         * CI provider of the run that created the scan: one of github_actions,
+         * gitlab_ci, jenkins, circleci, azure_pipelines, buildkite,
+         * bitbucket_pipelines, other. Use "other" for providers not listed.
+         */
+        ci_provider?:
+          | 'github_actions'
+          | 'gitlab_ci'
+          | 'jenkins'
+          | 'circleci'
+          | 'azure_pipelines'
+          | 'buildkite'
+          | 'bitbucket_pipelines'
+          | 'other'
+        /**
+         * What started the CI run: one of pull_request, push, schedule, manual,
+         * other. Use "other" for triggers not listed.
+         */
+        ci_trigger?: 'pull_request' | 'push' | 'schedule' | 'manual' | 'other'
+        /**
+         * Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins
+         * job. 256 characters or less.
+         */
+        ci_pipeline_name?: string
+        /**
+         * Run number of the pipeline, e.g. the Jenkins build number or the
+         * GitHub Actions run number. 64 characters or less.
+         */
+        ci_pipeline_number?: string
+        /**
+         * Link to the pipeline run. Must be an http or https URL of 2048
+         * characters or less, without a username or password. Shown as a link,
+         * never fetched.
+         */
+        ci_pipeline_url?: string
+        /**
+         * Job within the pipeline run, e.g. the GitHub Actions job. Leave empty
+         * when the provider has no separate jobs, as with Jenkins. 256
+         * characters or less.
+         */
+        ci_job_name?: string
+        /**
+         * Link to the job. Must be an http or https URL of 2048 characters or
+         * less, without a username or password. Shown as a link, never
+         * fetched.
+         */
+        ci_job_url?: string
       }
       path: {
         /**
@@ -19675,6 +20249,53 @@ export interface operations {
              * @default
              */
             scan_type?: string | null
+            /**
+             * CI provider of the run that created the scan: one of
+             * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+             * buildkite, bitbucket_pipelines, other.
+             *
+             * @default
+             */
+            ci_provider?: string | null
+            /**
+             * What started the CI run: one of pull_request, push, schedule,
+             * manual, other.
+             *
+             * @default
+             */
+            ci_trigger?: string | null
+            /**
+             * Name of the pipeline, e.g. the GitHub Actions workflow or the
+             * Jenkins job.
+             *
+             * @default
+             */
+            ci_pipeline_name?: string | null
+            /**
+             * Run number of the pipeline, e.g. the Jenkins build number or the
+             * GitHub Actions run number.
+             *
+             * @default
+             */
+            ci_pipeline_number?: string | null
+            /**
+             * Link to the pipeline run.
+             *
+             * @default
+             */
+            ci_pipeline_url?: string | null
+            /**
+             * Job within the pipeline run, e.g. the GitHub Actions job.
+             *
+             * @default
+             */
+            ci_job_name?: string | null
+            /**
+             * Link to the job.
+             *
+             * @default
+             */
+            ci_job_url?: string | null
             /**
              * The current processing status of the SBOM.
              *
@@ -20249,6 +20870,29 @@ export interface operations {
    * The maximum number of files you can upload at a time is 10000 and each file
    * can be no bigger than 268 MB.
    *
+   * **CI context**
+   *
+   * Set the `ci_*` values to record the CI run that created the scan. They are
+   * all optional, and an empty value counts as omitted. Socket shows the run on
+   * the scan page.
+   *
+   * A pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent
+   * on other providers. Each run of a pipeline has its own number and URL. A
+   * job is a unit of work inside a run, on providers that have them.
+   *
+   * | Field                | Jenkins                                                                       | GitHub Actions                                                                                                                                                                |
+   * | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   * | `ci_provider`        | `jenkins`                                                                     | `github_actions`                                                                                                                                                              |
+   * | `ci_trigger`         | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual`                                                                 |
+   * | `ci_pipeline_name`   | `$JOB_NAME`, e.g. `payments-service/main`                                     | `$GITHUB_WORKFLOW`, e.g. `CI`                                                                                                                                                 |
+   * | `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423`                                                  | `$GITHUB_RUN_NUMBER`, e.g. `87`                                                                                                                                               |
+   * | `ci_pipeline_url`    | `$BUILD_URL`                                                                  | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT`                                                                              |
+   * | `ci_job_name`        | Leave empty                                                                   | `$GITHUB_JOB`, e.g. `socket-scan`                                                                                                                                             |
+   * | `ci_job_url`         | Leave empty                                                                   | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |
+   *
+   * CI values sent here are stored on the diff scan only, not on its full
+   * scans.
+   *
    * This endpoint consumes 1 unit of your quota.
    *
    * This endpoint requires the following org token scopes:
@@ -20351,6 +20995,53 @@ export interface operations {
          * The workspace of the repository.
          */
         workspace?: string
+        /**
+         * CI provider of the run that created the scan: one of github_actions,
+         * gitlab_ci, jenkins, circleci, azure_pipelines, buildkite,
+         * bitbucket_pipelines, other. Use "other" for providers not listed.
+         */
+        ci_provider?:
+          | 'github_actions'
+          | 'gitlab_ci'
+          | 'jenkins'
+          | 'circleci'
+          | 'azure_pipelines'
+          | 'buildkite'
+          | 'bitbucket_pipelines'
+          | 'other'
+        /**
+         * What started the CI run: one of pull_request, push, schedule, manual,
+         * other. Use "other" for triggers not listed.
+         */
+        ci_trigger?: 'pull_request' | 'push' | 'schedule' | 'manual' | 'other'
+        /**
+         * Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins
+         * job. 256 characters or less.
+         */
+        ci_pipeline_name?: string
+        /**
+         * Run number of the pipeline, e.g. the Jenkins build number or the
+         * GitHub Actions run number. 64 characters or less.
+         */
+        ci_pipeline_number?: string
+        /**
+         * Link to the pipeline run. Must be an http or https URL of 2048
+         * characters or less, without a username or password. Shown as a link,
+         * never fetched.
+         */
+        ci_pipeline_url?: string
+        /**
+         * Job within the pipeline run, e.g. the GitHub Actions job. Leave empty
+         * when the provider has no separate jobs, as with Jenkins. 256
+         * characters or less.
+         */
+        ci_job_name?: string
+        /**
+         * Link to the job. Must be an http or https URL of 2048 characters or
+         * less, without a username or password. Shown as a link, never
+         * fetched.
+         */
+        ci_job_url?: string
       }
       path: {
         /**
@@ -20541,6 +21232,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Link to the diff scan report in the Socket dashboard.
                *
@@ -22572,6 +23310,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Link to the diff scan report in the Socket dashboard.
                *
@@ -27366,6 +28151,53 @@ export interface operations {
                */
               merge: boolean
               /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
+              /**
                * Link to the diff scan report in the Socket dashboard.
                *
                * @default
@@ -27677,6 +28509,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+               * buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Link to the diff scan report in the Socket dashboard.
                *
@@ -28519,6 +29398,53 @@ export interface operations {
              * @default
              */
             scan_type?: string | null
+            /**
+             * CI provider of the run that created the scan: one of
+             * github_actions, gitlab_ci, jenkins, circleci, azure_pipelines,
+             * buildkite, bitbucket_pipelines, other.
+             *
+             * @default
+             */
+            ci_provider?: string | null
+            /**
+             * What started the CI run: one of pull_request, push, schedule,
+             * manual, other.
+             *
+             * @default
+             */
+            ci_trigger?: string | null
+            /**
+             * Name of the pipeline, e.g. the GitHub Actions workflow or the
+             * Jenkins job.
+             *
+             * @default
+             */
+            ci_pipeline_name?: string | null
+            /**
+             * Run number of the pipeline, e.g. the Jenkins build number or the
+             * GitHub Actions run number.
+             *
+             * @default
+             */
+            ci_pipeline_number?: string | null
+            /**
+             * Link to the pipeline run.
+             *
+             * @default
+             */
+            ci_pipeline_url?: string | null
+            /**
+             * Job within the pipeline run, e.g. the GitHub Actions job.
+             *
+             * @default
+             */
+            ci_job_name?: string | null
+            /**
+             * Link to the job.
+             *
+             * @default
+             */
+            ci_job_url?: string | null
             /**
              * The current processing status of the SBOM.
              *
@@ -35078,6 +36004,53 @@ export interface operations {
                * @default false
                */
               merge: boolean
+              /**
+               * CI provider of the run that created the scan: one of
+               * github_actions, gitlab_ci, jenkins, circleci,
+               * azure_pipelines, buildkite, bitbucket_pipelines, other.
+               *
+               * @default
+               */
+              ci_provider: string | null
+              /**
+               * What started the CI run: one of pull_request, push, schedule,
+               * manual, other.
+               *
+               * @default
+               */
+              ci_trigger: string | null
+              /**
+               * Name of the pipeline, e.g. the GitHub Actions workflow or the
+               * Jenkins job.
+               *
+               * @default
+               */
+              ci_pipeline_name: string | null
+              /**
+               * Run number of the pipeline, e.g. the Jenkins build number or
+               * the GitHub Actions run number.
+               *
+               * @default
+               */
+              ci_pipeline_number: string | null
+              /**
+               * Link to the pipeline run.
+               *
+               * @default
+               */
+              ci_pipeline_url: string | null
+              /**
+               * Job within the pipeline run, e.g. the GitHub Actions job.
+               *
+               * @default
+               */
+              ci_job_name: string | null
+              /**
+               * Link to the job.
+               *
+               * @default
+               */
+              ci_job_url: string | null
               /**
                * Whether the immutable diff scan result is still available in
                * the cache and can be retrieved without triggering a rescan.

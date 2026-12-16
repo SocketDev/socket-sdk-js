@@ -3153,6 +3153,12 @@
                             "description": "",
                             "default": "critical"
                           },
+                          "svdId": {
+                            "type": "string",
+                            "description": "Socket Vulnerability Database identifier (e.g., svd-5649cc74-444b-4ee7-9db9-7399a383354f)",
+                            "default": "",
+                            "nullable": true
+                          },
                           "title": {
                             "type": "string",
                             "description": "",
@@ -3271,6 +3277,7 @@
                           "ghsaId",
                           "kevs",
                           "severity",
+                          "svdId",
                           "title",
                           "url",
                           "vulnerableVersionRange"
@@ -3383,6 +3390,12 @@
                             "description": "",
                             "default": "critical"
                           },
+                          "svdId": {
+                            "type": "string",
+                            "description": "Socket Vulnerability Database identifier (e.g., svd-5649cc74-444b-4ee7-9db9-7399a383354f)",
+                            "default": "",
+                            "nullable": true
+                          },
                           "title": {
                             "type": "string",
                             "description": "",
@@ -3501,6 +3514,7 @@
                           "ghsaId",
                           "kevs",
                           "severity",
+                          "svdId",
                           "title",
                           "url",
                           "vulnerableVersionRange"
@@ -3613,6 +3627,12 @@
                             "description": "",
                             "default": "critical"
                           },
+                          "svdId": {
+                            "type": "string",
+                            "description": "Socket Vulnerability Database identifier (e.g., svd-5649cc74-444b-4ee7-9db9-7399a383354f)",
+                            "default": "",
+                            "nullable": true
+                          },
                           "title": {
                             "type": "string",
                             "description": "",
@@ -3731,6 +3751,7 @@
                           "ghsaId",
                           "kevs",
                           "severity",
+                          "svdId",
                           "title",
                           "url",
                           "vulnerableVersionRange"
@@ -3843,6 +3864,12 @@
                             "description": "",
                             "default": "critical"
                           },
+                          "svdId": {
+                            "type": "string",
+                            "description": "Socket Vulnerability Database identifier (e.g., svd-5649cc74-444b-4ee7-9db9-7399a383354f)",
+                            "default": "",
+                            "nullable": true
+                          },
                           "title": {
                             "type": "string",
                             "description": "",
@@ -3961,6 +3988,7 @@
                           "ghsaId",
                           "kevs",
                           "severity",
+                          "svdId",
                           "title",
                           "url",
                           "vulnerableVersionRange"
@@ -24476,7 +24504,81 @@
             "name": "on_duplicate",
             "in": "query",
             "required": false,
-            "description": "Set to \"redirect\" to receive a 302 redirect to the existing diff scan instead of a 409 error when a duplicate is detected. Set to \"update\" to apply the supplied external_href to the existing diff scan and receive it in a 200 response; when external_href is omitted, the existing value is left untouched.",
+            "description": "Set to \"redirect\" to receive a 302 redirect to the existing diff scan instead of a 409 error when a duplicate is detected. Set to \"update\" to update the existing diff scan and receive it in a 200 response. A supplied external_href replaces the stored one; when omitted, the stored one is left as it is. The ci_* params replace the stored CI values as a set: sending any of them overwrites every stored CI value, and omitted ones are cleared. Sending none, or only empty values, leaves the stored CI values as they are.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_provider",
+            "in": "query",
+            "required": false,
+            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other. Use \"other\" for providers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github_actions",
+                "gitlab_ci",
+                "jenkins",
+                "circleci",
+                "azure_pipelines",
+                "buildkite",
+                "bitbucket_pipelines",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "ci_trigger",
+            "in": "query",
+            "required": false,
+            "description": "What started the CI run: one of pull_request, push, schedule, manual, other. Use \"other\" for triggers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": ["pull_request", "push", "schedule", "manual", "other"]
+            }
+          },
+          {
+            "name": "ci_pipeline_name",
+            "in": "query",
+            "required": false,
+            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_number",
+            "in": "query",
+            "required": false,
+            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number. 64 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the pipeline run. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_name",
+            "in": "query",
+            "required": false,
+            "description": "Job within the pipeline run, e.g. the GitHub Actions job. Leave empty when the provider has no separate jobs, as with Jenkins. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the job. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
             "schema": {
               "type": "string"
             }
@@ -24490,7 +24592,7 @@
             "basicAuth": ["diff-scans:create", "full-scans:list"]
           }
         ],
-        "description": "Create a diff scan from two existing full scan IDs. The full scans must be in the same repository.\nReturns metadata about the diff scan. Once the diff scan is created, fetch the diff scan from\nthe [api_url](/reference/getDiffScanById) URL to get the contents of the diff.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n      - diff-scans:create\n- full-scans:list",
+        "description": "Create a diff scan from two existing full scan IDs. The full scans must be in the same repository.\nReturns metadata about the diff scan. Once the diff scan is created, fetch the diff scan from\nthe [api_url](/reference/getDiffScanById) URL to get the contents of the diff.\n\n**CI context**\n\nSet the `ci_*` values to record the CI run that created the scan. They are all optional, and an empty value counts as omitted. Socket shows the run on the scan page.\n\nA pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent on other providers. Each run of a pipeline has its own number and URL. A job is a unit of work inside a run, on providers that have them.\n\n| Field | Jenkins | GitHub Actions |\n| --- | --- | --- |\n| `ci_provider` | `jenkins` | `github_actions` |\n| `ci_trigger` | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual` |\n| `ci_pipeline_name` | `$JOB_NAME`, e.g. `payments-service/main` | `$GITHUB_WORKFLOW`, e.g. `CI` |\n| `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423` | `$GITHUB_RUN_NUMBER`, e.g. `87` |\n| `ci_pipeline_url` | `$BUILD_URL` | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT` |\n| `ci_job_name` | Leave empty | `$GITHUB_JOB`, e.g. `socket-scan` |\n| `ci_job_url` | Leave empty | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |\n\nCI values sent here are stored on the diff scan only, not on its full scans.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n      - diff-scans:create\n- full-scans:list",
         "responses": {
           "200": {
             "content": {
@@ -24753,6 +24855,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -24770,6 +24914,13 @@
                         "after_full_scan",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -24786,7 +24937,7 @@
                 }
               }
             },
-            "description": "The existing diff scan when on_duplicate=update is set and a duplicate is detected. If external_href was supplied, it has been applied to the diff scan."
+            "description": "The existing diff scan when on_duplicate=update is set and a duplicate is detected, with the supplied external_href and ci_* params applied as described for on_duplicate."
           },
           "201": {
             "content": {
@@ -25049,6 +25200,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -25066,6 +25259,13 @@
                         "after_full_scan",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -25345,6 +25545,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -25362,6 +25604,13 @@
                         "after_full_scan",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -25575,6 +25824,80 @@
               "type": "string",
               "default": "socket"
             }
+          },
+          {
+            "name": "ci_provider",
+            "in": "query",
+            "required": false,
+            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other. Use \"other\" for providers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github_actions",
+                "gitlab_ci",
+                "jenkins",
+                "circleci",
+                "azure_pipelines",
+                "buildkite",
+                "bitbucket_pipelines",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "ci_trigger",
+            "in": "query",
+            "required": false,
+            "description": "What started the CI run: one of pull_request, push, schedule, manual, other. Use \"other\" for triggers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": ["pull_request", "push", "schedule", "manual", "other"]
+            }
+          },
+          {
+            "name": "ci_pipeline_name",
+            "in": "query",
+            "required": false,
+            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_number",
+            "in": "query",
+            "required": false,
+            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number. 64 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the pipeline run. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_name",
+            "in": "query",
+            "required": false,
+            "description": "Job within the pipeline run, e.g. the GitHub Actions job. Leave empty when the provider has no separate jobs, as with Jenkins. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the job. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -25606,7 +25929,7 @@
             "basicAuth": ["full-scans:create"]
           }
         ],
-        "description": "Create a full scan from a set of package manifest files. Returns a full scan including all SBOM artifacts.\n\nTo get a list of supported filetypes that can be uploaded in a full-scan, see the [Get supported file types](/reference/getsupportedfiles) endpoint.\n\nThe maximum number of files you can upload at a time is 10000 and each file can be no bigger than 268 MB.\n\nTo make a scan's alerts show up in notifications and the main dashboard, pass these query parameters:\n\n- `branch`: the repo's default branch, e.g. `main`\n- `make_default_branch=true`\n- `set_as_pending_head=true`\n\nWithout them, the scan's alerts only appear in its own report. Repos created by this endpoint have no default branch until `make_default_branch=true` sets one, and `set_as_pending_head` is ignored on other branches.\n\n**Query Parameters:**\n- `scan_type` (optional): The type of scan to perform. Defaults to 'socket'. Must be 32 characters or less. Used for categorizing multiple SBOM heads per repository branch.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:create",
+        "description": "Create a full scan from a set of package manifest files. Returns a full scan including all SBOM artifacts.\n\nTo get a list of supported filetypes that can be uploaded in a full-scan, see the [Get supported file types](/reference/getsupportedfiles) endpoint.\n\nThe maximum number of files you can upload at a time is 10000 and each file can be no bigger than 268 MB.\n\nTo make a scan's alerts show up in notifications and the main dashboard, pass these query parameters:\n\n- `branch`: the repo's default branch, e.g. `main`\n- `make_default_branch=true`\n- `set_as_pending_head=true`\n\nWithout them, the scan's alerts only appear in its own report. Repos created by this endpoint have no default branch until `make_default_branch=true` sets one, and `set_as_pending_head` is ignored on other branches.\n\n**Query Parameters:**\n- `scan_type` (optional): The type of scan to perform. Defaults to 'socket'. Must be 32 characters or less. Used for categorizing multiple SBOM heads per repository branch.\n\n**CI context**\n\nSet the `ci_*` values to record the CI run that created the scan. They are all optional, and an empty value counts as omitted. Socket shows the run on the scan page.\n\nA pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent on other providers. Each run of a pipeline has its own number and URL. A job is a unit of work inside a run, on providers that have them.\n\n| Field | Jenkins | GitHub Actions |\n| --- | --- | --- |\n| `ci_provider` | `jenkins` | `github_actions` |\n| `ci_trigger` | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual` |\n| `ci_pipeline_name` | `$JOB_NAME`, e.g. `payments-service/main` | `$GITHUB_WORKFLOW`, e.g. `CI` |\n| `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423` | `$GITHUB_RUN_NUMBER`, e.g. `87` |\n| `ci_pipeline_url` | `$BUILD_URL` | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT` |\n| `ci_job_name` | Leave empty | `$GITHUB_JOB`, e.g. `socket-scan` |\n| `ci_job_url` | Leave empty | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:create",
         "responses": {
           "201": {
             "content": {
@@ -25743,6 +26066,48 @@
                     "scan_type": {
                       "type": "string",
                       "description": "",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_provider": {
+                      "type": "string",
+                      "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_trigger": {
+                      "type": "string",
+                      "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_name": {
+                      "type": "string",
+                      "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_number": {
+                      "type": "string",
+                      "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_url": {
+                      "type": "string",
+                      "description": "Link to the pipeline run.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_name": {
+                      "type": "string",
+                      "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_url": {
+                      "type": "string",
+                      "description": "Link to the job.",
                       "default": "",
                       "nullable": true
                     },
@@ -25929,6 +26294,35 @@
             }
           },
           {
+            "name": "ci_trigger",
+            "in": "query",
+            "required": false,
+            "description": "A CI trigger to filter full-scans by. Scans created outside CI never match.",
+            "schema": {
+              "type": "string",
+              "enum": ["pull_request", "push", "schedule", "manual", "other"]
+            }
+          },
+          {
+            "name": "ci_provider",
+            "in": "query",
+            "required": false,
+            "description": "A CI provider to filter full-scans by. Scans created outside CI never match.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github_actions",
+                "gitlab_ci",
+                "jenkins",
+                "circleci",
+                "azure_pipelines",
+                "buildkite",
+                "bitbucket_pipelines",
+                "other"
+              ]
+            }
+          },
+          {
             "name": "has_cached_result",
             "in": "query",
             "required": false,
@@ -26091,6 +26485,48 @@
                           "scan_type": {
                             "type": "string",
                             "description": "",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_provider": {
+                            "type": "string",
+                            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_trigger": {
+                            "type": "string",
+                            "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_name": {
+                            "type": "string",
+                            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_number": {
+                            "type": "string",
+                            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_url": {
+                            "type": "string",
+                            "description": "Link to the pipeline run.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_job_name": {
+                            "type": "string",
+                            "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_job_url": {
+                            "type": "string",
+                            "description": "Link to the job.",
                             "default": "",
                             "nullable": true
                           },
@@ -26334,6 +26770,80 @@
               "type": "string",
               "default": "socket"
             }
+          },
+          {
+            "name": "ci_provider",
+            "in": "query",
+            "required": false,
+            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other. Use \"other\" for providers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github_actions",
+                "gitlab_ci",
+                "jenkins",
+                "circleci",
+                "azure_pipelines",
+                "buildkite",
+                "bitbucket_pipelines",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "ci_trigger",
+            "in": "query",
+            "required": false,
+            "description": "What started the CI run: one of pull_request, push, schedule, manual, other. Use \"other\" for triggers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": ["pull_request", "push", "schedule", "manual", "other"]
+            }
+          },
+          {
+            "name": "ci_pipeline_name",
+            "in": "query",
+            "required": false,
+            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_number",
+            "in": "query",
+            "required": false,
+            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number. 64 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the pipeline run. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_name",
+            "in": "query",
+            "required": false,
+            "description": "Job within the pipeline run, e.g. the GitHub Actions job. Leave empty when the provider has no separate jobs, as with Jenkins. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the job. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -26365,7 +26875,7 @@
             "basicAuth": ["full-scans:create"]
           }
         ],
-        "description": "Create a full scan by uploading one or more archives. Supported archive formats include **.tar**, **.tar.gz/.tgz**, and **.zip**.\n\nEach uploaded archive is extracted server-side and any supported manifest files (like package.json, package-lock.json, pnpm-lock.yaml, etc.) are ingested for the scan. If you upload multiple archives in a single request, the manifests from every archive are merged into one full scan. The response includes any files that were ignored.\n\nAcross all parts in one request, archive extraction is limited to 10000 entries and 256 MiB of decompressed/stored data. Archive entries count toward the limit before filtering or deduplication; directory entries do not count. Exceeding either limit returns HTTP 413.\n\nTo make a scan's alerts show up in notifications and the main dashboard, pass these query parameters:\n\n- `branch`: the repo's default branch, e.g. `main`\n- `make_default_branch=true`\n- `set_as_pending_head=true`\n\nWithout them, the scan's alerts only appear in its own report. Repos created by this endpoint have no default branch until `make_default_branch=true` sets one, and `set_as_pending_head` is ignored on other branches.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:create",
+        "description": "Create a full scan by uploading one or more archives. Supported archive formats include **.tar**, **.tar.gz/.tgz**, and **.zip**.\n\nEach uploaded archive is extracted server-side and any supported manifest files (like package.json, package-lock.json, pnpm-lock.yaml, etc.) are ingested for the scan. If you upload multiple archives in a single request, the manifests from every archive are merged into one full scan. The response includes any files that were ignored.\n\nAcross all parts in one request, archive extraction is limited to 10000 entries and 256 MiB of decompressed/stored data. Archive entries count toward the limit before filtering or deduplication; directory entries do not count. Exceeding either limit returns HTTP 413.\n\nTo make a scan's alerts show up in notifications and the main dashboard, pass these query parameters:\n\n- `branch`: the repo's default branch, e.g. `main`\n- `make_default_branch=true`\n- `set_as_pending_head=true`\n\nWithout them, the scan's alerts only appear in its own report. Repos created by this endpoint have no default branch until `make_default_branch=true` sets one, and `set_as_pending_head` is ignored on other branches.\n\n**CI context**\n\nSet the `ci_*` values to record the CI run that created the scan. They are all optional, and an empty value counts as omitted. Socket shows the run on the scan page.\n\nA pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent on other providers. Each run of a pipeline has its own number and URL. A job is a unit of work inside a run, on providers that have them.\n\n| Field | Jenkins | GitHub Actions |\n| --- | --- | --- |\n| `ci_provider` | `jenkins` | `github_actions` |\n| `ci_trigger` | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual` |\n| `ci_pipeline_name` | `$JOB_NAME`, e.g. `payments-service/main` | `$GITHUB_WORKFLOW`, e.g. `CI` |\n| `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423` | `$GITHUB_RUN_NUMBER`, e.g. `87` |\n| `ci_pipeline_url` | `$BUILD_URL` | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT` |\n| `ci_job_name` | Leave empty | `$GITHUB_JOB`, e.g. `socket-scan` |\n| `ci_job_url` | Leave empty | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n- full-scans:create",
         "responses": {
           "201": {
             "content": {
@@ -26502,6 +27012,48 @@
                     "scan_type": {
                       "type": "string",
                       "description": "",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_provider": {
+                      "type": "string",
+                      "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_trigger": {
+                      "type": "string",
+                      "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_name": {
+                      "type": "string",
+                      "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_number": {
+                      "type": "string",
+                      "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_url": {
+                      "type": "string",
+                      "description": "Link to the pipeline run.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_name": {
+                      "type": "string",
+                      "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_url": {
+                      "type": "string",
+                      "description": "Link to the job.",
                       "default": "",
                       "nullable": true
                     },
@@ -27362,6 +27914,80 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ci_provider",
+            "in": "query",
+            "required": false,
+            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other. Use \"other\" for providers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github_actions",
+                "gitlab_ci",
+                "jenkins",
+                "circleci",
+                "azure_pipelines",
+                "buildkite",
+                "bitbucket_pipelines",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "ci_trigger",
+            "in": "query",
+            "required": false,
+            "description": "What started the CI run: one of pull_request, push, schedule, manual, other. Use \"other\" for triggers not listed.",
+            "schema": {
+              "type": "string",
+              "enum": ["pull_request", "push", "schedule", "manual", "other"]
+            }
+          },
+          {
+            "name": "ci_pipeline_name",
+            "in": "query",
+            "required": false,
+            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_number",
+            "in": "query",
+            "required": false,
+            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number. 64 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_pipeline_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the pipeline run. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_name",
+            "in": "query",
+            "required": false,
+            "description": "Job within the pipeline run, e.g. the GitHub Actions job. Leave empty when the provider has no separate jobs, as with Jenkins. 256 characters or less.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_job_url",
+            "in": "query",
+            "required": false,
+            "description": "Link to the job. Must be an http or https URL of 2048 characters or less, without a username or password. Shown as a link, never fetched.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -27397,7 +28023,7 @@
             "basicAuth": ["repo:list", "diff-scans:create", "full-scans:create"]
           }
         ],
-        "description": "Create a diff scan between the repository's current HEAD full scan and a new full scan from uploaded manifest files.\nReturns metadata about the diff scan. Once the diff scan is created, fetch the diff scan from\nthe [api_url](/reference/getDiffScanById) URL to get the contents of the diff.\n\nThe maximum number of files you can upload at a time is 10000 and each file can be no bigger than 268 MB.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n      - repo:list\n- diff-scans:create\n- full-scans:create",
+        "description": "Create a diff scan between the repository's current HEAD full scan and a new full scan from uploaded manifest files.\nReturns metadata about the diff scan. Once the diff scan is created, fetch the diff scan from\nthe [api_url](/reference/getDiffScanById) URL to get the contents of the diff.\n\nThe maximum number of files you can upload at a time is 10000 and each file can be no bigger than 268 MB.\n\n**CI context**\n\nSet the `ci_*` values to record the CI run that created the scan. They are all optional, and an empty value counts as omitted. Socket shows the run on the scan page.\n\nA pipeline is a GitHub Actions workflow, a Jenkins job, or the equivalent on other providers. Each run of a pipeline has its own number and URL. A job is a unit of work inside a run, on providers that have them.\n\n| Field | Jenkins | GitHub Actions |\n| --- | --- | --- |\n| `ci_provider` | `jenkins` | `github_actions` |\n| `ci_trigger` | `pull_request` for multibranch pull request builds, where `$CHANGE_ID` is set | From `$GITHUB_EVENT_NAME`: `pull_request`, `push` and `schedule` as they are, `workflow_dispatch` as `manual` |\n| `ci_pipeline_name` | `$JOB_NAME`, e.g. `payments-service/main` | `$GITHUB_WORKFLOW`, e.g. `CI` |\n| `ci_pipeline_number` | `$BUILD_NUMBER`, e.g. `1423` | `$GITHUB_RUN_NUMBER`, e.g. `87` |\n| `ci_pipeline_url` | `$BUILD_URL` | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT` |\n| `ci_job_name` | Leave empty | `$GITHUB_JOB`, e.g. `socket-scan` |\n| `ci_job_url` | Leave empty | `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/<job_id>`. The job ID isn't in the environment, so look it up with the GitHub API or leave this empty. |\n\nCI values sent here are stored on the diff scan only, not on its full scans.\n\nThis endpoint consumes 1 unit of your quota.\n\nThis endpoint requires the following org token scopes:\n      - repo:list\n- diff-scans:create\n- full-scans:create",
         "responses": {
           "201": {
             "content": {
@@ -27660,6 +28286,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -27677,6 +28345,13 @@
                         "after_full_scan",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -30429,6 +31104,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -30502,6 +31219,13 @@
                         "api_url",
                         "artifacts",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -38914,6 +39638,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -38982,6 +39748,13 @@
                         "alert_counts",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "comments",
                         "created_at",
                         "description",
@@ -39354,6 +40127,48 @@
                           "default": false,
                           "description": "True when the diff scan was created for a merge event rather than an open pull request."
                         },
+                        "ci_provider": {
+                          "type": "string",
+                          "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_trigger": {
+                          "type": "string",
+                          "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_name": {
+                          "type": "string",
+                          "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_number": {
+                          "type": "string",
+                          "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_pipeline_url": {
+                          "type": "string",
+                          "description": "Link to the pipeline run.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_name": {
+                          "type": "string",
+                          "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                          "default": "",
+                          "nullable": true
+                        },
+                        "ci_job_url": {
+                          "type": "string",
+                          "description": "Link to the job.",
+                          "default": "",
+                          "nullable": true
+                        },
                         "html_url": {
                           "type": "string",
                           "description": "Link to the diff scan report in the Socket dashboard.",
@@ -39394,6 +40209,13 @@
                         "after_full_scan",
                         "api_url",
                         "before_full_scan",
+                        "ci_job_name",
+                        "ci_job_url",
+                        "ci_pipeline_name",
+                        "ci_pipeline_number",
+                        "ci_pipeline_url",
+                        "ci_provider",
+                        "ci_trigger",
                         "created_at",
                         "description",
                         "external_href",
@@ -40391,6 +41213,48 @@
                     "scan_type": {
                       "type": "string",
                       "description": "",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_provider": {
+                      "type": "string",
+                      "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_trigger": {
+                      "type": "string",
+                      "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_name": {
+                      "type": "string",
+                      "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_number": {
+                      "type": "string",
+                      "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_pipeline_url": {
+                      "type": "string",
+                      "description": "Link to the pipeline run.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_name": {
+                      "type": "string",
+                      "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                      "default": "",
+                      "nullable": true
+                    },
+                    "ci_job_url": {
+                      "type": "string",
+                      "description": "Link to the job.",
                       "default": "",
                       "nullable": true
                     },
@@ -51913,6 +52777,48 @@
                             "default": false,
                             "description": ""
                           },
+                          "ci_provider": {
+                            "type": "string",
+                            "description": "CI provider of the run that created the scan: one of github_actions, gitlab_ci, jenkins, circleci, azure_pipelines, buildkite, bitbucket_pipelines, other.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_trigger": {
+                            "type": "string",
+                            "description": "What started the CI run: one of pull_request, push, schedule, manual, other.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_name": {
+                            "type": "string",
+                            "description": "Name of the pipeline, e.g. the GitHub Actions workflow or the Jenkins job.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_number": {
+                            "type": "string",
+                            "description": "Run number of the pipeline, e.g. the Jenkins build number or the GitHub Actions run number.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_pipeline_url": {
+                            "type": "string",
+                            "description": "Link to the pipeline run.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_job_name": {
+                            "type": "string",
+                            "description": "Job within the pipeline run, e.g. the GitHub Actions job.",
+                            "default": "",
+                            "nullable": true
+                          },
+                          "ci_job_url": {
+                            "type": "string",
+                            "description": "Link to the job.",
+                            "default": "",
+                            "nullable": true
+                          },
                           "has_cached_result": {
                             "type": "boolean",
                             "default": false,
@@ -51935,6 +52841,13 @@
                           "after_full_scan_id",
                           "api_url",
                           "before_full_scan_id",
+                          "ci_job_name",
+                          "ci_job_url",
+                          "ci_pipeline_name",
+                          "ci_pipeline_number",
+                          "ci_pipeline_url",
+                          "ci_provider",
+                          "ci_trigger",
                           "created_at",
                           "description",
                           "external_href",
