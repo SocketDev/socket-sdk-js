@@ -18,9 +18,7 @@ export interface BlobResult {
   binary: boolean
   // Full blob size in bytes, or a lower bound when sizeIsLowerBound is true.
   bytes: number
-  /**
-   * Present and true when `bytes` is a lower bound.
-   */
+  // Present and true when `bytes` is a lower bound.
   sizeIsLowerBound?: boolean | undefined
   contentType: string | undefined
   text: string
@@ -120,13 +118,14 @@ export async function fetchBlob(
   let contentType: string | undefined
   let originalSize: number
 
-  let sizeIsLowerBound = false
+  // null unless the chunked fetch reports a lower-bound size.
+  let sizeIsLowerBound: true | null = null
   if (hash.charCodeAt(0) === 83 /* 'S' */) {
     const chunked = await fetchChunkedBytes(hash, options, maxBytes)
     buf = chunked.bytes
     contentType = undefined
     originalSize = chunked.totalSize
-    sizeIsLowerBound = chunked.sizeIsLowerBound === true
+    sizeIsLowerBound = chunked.sizeIsLowerBound === true ? true : null
   } else {
     const raw = await fetchRawBytes(hash, options)
     buf = raw.bytes
@@ -136,14 +135,14 @@ export async function fetchBlob(
 
   // A lower-bound size means chunks past maxBytes were skipped, so the result
   // is truncated even when that bound equals maxBytes.
-  const truncated = originalSize > maxBytes || sizeIsLowerBound
+  const truncated = originalSize > maxBytes || sizeIsLowerBound === true
   const bodyBytes = buf.length > maxBytes ? buf.subarray(0, maxBytes) : buf
   const decoded = tryDecodeText(bodyBytes)
 
   return {
     binary: decoded === undefined,
     bytes: originalSize,
-    ...(sizeIsLowerBound ? { sizeIsLowerBound: true } : {}),
+    ...(sizeIsLowerBound === true ? { sizeIsLowerBound } : {}),
     contentType,
     text: decoded ?? '',
     truncated,
