@@ -18,9 +18,10 @@ export interface BlobResult {
   binary: boolean
   // Full blob size in bytes, or a lower bound when sizeIsLowerBound is true.
   bytes: number
-  // True when `bytes` is a lower bound (chunks past maxBytes were skipped and
-  // the manifest had no `size`); null when `bytes` is exact.
-  sizeIsLowerBound: boolean | null
+  /**
+   * Present and true when `bytes` is a lower bound.
+   */
+  sizeIsLowerBound?: boolean | undefined
   contentType: string | undefined
   text: string
   truncated: boolean
@@ -142,7 +143,7 @@ export async function fetchBlob(
   return {
     binary: decoded === undefined,
     bytes: originalSize,
-    sizeIsLowerBound: sizeIsLowerBound || null,
+    ...(sizeIsLowerBound ? { sizeIsLowerBound: true } : {}),
     contentType,
     text: decoded ?? '',
     truncated,

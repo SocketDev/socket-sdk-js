@@ -2388,9 +2388,10 @@ interface BlobResult {
   binary: boolean
   // Full blob size in bytes, or a lower bound when sizeIsLowerBound is true.
   bytes: number
-  // True when `bytes` is a lower bound (chunks past maxBytes were skipped and
-  // the manifest had no `size`); null when `bytes` is exact.
-  sizeIsLowerBound: boolean | null
+  /**
+   * Present and true when `bytes` is a lower bound.
+   */
+  sizeIsLowerBound?: boolean | undefined
   contentType: string | undefined
   text: string
   truncated: boolean
@@ -2422,7 +2423,7 @@ type BlobsUploadData = {
 
 #### `ChunkedFetchResult` (type)
 
-Declared in [src/blob.mts](../src/blob.mts#L29).
+Declared in [src/blob.mts](../src/blob.mts#L30).
 
 ```typescript
 interface ChunkedFetchResult {
@@ -2705,7 +2706,7 @@ type ErrorComputingFixValue = Omit<FixAdvisoryReference, 'ghsa'> & {
 
 #### `FetchBlobOptions` (type)
 
-Declared in [src/blob.mts](../src/blob.mts#L41).
+Declared in [src/blob.mts](../src/blob.mts#L42).
 
 ```typescript
 interface FetchBlobOptions {
@@ -4248,7 +4249,7 @@ type QueryParams = Record<string, unknown>
 
 #### `RawFetchResult` (type)
 
-Declared in [src/blob.mts](../src/blob.mts#L65).
+Declared in [src/blob.mts](../src/blob.mts#L66).
 
 ```typescript
 interface RawFetchResult {
@@ -5472,7 +5473,7 @@ function deriveApiV1BaseUrl(baseUrl: string): string | undefined
 
 Fetch a content-addressed blob by hash. Single-blob (`Q`) hashes resolve to one GET; chunked (`S`) hashes are reconstructed from their manifest. Bytes beyond `maxBytes` (default 1 MB) are dropped and `truncated` is set.
 
-Declared in [src/blob.mts](../src/blob.mts#L111).
+Declared in [src/blob.mts](../src/blob.mts#L112).
 
 ```typescript
 async function fetchBlob(
@@ -5485,7 +5486,7 @@ async function fetchBlob(
 
 Resolve an `S`-prefixed chunked blob: fetch the manifest at the `Q`-swapped hash, then fetch the listed chunks and concatenate them. Honors `maxBytes` by stopping at the first chunk past the cap (using the manifest's `offset` array when present, otherwise running totals).
 
-Declared in [src/blob.mts](../src/blob.mts#L158).
+Declared in [src/blob.mts](../src/blob.mts#L159).
 
 ```typescript
 async function fetchChunkedBytes(
@@ -5499,7 +5500,7 @@ async function fetchChunkedBytes(
 
 Single GET against `<baseUrl>/blob/<hash>`. Callers pass an already-resolved hash (manifest hash, chunk hash, or single blob).
 
-Declared in [src/blob.mts](../src/blob.mts#L266).
+Declared in [src/blob.mts](../src/blob.mts#L267).
 
 ```typescript
 async function fetchRawBytes(
@@ -5627,7 +5628,7 @@ async function hashFile(filePath: string): Promise<FileHashResult>
 
 Decode bytes as UTF-8 in fatal mode to detect binary content. Returns undefined when the bytes are not valid UTF-8 or contain a NUL byte, which marks binary content.
 
-Declared in [src/blob.mts](../src/blob.mts#L324).
+Declared in [src/blob.mts](../src/blob.mts#L325).
 
 ```typescript
 function tryDecodeText(bytes: Uint8Array): string | undefined

@@ -71,7 +71,7 @@ describe('fetchBlob single blob', () => {
     expect(result.truncated).toBe(false)
     expect(result.contentType).toBe('text/plain')
     expect(result.bytes).toBe(14)
-    expect(result.sizeIsLowerBound).toBeNull()
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
   })
 
   it('flags binary content (NUL byte) without text', async () => {
@@ -208,7 +208,7 @@ describe('fetchBlob chunked blob', () => {
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 10 })
 
     expect(result).toMatchObject({ text: 'aaabbb', bytes: 6, truncated: false })
-    expect(result.sizeIsLowerBound).toBeNull()
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
   })
 
   it.each([
@@ -227,7 +227,7 @@ describe('fetchBlob chunked blob', () => {
 
     // Unusable offsets: all 3 chunks fetched, so the true size 9 is known.
     expect(result).toMatchObject({ text: 'aaab', bytes: 9, truncated: true })
-    expect(result.sizeIsLowerBound).toBeNull()
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
   })
 })
 
