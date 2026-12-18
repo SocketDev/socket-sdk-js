@@ -163,16 +163,11 @@ describe('fetchBlob chunked blob', () => {
       JSON.stringify({ chunks: [a, b, 'Qskipped'], offset: [0, 3, 6] }),
       true,
     )
-    const fetched: string[] = []
 
-    const result = await fetchBlob(sHash, {
-      baseUrl: HOST,
-      maxBytes: 4,
-      onRequest: url => fetched.push(url),
-    })
+    // Qskipped has no mock, so requesting it would fail the read.
+    const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
 
     expect(result).toMatchObject({ text: 'aaab', bytes: 6, truncated: true })
-    expect(fetched.some(url => url.endsWith('/blob/Qskipped'))).toBe(false)
   })
 
   it('does not fail on an unavailable chunk past maxBytes when size is absent', async () => {
@@ -255,14 +250,7 @@ it('passes extra headers, overriding the user agent when requested', async () =>
   ).toBe('ok')
 })
 
-it('includes the requested blob URL in transport errors', async () => {
-  nock(HOST).get('/blob/Qoffline').replyWithError('offline')
-  await expect(fetchBlob('Qoffline', { baseUrl: HOST })).rejects.toThrow(
-    `blob request to ${HOST}/blob/Qoffline failed`,
-  )
-})
-
-it('keeps the transport error as the cause', async () => {
+it('names the blob URL and keeps the transport error as the cause', async () => {
   nock(HOST)
     .get('/blob/Qrefused')
     .replyWithError(
@@ -274,7 +262,9 @@ it('keeps the transport error as the cause', async () => {
     (e: unknown) => e,
   )
   expect(error).toBeInstanceOf(Error)
-  expect((error as Error).message).toMatch(/^blob request to .* failed: /u)
+  expect((error as Error).message).toContain(
+    `blob request to ${HOST}/blob/Qrefused failed: `,
+  )
   let cause: unknown = (error as Error).cause
   const codes: unknown[] = []
   while (cause instanceof Error) {

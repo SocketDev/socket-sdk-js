@@ -33,8 +33,9 @@ export interface ChunkedFetchResult {
   // fetched. Without a manifest `size`, the concatenated length, or a lower
   // bound (the first skipped chunk's offset) when chunks were skipped.
   totalSize: number
-  // True when chunks past maxBytes were not fetched.
-  skippedChunks?: boolean | undefined
+  // True when chunks past maxBytes were not fetched and the manifest had no
+  // `size`, so `totalSize` is only a lower bound.
+  sizeIsLowerBound?: boolean | undefined
 }
 
 export interface FetchBlobOptions {
@@ -118,13 +119,13 @@ export async function fetchBlob(
   let contentType: string | undefined
   let originalSize: number
 
-  let skippedChunks = false
+  let sizeIsLowerBound = false
   if (hash.charCodeAt(0) === 83 /* 'S' */) {
     const chunked = await fetchChunkedBytes(hash, options, maxBytes)
     buf = chunked.bytes
     contentType = undefined
     originalSize = chunked.totalSize
-    skippedChunks = chunked.skippedChunks === true
+    sizeIsLowerBound = chunked.sizeIsLowerBound === true
   } else {
     const raw = await fetchRawBytes(hash, options)
     buf = raw.bytes
@@ -132,9 +133,9 @@ export async function fetchBlob(
     originalSize = buf.length
   }
 
-  // Skipped chunks hold bytes past maxBytes, so the result is truncated even
-  // when the lower-bound size equals maxBytes.
-  const truncated = originalSize > maxBytes || skippedChunks
+  // A lower-bound size means chunks past maxBytes were skipped, so the result
+  // is truncated even when that bound equals maxBytes.
+  const truncated = originalSize > maxBytes || sizeIsLowerBound
   const bodyBytes = buf.length > maxBytes ? buf.subarray(0, maxBytes) : buf
   const decoded = tryDecodeText(bodyBytes)
 
@@ -219,18 +220,19 @@ export async function fetchChunkedBytes(
     pos += cb.length
   }
 
-  const skippedChunks = needed < chunks.length
-  let size = totalSize
-  if (size < 0) {
-    // No manifest size: the fetched length is exact when every chunk was
-    // fetched. Otherwise the blob is at least as long as the first skipped
-    // chunk's start offset.
-    size = skippedChunks ? Math.max(total, offsets![needed]!) : total
+  if (totalSize >= 0) {
+    return { bytes: concat, totalSize }
+  }
+  // No manifest size: the fetched length is exact when every chunk was
+  // fetched. Otherwise the blob is at least as long as the first skipped
+  // chunk's start offset.
+  if (needed === chunks.length) {
+    return { bytes: concat, totalSize: total }
   }
   return {
     bytes: concat,
-    totalSize: size,
-    ...(skippedChunks ? { skippedChunks } : {}),
+    totalSize: Math.max(total, offsets![needed]!),
+    sizeIsLowerBound: true,
   }
 }
 
