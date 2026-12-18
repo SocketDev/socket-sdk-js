@@ -167,7 +167,12 @@ describe('fetchBlob chunked blob', () => {
     // Qskipped has no mock, so requesting it would fail the read.
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
 
-    expect(result).toMatchObject({ text: 'aaab', bytes: 6, truncated: true })
+    expect(result).toMatchObject({
+      text: 'aaab',
+      bytes: 6,
+      sizeIsLowerBound: true,
+      truncated: true,
+    })
   })
 
   it('does not fail on an unavailable chunk past maxBytes when size is absent', async () => {
@@ -182,7 +187,12 @@ describe('fetchBlob chunked blob', () => {
 
     // The skipped chunk starts exactly at maxBytes, so the lower-bound size
     // equals maxBytes; skipping still marks the result truncated.
-    expect(result).toMatchObject({ text: 'good', bytes: 4, truncated: true })
+    expect(result).toMatchObject({
+      text: 'good',
+      bytes: 4,
+      sizeIsLowerBound: true,
+      truncated: true,
+    })
     expect(lateChunk.isDone()).toBe(false)
   })
 
@@ -197,6 +207,7 @@ describe('fetchBlob chunked blob', () => {
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 10 })
 
     expect(result).toMatchObject({ text: 'aaabbb', bytes: 6, truncated: false })
+    expect(result.sizeIsLowerBound).toBeUndefined()
   })
 
   it.each([
@@ -215,6 +226,7 @@ describe('fetchBlob chunked blob', () => {
 
     // Unusable offsets: all 3 chunks fetched, so the true size 9 is known.
     expect(result).toMatchObject({ text: 'aaab', bytes: 9, truncated: true })
+    expect(result.sizeIsLowerBound).toBeUndefined()
   })
 })
 

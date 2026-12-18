@@ -16,10 +16,9 @@ import { httpRequest } from './transport/request.mts'
 
 export interface BlobResult {
   binary: boolean
-  // Size of the whole blob in bytes. For a chunked blob whose manifest has no
-  // `size`, when chunks past `maxBytes` were skipped, this is a lower bound:
-  // the start offset of the first skipped chunk.
+  // Full blob size in bytes, or a lower bound when sizeIsLowerBound is true.
   bytes: number
+  sizeIsLowerBound?: boolean | undefined
   contentType: string | undefined
   text: string
   truncated: boolean
@@ -29,9 +28,8 @@ export interface ChunkedFetchResult {
   // Concatenated chunk bytes, possibly fewer than `totalSize` when stopped
   // early at maxBytes.
   bytes: Uint8Array
-  // Total file size from the manifest, regardless of how many chunks were
-  // fetched. Without a manifest `size`, the concatenated length, or a lower
-  // bound (the first skipped chunk's offset) when chunks were skipped.
+  // Manifest size when present. Otherwise the fetched byte count, or a lower
+  // bound based on that count and the first skipped offset.
   totalSize: number
   // True when chunks past maxBytes were not fetched and the manifest had no
   // `size`, so `totalSize` is only a lower bound.
@@ -142,6 +140,7 @@ export async function fetchBlob(
   return {
     binary: decoded === undefined,
     bytes: originalSize,
+    ...(sizeIsLowerBound ? { sizeIsLowerBound } : {}),
     contentType,
     text: decoded ?? '',
     truncated,
