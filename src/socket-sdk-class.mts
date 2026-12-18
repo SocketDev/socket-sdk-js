@@ -760,7 +760,8 @@ export class SocketSdk {
    * Socket API (the SDK `baseUrl`), instead of the PURL API host that
    * `batchPackageFetch` uses. Use it for the query options only the main API
    * honors, such as `poll` and `timeoutSec`. Returns all records once the
-   * response ends.
+   * response ends. The API defaults to 1,024 PURLs per request. Use
+   * `batchPackageStreamFromApi` for larger inputs.
    *
    * With `poll: true` the API can hold the request open for up to
    * `timeoutSec` seconds, so set the SDK `timeout` above that.
@@ -810,9 +811,9 @@ export class SocketSdk {
   /**
    * Stream package analysis for a batch of PURLs from `POST /purl` on the main
    * Socket API (the SDK `baseUrl`), instead of the PURL API host that
-   * `batchPackageStream` uses. Takes the same chunking and concurrency options
-   * and yields records as they arrive. Use it for the query options only the
-   * main API honors, such as `poll` and `timeoutSec`.
+   * `batchPackageStream` uses. Takes the same chunking and concurrency options.
+   * Node.js yields records as they arrive. Browsers buffer each batch before
+   * yielding its records. Supports `poll` and `timeoutSec`.
    *
    * @apiEndpoint POST /purl
    *
