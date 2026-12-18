@@ -2232,7 +2232,10 @@ Files have `type: 'file'`, a `size` in bytes, and a content `hash`.
 Directories have `type: 'dir'`.
 
 ```typescript
-async getPurlFileList(purl: string): ReturnType<typeof getPurlFileList>
+async getPurlFileList(
+  purl: string,
+  options?: PurlFileListOptions | undefined,
+): ReturnType<typeof getPurlFileList>
 ```
 
 **Quota:** `100` (Expensive) · **Permissions:** `packages:list`
@@ -4140,6 +4143,20 @@ Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L11).
 type PurlFileListEntry =
   | { path: string; type: 'file'; size: number; hash: string }
   | { path: string; type: 'dir'; size?: never; hash?: never }
+```
+
+#### `PurlFileListOptions` (type)
+
+Declared in [src/purl-file-list.mts](../src/purl-file-list.mts#L17).
+
+```typescript
+type PurlFileListOptions = {
+  /**
+   * Largest response body to accept, in bytes. Defaults to 10 MiB. Raise it
+   * for packages with tens of thousands of files.
+   */
+  maxResponseSize?: number | undefined
+}
 ```
 
 #### `PurlQuery` (type)

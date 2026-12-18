@@ -14,11 +14,30 @@ export type PurlFileListEntry =
 
 export type PurlFileListData = { files: PurlFileListEntry[] }
 
+export type PurlFileListOptions = {
+  /**
+   * Largest response body to accept, in bytes. Defaults to 10 MiB. Raise it
+   * for packages with tens of thousands of files.
+   */
+  maxResponseSize?: number | undefined
+}
+
 export function getPurlFileList(
   context: SdkApiContext,
   purl: string,
+  options: PurlFileListOptions = {},
 ): Promise<SocketSdkGenericResult<PurlFileListData>> {
+  const { maxResponseSize } = { __proto__: null, ...options } as typeof options
+  if (
+    maxResponseSize !== undefined &&
+    (!Number.isSafeInteger(maxResponseSize) || maxResponseSize < 1)
+  ) {
+    throw new TypeError(
+      'Invalid maxResponseSize in package file listing: expected a positive integer number of bytes.',
+    )
+  }
   return requestSdkJson<PurlFileListData>(context, {
     path: `purl/file-list/${encodeURIComponent(purl)}`,
+    ...(maxResponseSize === undefined ? {} : { maxResponseSize }),
   })
 }

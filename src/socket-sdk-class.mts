@@ -48,6 +48,7 @@ import type {
 } from './types/alert-policies.mts'
 import type { OrgFixesOptions } from './types/fixes.mts'
 import type { PurlVersionsOptions } from './purl-versions-v1.mts'
+import type { PurlFileListOptions } from './purl-file-list.mts'
 import type {
   PostOrgPackageChecksBody,
   PostOrgPackageSummariesBody,
@@ -6721,7 +6722,16 @@ export class SocketSdk {
    * Files have `type: 'file'`, a `size` in bytes, and a content `hash`.
    * Directories have `type: 'dir'`.
    *
+   * @example
+   *   ;```typescript
+   *   // Accept listings up to 64 MiB for very large packages.
+   *   const result = await sdk.getPurlFileList('pkg:npm/lodash@4.17.21', {
+   *   maxResponseSize: 64 * 1024 * 1024,
+   *   })
+   *   ```
+   *
    * @param purl - Package URL, e.g. `pkg:npm/lodash@4.17.21`.
+   * @param options - Optional `maxResponseSize` in bytes (default 10 MiB).
    *
    * @returns The package's file listing
    *
@@ -6735,8 +6745,11 @@ export class SocketSdk {
    *
    * @scopes packages:list
    */
-  async getPurlFileList(purl: string): ReturnType<typeof getPurlFileList> {
-    return await getPurlFileList(this.#apiContext, purl)
+  async getPurlFileList(
+    purl: string,
+    options?: PurlFileListOptions | undefined,
+  ): ReturnType<typeof getPurlFileList> {
+    return await getPurlFileList(this.#apiContext, purl, options)
   }
 
   /**

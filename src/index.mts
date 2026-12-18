@@ -216,7 +216,11 @@ export type * from './types/fixes.mts'
 export type * from './types/full-scan-results-v1.mts'
 export type * from './types/malware.mts'
 export type * from './types/purl.mts'
-export type { PurlFileListData, PurlFileListEntry } from './purl-file-list.mts'
+export type {
+  PurlFileListData,
+  PurlFileListEntry,
+  PurlFileListOptions,
+} from './purl-file-list.mts'
 export type {
   PurlVersionEntry,
   PurlVersionsData,
