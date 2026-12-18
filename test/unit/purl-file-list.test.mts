@@ -121,7 +121,7 @@ describe('getPurlFileList response size limit', () => {
     ).toMatch(/maximum size limit \(100 bytes\)/)
   })
 
-  it.each([0, 1.5])(
+  it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
     'rejects maxResponseSize %s without sending a request',
     async maxResponseSize => {
       await expect(

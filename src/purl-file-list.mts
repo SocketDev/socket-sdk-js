@@ -33,7 +33,7 @@ export function getPurlFileList(
     (!Number.isSafeInteger(maxResponseSize) || maxResponseSize < 1)
   ) {
     throw new TypeError(
-      'Invalid maxResponseSize in package file listing: expected a positive integer number of bytes.',
+      'maxResponseSize must be a positive safe integer in bytes.',
     )
   }
   return requestSdkJson<PurlFileListData>(context, {
