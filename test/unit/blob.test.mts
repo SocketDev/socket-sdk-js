@@ -71,6 +71,7 @@ describe('fetchBlob single blob', () => {
     expect(result.truncated).toBe(false)
     expect(result.contentType).toBe('text/plain')
     expect(result.bytes).toBe(14)
+    expect(result.sizeIsLowerBound).toBeNull()
   })
 
   it('flags binary content (NUL byte) without text', async () => {
@@ -156,7 +157,7 @@ describe('fetchBlob chunked blob', () => {
   it('stops at maxBytes using offsets when the manifest has no size', async () => {
     // 3 chunks of 3 bytes at offsets 0/3/6, no `size`, maxBytes 4: the chunk
     // at offset 6 holds no returned bytes, so it is never requested. The size
-    // is reported as the lower bound 6 (where the skipped chunk starts).
+    // is reported as the lower bound 6, the bytes read.
     const a = serve('aaa')
     const b = serve('bbb')
     const sHash = serve(
@@ -185,8 +186,8 @@ describe('fetchBlob chunked blob', () => {
 
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
 
-    // The skipped chunk starts exactly at maxBytes, so the lower-bound size
-    // equals maxBytes; skipping still marks the result truncated.
+    // The bytes read equal maxBytes, so the lower-bound size does too;
+    // skipping still marks the result truncated.
     expect(result).toMatchObject({
       text: 'good',
       bytes: 4,
@@ -207,7 +208,7 @@ describe('fetchBlob chunked blob', () => {
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 10 })
 
     expect(result).toMatchObject({ text: 'aaabbb', bytes: 6, truncated: false })
-    expect(result.sizeIsLowerBound).toBeUndefined()
+    expect(result.sizeIsLowerBound).toBeNull()
   })
 
   it.each([
@@ -226,7 +227,7 @@ describe('fetchBlob chunked blob', () => {
 
     // Unusable offsets: all 3 chunks fetched, so the true size 9 is known.
     expect(result).toMatchObject({ text: 'aaab', bytes: 9, truncated: true })
-    expect(result.sizeIsLowerBound).toBeUndefined()
+    expect(result.sizeIsLowerBound).toBeNull()
   })
 })
 

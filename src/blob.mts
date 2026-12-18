@@ -18,7 +18,9 @@ export interface BlobResult {
   binary: boolean
   // Full blob size in bytes, or a lower bound when sizeIsLowerBound is true.
   bytes: number
-  sizeIsLowerBound?: boolean | undefined
+  // True when `bytes` is a lower bound (chunks past maxBytes were skipped and
+  // the manifest had no `size`); null when `bytes` is exact.
+  sizeIsLowerBound: boolean | null
   contentType: string | undefined
   text: string
   truncated: boolean
@@ -28,8 +30,8 @@ export interface ChunkedFetchResult {
   // Concatenated chunk bytes, possibly fewer than `totalSize` when stopped
   // early at maxBytes.
   bytes: Uint8Array
-  // Manifest size when present. Otherwise the fetched byte count, or a lower
-  // bound based on that count and the first skipped offset.
+  // Manifest size when present. Otherwise the fetched byte count, which is a
+  // lower bound when chunks were skipped.
   totalSize: number
   // True when chunks past maxBytes were not fetched and the manifest had no
   // `size`, so `totalSize` is only a lower bound.
@@ -140,7 +142,7 @@ export async function fetchBlob(
   return {
     binary: decoded === undefined,
     bytes: originalSize,
-    ...(sizeIsLowerBound ? { sizeIsLowerBound } : {}),
+    sizeIsLowerBound: sizeIsLowerBound || null,
     contentType,
     text: decoded ?? '',
     truncated,
@@ -223,16 +225,11 @@ export async function fetchChunkedBytes(
     return { bytes: concat, totalSize }
   }
   // No manifest size: the fetched length is exact when every chunk was
-  // fetched. Otherwise the blob is at least as long as the first skipped
-  // chunk's start offset.
+  // fetched. Otherwise the blob is at least as long as the bytes read.
   if (needed === chunks.length) {
     return { bytes: concat, totalSize: total }
   }
-  return {
-    bytes: concat,
-    totalSize: Math.max(total, offsets![needed]!),
-    sizeIsLowerBound: true,
-  }
+  return { bytes: concat, totalSize: total, sizeIsLowerBound: true }
 }
 
 /**
