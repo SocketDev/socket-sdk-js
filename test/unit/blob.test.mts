@@ -71,6 +71,7 @@ describe('fetchBlob single blob', () => {
     expect(result.truncated).toBe(false)
     expect(result.contentType).toBe('text/plain')
     expect(result.bytes).toBe(14)
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
   })
 
   it('flags binary content (NUL byte) without text', async () => {
@@ -153,27 +154,80 @@ describe('fetchBlob chunked blob', () => {
     )
   })
 
-  it('fetches all chunks (no early-stop) when offset is present but size is absent', async () => {
-    // With offsets but no `size`, the early-stop optimization must NOT fire:
-    // stopping early would report the partial sum as the total and mislabel
-    // truncation. 3 chunks (3 bytes each = 9 total) with offsets, no size, and
-    // maxBytes below the total — all 3 must still be fetched and `bytes` must
-    // reflect the full 9, with truncated=true.
+  it('stops at maxBytes using offsets when the manifest has no size', async () => {
+    // 3 chunks of 3 bytes at offsets 0/3/6, no `size`, maxBytes 4: the chunk
+    // at offset 6 holds no returned bytes, so it is never requested. The size
+    // is reported as the lower bound 6, the bytes read.
     const a = serve('aaa')
     const b = serve('bbb')
-    const c = serve('ccc')
     const sHash = serve(
-      JSON.stringify({ chunks: [a, b, c], offset: [0, 3, 6] }),
+      JSON.stringify({ chunks: [a, b, 'Qskipped'], offset: [0, 3, 6] }),
+      true,
+    )
+
+    // Qskipped has no mock, so requesting it would fail the read.
+    const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
+
+    expect(result).toMatchObject({
+      text: 'aaab',
+      bytes: 6,
+      sizeIsLowerBound: true,
+      truncated: true,
+    })
+  })
+
+  it('does not fail on an unavailable chunk past maxBytes when size is absent', async () => {
+    const good = serve('good')
+    const lateChunk = nock(HOST).get('/blob/Qlate').reply(503, 'unavailable')
+    const sHash = serve(
+      JSON.stringify({ chunks: [good, 'Qlate'], offset: [0, 4] }),
       true,
     )
 
     const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
-    // All 3 chunks fetched → true total 9 is known; bytes reports 9, not a
-    // partial sum, and truncated is correctly true (9 > 4). Returned text is
-    // the first 4 bytes of the concatenated 'aaabbbccc'.
-    expect(result.bytes).toBe(9)
-    expect(result.truncated).toBe(true)
-    expect(result.text).toBe('aaab')
+
+    // The bytes read equal maxBytes, so the lower-bound size does too;
+    // skipping still marks the result truncated.
+    expect(result).toMatchObject({
+      text: 'good',
+      bytes: 4,
+      sizeIsLowerBound: true,
+      truncated: true,
+    })
+    expect(lateChunk.isDone()).toBe(false)
+  })
+
+  it('reports the exact size when no chunk is skipped and size is absent', async () => {
+    const a = serve('aaa')
+    const b = serve('bbb')
+    const sHash = serve(
+      JSON.stringify({ chunks: [a, b], offset: [0, 3] }),
+      true,
+    )
+
+    const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 10 })
+
+    expect(result).toMatchObject({ text: 'aaabbb', bytes: 6, truncated: false })
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
+  })
+
+  it.each([
+    ['not starting at 0', [1, 3, 6]],
+    ['decreasing', [0, 6, 3]],
+    ['fractional', [0, 2.5, 6]],
+    ['of the wrong length', [0, 3]],
+    ['non-numeric', [0, '3', 6]],
+  ])('fetches every chunk when offsets are %s', async (_label, offset) => {
+    const a = serve('aaa')
+    const b = serve('bbb')
+    const c = serve('ccc')
+    const sHash = serve(JSON.stringify({ chunks: [a, b, c], offset }), true)
+
+    const result = await fetchBlob(sHash, { baseUrl: HOST, maxBytes: 4 })
+
+    // Unusable offsets: all 3 chunks fetched, so the true size 9 is known.
+    expect(result).toMatchObject({ text: 'aaab', bytes: 9, truncated: true })
+    expect(result).not.toHaveProperty('sizeIsLowerBound')
   })
 })
 
@@ -209,9 +263,26 @@ it('passes extra headers, overriding the user agent when requested', async () =>
   ).toBe('ok')
 })
 
-it('includes the requested blob URL in transport errors', async () => {
-  nock(HOST).get('/blob/Qoffline').replyWithError('offline')
-  await expect(fetchBlob('Qoffline', { baseUrl: HOST })).rejects.toThrow(
-    `blob request to ${HOST}/blob/Qoffline failed`,
+it('names the blob URL and keeps the transport error as the cause', async () => {
+  nock(HOST)
+    .get('/blob/Qrefused')
+    .replyWithError(
+      Object.assign(new Error('connect ECONNREFUSED'), {
+        code: 'ECONNREFUSED',
+      }),
+    )
+  const error = await fetchBlob('Qrefused', { baseUrl: HOST }).catch(
+    (e: unknown) => e,
   )
+  expect(error).toBeInstanceOf(Error)
+  expect((error as Error).message).toContain(
+    `blob request to ${HOST}/blob/Qrefused failed: `,
+  )
+  let cause: unknown = (error as Error).cause
+  const codes: unknown[] = []
+  while (cause instanceof Error) {
+    codes.push((cause as NodeJS.ErrnoException).code)
+    cause = cause.cause
+  }
+  expect(codes).toContain('ECONNREFUSED')
 })
