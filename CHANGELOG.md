@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.6.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.6.0) - 2026-12-18
+
+- feat(purl): add batch package fetch and stream on the main API (#745) (87703ad)
+- fix(blob): honor chunk offsets when the manifest omits size (#744) (908c776)
+- feat(purl): let getPurlFileList raise its response size limit (#743) (0547744)
+- Updated the SDK API contracts.
+- ci: lock release tools and scope OpenAPI permissions (#735) (692463d)
+
 ## [4.5.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.5.0) - 2026-12-11
 
 - Added `getPurlFileList` for package contents ([#722](https://github.com/SocketDev/socket-sdk-js/pull/722), [#730](https://github.com/SocketDev/socket-sdk-js/pull/730)).
