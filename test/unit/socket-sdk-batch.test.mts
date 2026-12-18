@@ -380,3 +380,88 @@ describe('SocketSdk - Batch Operations', () => {
     })
   })
 })
+
+describe('SocketSdk - batch package fetch from the main API', () => {
+  setupNockEnvironment()
+
+  const API = 'https://api.socket.dev'
+  const components = [
+    { purl: 'pkg:npm/express@4.19.2' },
+    { purl: 'pkg:npm/lodash@4.17.21' },
+  ]
+  const express = { type: 'npm', name: 'express', version: '4.19.2' }
+  const lodash = { type: 'npm', name: 'lodash', version: '4.17.21' }
+  const summary = {
+    _type: 'summary',
+    value: {
+      purl_input: 2,
+      resolved: 2,
+      errors: {
+        package_not_found: 0,
+        purl_ecosystem_not_enabled: 0,
+        purl_malformed: 0,
+      },
+    },
+  }
+  // NDJSON with a blank line and a trailing newline.
+  const ndjson = `${JSON.stringify(express)}\n\n${JSON.stringify(lodash)}\n${JSON.stringify(summary)}\n`
+
+  // The SDK's default base URL, https://api.socket.dev/v0/.
+  function client(): SocketSdk {
+    return new SocketSdk('test-token', {
+      ...NO_RETRY_CONFIG,
+      authScheme: 'bearer',
+    })
+  }
+
+  it('posts to POST /v0/purl with poll and timeoutSec and returns every record', async () => {
+    const scope = nock(API)
+      .post('/v0/purl', { components })
+      .query({ alerts: 'true', poll: 'true', timeoutSec: '20' })
+      .matchHeader('authorization', 'Bearer test-token')
+      .reply(200, ndjson)
+
+    const res = await client().batchPackageFetchFromApi(
+      { components },
+      { alerts: true, poll: true, timeoutSec: 20 },
+    )
+
+    expect(scope.isDone()).toBe(true)
+    expect(res).toEqual({
+      success: true,
+      status: 200,
+      data: [express, lodash, summary],
+    })
+  })
+
+  it('streams records from POST {baseUrl}purl on a custom base URL in chunks', async () => {
+    const HOST = 'https://socket.example.test'
+    const first = nock(HOST)
+      .post('/api/v0/purl', { components: [components[0]] })
+      .query({ poll: 'true', timeoutSec: '20' })
+      .reply(200, `${JSON.stringify(express)}\n`)
+    const second = nock(HOST)
+      .post('/api/v0/purl', { components: [components[1]] })
+      .query({ poll: 'true', timeoutSec: '20' })
+      .reply(200, `${JSON.stringify(lodash)}\n`)
+
+    const names: unknown[] = []
+    const custom = new SocketSdk('test-token', {
+      ...NO_RETRY_CONFIG,
+      authScheme: 'bearer',
+      baseUrl: `${HOST}/api/v0/`,
+    })
+    for await (const result of custom.batchPackageStreamFromApi(
+      { components },
+      { chunkSize: 1, queryParams: { poll: true, timeoutSec: 20 } },
+    )) {
+      expect(result.success).toBe(true)
+      if (result.success) {
+        names.push((result.data as { name?: string | undefined }).name)
+      }
+    }
+
+    expect(first.isDone() && second.isDone()).toBe(true)
+    expect(names.sort()).toEqual(['express', 'lodash'])
+  })
+})

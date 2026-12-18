@@ -10,7 +10,7 @@ Public SDK class methods, exported values, and types. For the runtime model (res
 
 Main entry point for the Socket SDK. Provides the SocketSdk class and utility functions for Socket security analysis API interactions.
 
-There are **138** public methods.
+There are **140** public methods.
 
 ## Contents
 
@@ -2030,6 +2030,44 @@ async sendApi<T>(
 ## Other
 
 Methods not yet placed into a domain group. Add them to `GROUPS` in `scripts/api-doc/groups.mts`.
+
+### `batchPackageFetchFromApi`
+
+Fetch package analysis for a batch of PURLs from `POST /purl` on the main
+Socket API (the SDK `baseUrl`), instead of the PURL API host that
+`batchPackageFetch` uses. Use it for the query options only the main API
+honors, such as `poll` and `timeoutSec`. Returns all records once the
+response ends. The API defaults to 1,024 PURLs per request. Use
+`batchPackageStreamFromApi` for larger inputs.
+
+With `poll: true` the API can hold the request open for up to
+`timeoutSec` seconds, so set the SDK `timeout` above that.
+
+```typescript
+async batchPackageFetchFromApi(
+  componentsObj: PurlComponents,
+  queryParams?: PurlQuery | undefined,
+): Promise<PurlFetchResult>
+```
+
+**Quota:** `100` (Expensive) · **Permissions:** `packages:list`
+
+### `batchPackageStreamFromApi`
+
+Stream package analysis for a batch of PURLs from `POST /purl` on the main
+Socket API (the SDK `baseUrl`), instead of the PURL API host that
+`batchPackageStream` uses. Takes the same chunking and concurrency options.
+Node.js yields records as they arrive. Browsers buffer each batch before
+yielding its records. Supports `poll` and `timeoutSec`.
+
+```typescript
+batchPackageStreamFromApi(
+  componentsObj: PurlComponents,
+  options?: BatchPackageStreamOptions | undefined,
+): AsyncGenerator<PurlStreamResult>
+```
+
+**Quota:** `100` (Expensive) · **Permissions:** `packages:list`
 
 ### `getOrgThreatFeedItems`
 
