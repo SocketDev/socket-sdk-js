@@ -41,10 +41,12 @@
       "permissions": ["packages:list"]
     },
     "batchPackageFetchFromApi": {
+      "operationId": null,
       "quota": 100,
       "permissions": ["packages:list"]
     },
     "batchPackageStreamFromApi": {
+      "operationId": null,
       "quota": 100,
       "permissions": ["packages:list"]
     },

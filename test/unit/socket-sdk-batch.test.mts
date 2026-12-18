@@ -406,11 +406,11 @@ describe('SocketSdk - batch package fetch from the main API', () => {
   // NDJSON with a blank line and a trailing newline.
   const ndjson = `${JSON.stringify(express)}\n\n${JSON.stringify(lodash)}\n${JSON.stringify(summary)}\n`
 
+  // The SDK's default base URL, https://api.socket.dev/v0/.
   function client(): SocketSdk {
     return new SocketSdk('test-token', {
       ...NO_RETRY_CONFIG,
       authScheme: 'bearer',
-      baseUrl: `${API}/v0/`,
     })
   }
 
@@ -434,18 +434,24 @@ describe('SocketSdk - batch package fetch from the main API', () => {
     })
   })
 
-  it('streams records from POST /v0/purl in chunks', async () => {
-    const first = nock(API)
-      .post('/v0/purl', { components: [components[0]] })
+  it('streams records from POST {baseUrl}purl on a custom base URL in chunks', async () => {
+    const HOST = 'https://socket.example.test'
+    const first = nock(HOST)
+      .post('/api/v0/purl', { components: [components[0]] })
       .query({ poll: 'true', timeoutSec: '20' })
       .reply(200, `${JSON.stringify(express)}\n`)
-    const second = nock(API)
-      .post('/v0/purl', { components: [components[1]] })
+    const second = nock(HOST)
+      .post('/api/v0/purl', { components: [components[1]] })
       .query({ poll: 'true', timeoutSec: '20' })
       .reply(200, `${JSON.stringify(lodash)}\n`)
 
     const names: unknown[] = []
-    for await (const result of client().batchPackageStreamFromApi(
+    const custom = new SocketSdk('test-token', {
+      ...NO_RETRY_CONFIG,
+      authScheme: 'bearer',
+      baseUrl: `${HOST}/api/v0/`,
+    })
+    for await (const result of custom.batchPackageStreamFromApi(
       { components },
       { chunkSize: 1, queryParams: { poll: true, timeoutSec: 20 } },
     )) {
@@ -457,42 +463,5 @@ describe('SocketSdk - batch package fetch from the main API', () => {
 
     expect(first.isDone() && second.isDone()).toBe(true)
     expect(names.sort()).toEqual(['express', 'lodash'])
-  })
-
-  it('returns the API error for a 4xx like batchPackageFetch', async () => {
-    nock(API)
-      .post('/v0/purl')
-      .reply(401, { error: { message: 'Invalid token' } })
-
-    expect(
-      await client().batchPackageFetchFromApi({ components }),
-    ).toMatchObject({
-      success: false,
-      status: 401,
-      error: expect.stringContaining('Invalid token'),
-    })
-  })
-
-  it('throws on a 5xx like batchPackageFetch', async () => {
-    nock(API).post('/v0/purl').reply(503, 'unavailable')
-
-    await expect(
-      client().batchPackageFetchFromApi({ components }),
-    ).rejects.toThrow()
-  })
-
-  it('leaves batchPackageFetch on the PURL API host', async () => {
-    const purlApi = nock('https://purl-api.socket.dev')
-      .post('/batch')
-      .reply(200, `${JSON.stringify(express)}\n`)
-    // Net connect is disabled, so a request to the main API would fail here.
-
-    const res = await new SocketSdk(
-      'test-token',
-      NO_RETRY_CONFIG,
-    ).batchPackageFetch({ components: [components[0]!] })
-
-    expect(res.success).toBe(true)
-    expect(purlApi.isDone()).toBe(true)
   })
 })

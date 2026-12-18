@@ -2049,7 +2049,7 @@ async batchPackageFetchFromApi(
 ): Promise<PurlFetchResult>
 ```
 
-**Quota:** _not tracked_
+**Quota:** `100` (Expensive) · **Permissions:** `packages:list`
 
 ### `batchPackageStreamFromApi`
 
@@ -2066,7 +2066,7 @@ batchPackageStreamFromApi(
 ): AsyncGenerator<PurlStreamResult>
 ```
 
-**Quota:** _not tracked_
+**Quota:** `100` (Expensive) · **Permissions:** `packages:list`
 
 ### `getOrgThreatFeedItems`
 
