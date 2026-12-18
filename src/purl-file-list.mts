@@ -38,6 +38,6 @@ export function getPurlFileList(
   }
   return requestSdkJson<PurlFileListData>(context, {
     path: `purl/file-list/${encodeURIComponent(purl)}`,
-    ...(maxResponseSize === undefined ? {} : { maxResponseSize }),
+    maxResponseSize,
   })
 }
