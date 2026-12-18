@@ -40,6 +40,14 @@
       "quota": 100,
       "permissions": ["packages:list"]
     },
+    "batchPackageFetchFromApi": {
+      "quota": 100,
+      "permissions": ["packages:list"]
+    },
+    "batchPackageStreamFromApi": {
+      "quota": 100,
+      "permissions": ["packages:list"]
+    },
     "createDependenciesSnapshot": {
       "quota": 100,
       "permissions": ["report:write"]

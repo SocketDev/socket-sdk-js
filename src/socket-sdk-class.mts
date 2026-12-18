@@ -756,6 +756,85 @@ export class SocketSdk {
   }
 
   /**
+   * Fetch package analysis for a batch of PURLs from `POST /purl` on the main
+   * Socket API (the SDK `baseUrl`), instead of the PURL API host that
+   * `batchPackageFetch` uses. Use it for the query options only the main API
+   * honors, such as `poll` and `timeoutSec`. Returns all records once the
+   * response ends.
+   *
+   * With `poll: true` the API can hold the request open for up to
+   * `timeoutSec` seconds, so set the SDK `timeout` above that.
+   *
+   * @example
+   *   ;```typescript
+   *   const sdk = new SocketSdk(token, {
+   *   authScheme: 'bearer',
+   *   baseUrl: 'https://api.socket.dev/v0/',
+   *   timeout: 30_000,
+   *   })
+   *   const result = await sdk.batchPackageFetchFromApi(
+   *   { components: [{ purl: 'pkg:npm/express@4.19.2' }] },
+   *   { alerts: true, poll: true, timeoutSec: 20 },
+   *   )
+   *   ```
+   *
+   * @param componentsObj - Object containing array of components with PURL
+   *   strings.
+   * @param queryParams - Optional query parameters, including `poll` and
+   *   `timeoutSec`.
+   *
+   * @returns Package metadata, PURL errors and summary records
+   *
+   * @throws {Error} When server returns 5xx status codes
+   *
+   * @apiEndpoint POST /purl
+   *
+   * @operationId none
+   *
+   * @quota 100 units
+   *
+   * @scopes packages:list
+   */
+  async batchPackageFetchFromApi(
+    componentsObj: PurlComponents,
+    queryParams?: PurlQuery | undefined,
+  ): Promise<PurlFetchResult> {
+    return await fetchPurlRecords(this.#apiContext, {
+      path: 'purl',
+      method: 'POST',
+      body: componentsObj,
+      query: queryParams,
+    })
+  }
+
+  /**
+   * Stream package analysis for a batch of PURLs from `POST /purl` on the main
+   * Socket API (the SDK `baseUrl`), instead of the PURL API host that
+   * `batchPackageStream` uses. Takes the same chunking and concurrency options
+   * and yields records as they arrive. Use it for the query options only the
+   * main API honors, such as `poll` and `timeoutSec`.
+   *
+   * @apiEndpoint POST /purl
+   *
+   * @operationId none
+   *
+   * @quota 100 units
+   *
+   * @scopes packages:list
+   */
+  batchPackageStreamFromApi(
+    componentsObj: PurlComponents,
+    options?: BatchPackageStreamOptions | undefined,
+  ): AsyncGenerator<PurlStreamResult> {
+    return streamBatchPurlRecords(
+      this.#apiContext,
+      'purl',
+      componentsObj,
+      options,
+    )
+  }
+
+  /**
    * Check every input PURL for malware. Incomplete analysis has an explicit
    * status.
    *
