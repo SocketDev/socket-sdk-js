@@ -11,6 +11,7 @@ import type {
   AlertsListOptions,
   PurlFileListData,
   PurlFileListEntry,
+  PurlFileListOptions,
   SocketSdkGenericResult,
 } from '../../src/index.mts'
 
@@ -62,6 +63,74 @@ describe('getPurlFileList', () => {
   })
 })
 
+describe('getPurlFileList response size limit', () => {
+  setupNockEnvironment()
+
+  const purl = 'pkg:npm/fixture@1.0.0'
+  const path = `/v0/purl/file-list/${encodeURIComponent(purl)}`
+  // About 14 MB: 70,000 file entries, over the 10 MiB default.
+  const files = Array.from({ length: 70_000 }, (_, index) => ({
+    path: `files/${String(index).padStart(6, '0')}-${'a'.repeat(130)}.txt`,
+    type: 'file' as const,
+    size: 8,
+    hash: 'Qexample',
+  }))
+
+  // The size error arrives as the cause of the SDK's API error.
+  async function sizeLimitMessage(promise: Promise<unknown>): Promise<string> {
+    const messages: string[] = []
+    let error: unknown = await promise.then(
+      () => undefined,
+      (e: unknown) => e,
+    )
+    while (error instanceof Error) {
+      messages.push(error.message)
+      error = error.cause
+    }
+    return messages.join(' <- ')
+  }
+
+  it('rejects a listing over 10 MiB by default', async () => {
+    nock('https://api.socket.dev').get(path).reply(200, { files })
+
+    expect(await sizeLimitMessage(client.getPurlFileList(purl))).toMatch(
+      /maximum size limit \(10485760 bytes\)/,
+    )
+  })
+
+  it('returns every entry when maxResponseSize allows the listing', async () => {
+    nock('https://api.socket.dev').get(path).reply(200, { files })
+
+    const result = await client.getPurlFileList(purl, {
+      maxResponseSize: 32 * 1024 * 1024,
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.success && result.data.files).toHaveLength(files.length)
+  })
+
+  it('still enforces a lowered maxResponseSize', async () => {
+    nock('https://api.socket.dev')
+      .get(path)
+      .reply(200, { files: files.slice(0, 10) })
+
+    expect(
+      await sizeLimitMessage(
+        client.getPurlFileList(purl, { maxResponseSize: 100 }),
+      ),
+    ).toMatch(/maximum size limit \(100 bytes\)/)
+  })
+
+  it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
+    'rejects maxResponseSize %s without sending a request',
+    async maxResponseSize => {
+      await expect(
+        client.getPurlFileList(purl, { maxResponseSize }),
+      ).rejects.toThrow(TypeError)
+    },
+  )
+})
+
 describe('getOrgAlertsList artifact filters', () => {
   setupNockEnvironment()
 
@@ -108,6 +177,9 @@ describe('public types', () => {
   it('returns the file listing type from getPurlFileList', () => {
     expectTypeOf<ReturnType<SocketSdk['getPurlFileList']>>().toEqualTypeOf<
       Promise<SocketSdkGenericResult<PurlFileListData>>
+    >()
+    expectTypeOf<Parameters<SocketSdk['getPurlFileList']>[1]>().toEqualTypeOf<
+      PurlFileListOptions | undefined
     >()
   })
 
