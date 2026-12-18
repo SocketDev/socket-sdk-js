@@ -16,6 +16,9 @@ import { httpRequest } from './transport/request.mts'
 
 export interface BlobResult {
   binary: boolean
+  // Size of the whole blob in bytes. For a chunked blob whose manifest has no
+  // `size`, when chunks past `maxBytes` were skipped, this is a lower bound:
+  // the start offset of the first skipped chunk.
   bytes: number
   contentType: string | undefined
   text: string
@@ -27,8 +30,11 @@ export interface ChunkedFetchResult {
   // early at maxBytes.
   bytes: Uint8Array
   // Total file size from the manifest, regardless of how many chunks were
-  // fetched.
+  // fetched. Without a manifest `size`, the concatenated length, or a lower
+  // bound (the first skipped chunk's offset) when chunks were skipped.
   totalSize: number
+  // True when chunks past maxBytes were not fetched.
+  skippedChunks?: boolean | undefined
 }
 
 export interface FetchBlobOptions {
@@ -112,11 +118,13 @@ export async function fetchBlob(
   let contentType: string | undefined
   let originalSize: number
 
+  let skippedChunks = false
   if (hash.charCodeAt(0) === 83 /* 'S' */) {
     const chunked = await fetchChunkedBytes(hash, options, maxBytes)
     buf = chunked.bytes
     contentType = undefined
     originalSize = chunked.totalSize
+    skippedChunks = chunked.skippedChunks === true
   } else {
     const raw = await fetchRawBytes(hash, options)
     buf = raw.bytes
@@ -124,7 +132,9 @@ export async function fetchBlob(
     originalSize = buf.length
   }
 
-  const truncated = originalSize > maxBytes
+  // Skipped chunks hold bytes past maxBytes, so the result is truncated even
+  // when the lower-bound size equals maxBytes.
+  const truncated = originalSize > maxBytes || skippedChunks
   const bodyBytes = buf.length > maxBytes ? buf.subarray(0, maxBytes) : buf
   const decoded = tryDecodeText(bodyBytes)
 
@@ -171,24 +181,16 @@ export async function fetchChunkedBytes(
   }
   const chunks = manifest.chunks as string[]
   const totalSize = typeof manifest.size === 'number' ? manifest.size : -1
-  // Offsets enable the early-stop optimization, but only when `size` is also
-  // present (totalSize >= 0). Without `size`, stopping early would force the
-  // fallback `totalSize = total` (the sum of only the FETCHED chunks), which
-  // understates the true blob size and makes fetchBlob report wrong
-  // `bytes`/`truncated`. Require all three: numeric size, one offset per chunk,
-  // every offset numeric.
-  const rawOffset = manifest.offset
-  const offsets =
-    totalSize >= 0 &&
-    Array.isArray(rawOffset) &&
-    rawOffset.length === chunks.length &&
-    rawOffset.every(n => typeof n === 'number')
-      ? rawOffset
-      : undefined
+  // Offsets enable the early stop: chunks that start at or past maxBytes are
+  // never fetched, so a failure on one of them can't fail the read. They are
+  // used only when they look like real chunk starts: one per chunk, integers,
+  // starting at 0 and never decreasing. Anything else falls back to fetching
+  // every chunk.
+  const offsets = validChunkOffsets(manifest.offset, chunks.length)
 
-  // Decide how many chunks we actually need. With offsets (and a known size)
-  // we can stop at the first chunk whose start is at or past maxBytes; without,
-  // we fetch everything and truncate after concatenation.
+  // Decide how many chunks we actually need. With offsets we can stop at the
+  // first chunk whose start is at or past maxBytes; without, we fetch
+  // everything and truncate after concatenation.
   let needed = chunks.length
   if (offsets) {
     needed = 0
@@ -217,10 +219,46 @@ export async function fetchChunkedBytes(
     pos += cb.length
   }
 
+  const skippedChunks = needed < chunks.length
+  let size = totalSize
+  if (size < 0) {
+    // No manifest size: the fetched length is exact when every chunk was
+    // fetched. Otherwise the blob is at least as long as the first skipped
+    // chunk's start offset.
+    size = skippedChunks ? Math.max(total, offsets![needed]!) : total
+  }
   return {
     bytes: concat,
-    totalSize: totalSize >= 0 ? totalSize : total,
+    totalSize: size,
+    ...(skippedChunks ? { skippedChunks } : {}),
   }
+}
+
+/**
+ * Return the manifest's chunk offsets when they are usable for an early stop:
+ * one per chunk, non-negative integers, starting at 0 and never decreasing.
+ * Otherwise undefined.
+ */
+function validChunkOffsets(
+  rawOffset: unknown,
+  chunkCount: number,
+): number[] | undefined {
+  if (!Array.isArray(rawOffset) || rawOffset.length !== chunkCount) {
+    return undefined
+  }
+  let previous = 0
+  for (let i = 0; i < rawOffset.length; i += 1) {
+    const offset: unknown = rawOffset[i]
+    if (
+      typeof offset !== 'number' ||
+      !Number.isSafeInteger(offset) ||
+      (i === 0 ? offset !== 0 : offset < previous)
+    ) {
+      return undefined
+    }
+    previous = offset
+  }
+  return rawOffset as number[]
 }
 
 /**
@@ -255,7 +293,9 @@ export async function fetchRawBytes(
   try {
     res = await httpRequest(url, { headers, maxResponseSize })
   } catch (e) {
-    throw new Error(`blob request to ${url} failed: ${errorMessage(e)}`)
+    throw new Error(`blob request to ${url} failed: ${errorMessage(e)}`, {
+      cause: e,
+    })
   }
   if (!res.ok) {
     throw new Error(`blob fetch ${res.status} for ${url}: ${res.text()}`)
