@@ -11,7 +11,7 @@ import { safeDelete } from '../../scripts/utils/files.mts'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import rootPkgJson from '../../package.json' with { type: 'json' }
-import { isBuildNeeded, selectBuildMode } from '../../scripts/build/run.mts'
+import { selectBuildMode } from '../../scripts/build/run.mts'
 import { cleanDirectories, selectCleanTasks } from '../../scripts/clean/run.mts'
 
 const fixtureDirectories: string[] = []
@@ -38,15 +38,6 @@ describe('build artifact selection', () => {
     [{ watch: true, types: true }, 'watch'],
   ])('selects the requested build for %j', (flags, mode) => {
     expect(selectBuildMode(flags)).toBe(mode)
-  })
-
-  it('requires both the root bundle and its emitted declaration', async () => {
-    const directory = await createArtifactFixture()
-    expect(isBuildNeeded({ rootPath: directory })).toBe(true)
-    await writeFile(path.join(directory, rootPkgJson.exports['.'].default), '')
-    expect(isBuildNeeded({ rootPath: directory })).toBe(true)
-    await writeFile(path.join(directory, rootPkgJson.exports['.'].types), '')
-    expect(isBuildNeeded({ rootPath: directory })).toBe(false)
   })
 })
 

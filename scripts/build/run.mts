@@ -3,7 +3,7 @@
  * @file Build runner: rolldown for the bundle, tsgo for declarations.
  */
 
-import { existsSync, promises as fs } from 'node:fs'
+import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
@@ -31,10 +31,8 @@ import { runMain } from '../cli.mts'
 const logger = getDefaultLogger()
 
 interface BuildOptions {
-  analyze?: boolean | undefined
   quiet?: boolean | undefined
   skipClean?: boolean | undefined
-  verbose?: boolean | undefined
 }
 
 interface BuildSourceResult {
@@ -173,19 +171,6 @@ export async function buildTypes(options: BuildOptions = {}): Promise<number> {
 }
 
 /**
- * Check if build is needed.
- */
-export function isBuildNeeded(
-  options: { rootPath?: string | undefined } = {},
-): boolean {
-  const { rootPath = REPO_ROOT } = options
-  const distPath = path.join(rootPath, 'dist', 'index.js')
-  const distTypesPath = path.join(rootPath, 'dist', 'index.d.mts')
-
-  return !existsSync(distPath) || !existsSync(distTypesPath)
-}
-
-/**
  * Watch mode for development with incremental builds (68% faster rebuilds).
  */
 export async function watchBuild(options: BuildOptions = {}): Promise<number> {
@@ -254,7 +239,7 @@ export async function runFullBuild(options: BuildOptions): Promise<number> {
   const { quiet } = { __proto__: null, ...options } as typeof options
   const cleanExitCode = await runSequence([
     {
-      args: [CLEAN_RUNNER_PATH, '--dist', '--types', '--quiet'],
+      args: [CLEAN_RUNNER_PATH, '--dist', '--quiet'],
       command: 'node',
     },
   ])
@@ -315,11 +300,8 @@ async function main(): Promise<void> {
   try {
     // Parse arguments
     const { values } = parseArgs({
+      args: process.argv.slice(2).filter(arg => arg !== '--json'),
       options: {
-        help: {
-          type: 'boolean',
-          default: false,
-        },
         src: {
           type: 'boolean',
           default: false,
@@ -332,14 +314,6 @@ async function main(): Promise<void> {
           type: 'boolean',
           default: false,
         },
-        needed: {
-          type: 'boolean',
-          default: false,
-        },
-        analyze: {
-          type: 'boolean',
-          default: false,
-        },
         silent: {
           type: 'boolean',
           default: false,
@@ -348,32 +322,12 @@ async function main(): Promise<void> {
           type: 'boolean',
           default: false,
         },
-        verbose: {
-          type: 'boolean',
-          default: false,
-        },
       },
       allowPositionals: false,
-      strict: false,
     })
 
     const quiet = Boolean(values.quiet || values.silent)
-    const verbose = Boolean(values.verbose)
-
-    // Check if build is needed
-    if (values.needed && !isBuildNeeded()) {
-      if (!quiet) {
-        logger.info('Build artifacts exist, skipping build')
-      }
-      process.exitCode = 0
-      return
-    }
-
-    const exitCode = await runSelectedBuild(selectBuildMode(values), {
-      quiet,
-      verbose,
-      analyze: Boolean(values.analyze),
-    })
+    const exitCode = await runSelectedBuild(selectBuildMode(values), { quiet })
 
     // Print final status and footer
     if (!quiet) {
@@ -399,10 +353,8 @@ const SCRIPT_META: ScriptMeta = {
   help: `Usage: pnpm build [options]\n\n--src  build source only
 --types  build declarations only
 --watch  watch source changes
---needed  skip existing outputs
---analyze  report bundle size
 --quiet, --silent  suppress progress
---verbose  show detailed output\n--help, -h  show usage\n--describe  show purpose`,
+--help, -h  show usage\n--describe  show purpose`,
   json: 'result',
 }
 
