@@ -120,6 +120,7 @@ export type GetRepositoryOptions = {
  */
 export type ListFullScansOptions = {
   branch?: string | undefined
+  ci_pipeline_name?: string | undefined
   ci_provider?:
     | 'github_actions'
     | 'gitlab_ci'

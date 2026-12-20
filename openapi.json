@@ -15863,6 +15863,41 @@
           "404": {
             "$ref": "#/components/responses/SocketNotFoundResponse"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "",
+                          "default": null,
+                          "nullable": true
+                        }
+                      },
+                      "required": ["details", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            },
+            "description": "This socket-cli version cannot apply this organization's Policies"
+          },
           "429": {
             "$ref": "#/components/responses/SocketTooManyRequestsResponse"
           }
@@ -22663,7 +22698,7 @@
             "basicAuth": ["packages:list"]
           }
         ],
-        "description": "**This endpoint is deprecated.** Deprecated since 2026-01-05.\n\nBatch retrieval of package metadata and alerts by PURL strings. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up an PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
+        "description": "**This endpoint is deprecated.** Deprecated since 2026-01-05.\n\nBatch retrieval of package metadata and alerts by PURL strings. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`, and the conda `build`, `subdir`, `type`, and\n`channel` qualifiers are ignored. Without a scanned PyPI counterpart, a\nconda PURL that names a file Socket knows, by its channel, `build`,\n`subdir`, and `type`, returns that file's own `type: conda` result, and\nany other conda input returns the normal `notFound` result. The PyPI\nmapping will be replaced by native conda support.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up an PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
         "responses": {
           "200": {
             "content": {
@@ -22887,7 +22922,7 @@
             "basicAuth": ["packages:list"]
           }
         ],
-        "description": "Batch retrieval of package metadata and alerts by PURL strings for a specific organization. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`\nqualifiers are ignored, and conda packages without a scanned PyPI\ncounterpart return the normal `notFound` result. This mapping will be\nreplaced by native conda support.\n\n## Query Parameters\n\nThis endpoint supports all query parameters from `POST /v0/purl` including: `alerts`, `actions`, `compact`, `mode`, `fixable`, `licenseattrib`, `licensedetails`, `purlErrors`, `poll`, `cachedResultsOnly`, and `summary`.\n\nAdditionally, you may provide a `labels` query parameter to apply a repository label's security policies. Pass the label slug as the value (e.g., `?labels=production`). Only one label is currently supported.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up a PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### With label and options (query parameters):\n\n```\nPOST /v0/orgs/{org_slug}/purl?labels=production&alerts=true&compact=true\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
+        "description": "Batch retrieval of package metadata and alerts by PURL strings for a specific organization. Compatible with CycloneDX reports.\n\nPackage URLs (PURLs) are an ecosystem agnostic way to identify packages.\nCycloneDX SBOMs use the purl format to identify components.\nThis endpoint supports fetching metadata and alerts for multiple packages at once by passing an array of purl strings, or by passing an entire CycloneDX report.\n\n**Note:** This endpoint has a batch size limit (default: 1024 PURLs per request). Requests exceeding this limit will return a 400 Bad Request error.\n\nMore information on purl and CycloneDX:\n\n- [`purl` Spec](https://github.com/package-url/purl-spec)\n- [CycloneDX Spec](https://cyclonedx.org/specification/overview/#components)\n\nThis endpoint returns the latest available alert data for artifacts in the batch (stale while revalidate).\nActively running analysis will be returned when available on subsequent runs.\n\nWhen `alerts=true`, Socket may synthesize two alert types to make partial\nresults actionable:\n\n- `pendingScan`: the package is known but analysis has not completed yet\n- `notFound`: Socket could not resolve the package/version metadata\n\nWhen `purlErrors=true`, unresolved `notFound` inputs keep the legacy\n`purlError` stream shape instead of emitting synthetic `notFound`\nartifacts.\nAdd `notFoundAlerts=true` (with `alerts=true`) to get synthetic\n`notFound` artifacts, evaluated by the organization's policy, while every\nother purlError stays: a timed-out input remains a `retryable` purlError,\nso \"no record\" and \"no answer\" stay distinguishable.\n\nInputs whose purl type is a valid spec type that Socket does not yet support\n(for example `pkg:hex`, `pkg:deb` or `pkg:docker`) are not looked up. With\n`purlErrors=true` each returns a `purlError` naming the unsupported type,\nand `summary=true` counts them in `errors.purl_ecosystem_unsupported`.\n\nUse `poll=false` (default) to fail open and return the current known state\nquickly. Use `poll=true` to fail closed and wait up to `timeoutSec` for\npending analysis before returning.\n\n**Conda (temporary compatibility):** `pkg:conda` inputs are served from the\nalready-scanned PyPI package with the same normalized name and version when\none exists; the response row keeps the original conda PURL in `inputPurl`\nbut reports `type: pypi`, and the conda `build`, `subdir`, `type`, and\n`channel` qualifiers are ignored. Without a scanned PyPI counterpart, a\nconda PURL that names a file Socket knows, by its channel, `build`,\n`subdir`, and `type`, returns that file's own `type: conda` result, and\nany other conda input returns the normal `notFound` result. The PyPI\nmapping will be replaced by native conda support.\n\n## Query Parameters\n\nThis endpoint supports all query parameters from `POST /v0/purl` including: `alerts`, `actions`, `compact`, `mode`, `fixable`, `licenseattrib`, `licensedetails`, `purlErrors`, `poll`, `cachedResultsOnly`, and `summary`.\n\nAdditionally, you may provide a `labels` query parameter to apply a repository label's security policies. Pass the label slug as the value (e.g., `?labels=production`). Only one label is currently supported.\n\n## Examples:\n\n### Looking up an npm package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\n### Looking up a PyPi package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    }\n  ]\n}\n```\n\n### Looking up a Maven package:\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### Batch lookup\n\n```json\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    },\n    {\n      \"purl\": \"pkg:pypi/django@5.0.6\"\n    },\n    {\n      \"purl\": \"pkg:maven/log4j/log4j@1.2.17\"\n    }\n  ]\n}\n```\n\n### With label and options (query parameters):\n\n```\nPOST /v0/orgs/{org_slug}/purl?labels=production&alerts=true&compact=true\n{\n  \"components\": [\n    {\n      \"purl\": \"pkg:npm/express@4.19.2\"\n    }\n  ]\n}\n```\n\nThis endpoint consumes 100 units of your quota.\n\nThis endpoint requires the following org token scopes:\n- packages:list",
         "responses": {
           "200": {
             "content": {
@@ -25898,6 +25933,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Socket-Resource-View",
+            "description": "submission: Compare uploaded manifests against the repository baseline. Save the X-Socket-Submission-Proof response header to read the verdict for one hour.",
+            "schema": {
+              "type": "string",
+              "enum": ["submission"]
+            }
           }
         ],
         "requestBody": {
@@ -26150,6 +26194,117 @@
             "$ref": "#/components/responses/SocketTooManyRequestsResponse"
           }
         },
+        "x-socket-resource-views": {
+          "submission": {
+            "responses": {
+              "201": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        },
+                        "diff_scan_id": {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        }
+                      },
+                      "required": ["diff_scan_id", "id"]
+                    }
+                  }
+                },
+                "description": "The full scan ID and its comparison ID.",
+                "headers": {
+                  "x-socket-submission-proof": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    },
+                    "description": "Send this proof with the issuing token to read this submission’s verdict."
+                  }
+                }
+              },
+              "400": {
+                "$ref": "#/components/responses/SocketBadRequest"
+              },
+              "401": {
+                "$ref": "#/components/responses/SocketUnauthorized"
+              },
+              "403": {
+                "$ref": "#/components/responses/SocketForbidden"
+              },
+              "404": {
+                "$ref": "#/components/responses/SocketNotFoundResponse"
+              },
+              "409": {
+                "$ref": "#/components/responses/SocketConflict"
+              }
+            },
+            "parameters": [
+              {
+                "name": "org_slug",
+                "in": "path",
+                "required": true,
+                "description": "Organization slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "repo",
+                "in": "query",
+                "required": true,
+                "description": "The slug of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "workspace",
+                "in": "query",
+                "required": false,
+                "description": "The workspace of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "branch",
+                "in": "query",
+                "required": false,
+                "description": "The branch name to associate the full-scan with. Branch names must follow Git branch name rules: be 1–255 characters long; cannot be exactly @;  cannot begin or end with /, ., or .lock; cannot contain \"//\", \"..\", or \"@{\"; and cannot include control characters, spaces, or any of ~^:?*[.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "pull_request",
+                "in": "query",
+                "required": false,
+                "description": "The pull request number to associate the full-scan with.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            ],
+            "security": [
+              {
+                "bearerAuth": ["scan-submissions:create"]
+              },
+              {
+                "basicAuth": ["scan-submissions:create"]
+              }
+            ]
+          }
+        },
         "x-readme": {}
       },
       "get": {
@@ -26320,6 +26475,15 @@
                 "bitbucket_pipelines",
                 "other"
               ]
+            }
+          },
+          {
+            "name": "ci_pipeline_name",
+            "in": "query",
+            "required": false,
+            "description": "A CI pipeline name to filter full-scans by, matched exactly and case-sensitively. 256 characters or less. Scans created outside CI never match.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -30831,6 +30995,15 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Socket-Resource-View",
+            "description": "verdict: Supply the issuing organization token and the X-Socket-Submission-Proof header returned on submission. An incomplete comparison returns an error.\nstatus: Read the comparison worker status. The first poll can queue the comparison.\nsummary: Read counts of new blocking and warning alerts for this submission.",
+            "schema": {
+              "type": "string",
+              "enum": ["verdict", "status", "summary"]
+            }
           }
         ],
         "security": [
@@ -31304,6 +31477,362 @@
             "$ref": "#/components/responses/SocketTooManyRequestsResponse"
           }
         },
+        "x-socket-resource-views": {
+          "verdict": {
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "verdict": {
+                          "type": "string",
+                          "enum": ["clean", "blocking"],
+                          "description": "",
+                          "default": "blocking"
+                        }
+                      },
+                      "required": ["verdict"]
+                    }
+                  }
+                },
+                "description": "Verdict for this submission."
+              },
+              "202": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": ["processing"],
+                          "description": "",
+                          "default": "processing"
+                        }
+                      },
+                      "required": ["status"]
+                    }
+                  }
+                },
+                "description": "The comparison is processing. Retry with the same credentials.",
+                "headers": {
+                  "Retry-After": {
+                    "description": "Seconds until the next request.",
+                    "schema": {
+                      "type": "integer"
+                    },
+                    "required": true
+                  }
+                }
+              },
+              "400": {
+                "$ref": "#/components/responses/SocketBadRequest"
+              },
+              "401": {
+                "$ref": "#/components/responses/SocketUnauthorized"
+              },
+              "403": {
+                "$ref": "#/components/responses/SocketForbidden"
+              },
+              "404": {
+                "$ref": "#/components/responses/SocketNotFoundResponse"
+              },
+              "409": {
+                "$ref": "#/components/responses/SocketConflict"
+              }
+            },
+            "parameters": [
+              {
+                "name": "org_slug",
+                "in": "path",
+                "required": true,
+                "description": "Organization slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "diff_scan_id",
+                "in": "path",
+                "required": true,
+                "description": "Diff scan ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "name": "repo",
+                "in": "query",
+                "required": true,
+                "description": "The slug of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "workspace",
+                "in": "query",
+                "required": false,
+                "description": "The workspace of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "in": "header",
+                "name": "x-socket-submission-proof",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The proof issued for this submission."
+              }
+            ],
+            "security": [
+              {
+                "bearerAuth": ["scan-submissions:read-verdict"]
+              },
+              {
+                "basicAuth": ["scan-submissions:read-verdict"]
+              }
+            ]
+          },
+          "status": {
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": ["queued", "running", "completed", "failed"],
+                          "description": "",
+                          "default": "queued"
+                        }
+                      },
+                      "required": ["status"]
+                    }
+                  }
+                },
+                "description": "Comparison progress."
+              },
+              "400": {
+                "$ref": "#/components/responses/SocketBadRequest"
+              },
+              "401": {
+                "$ref": "#/components/responses/SocketUnauthorized"
+              },
+              "403": {
+                "$ref": "#/components/responses/SocketForbidden"
+              },
+              "404": {
+                "$ref": "#/components/responses/SocketNotFoundResponse"
+              },
+              "409": {
+                "$ref": "#/components/responses/SocketConflict"
+              }
+            },
+            "parameters": [
+              {
+                "name": "org_slug",
+                "in": "path",
+                "required": true,
+                "description": "Organization slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "diff_scan_id",
+                "in": "path",
+                "required": true,
+                "description": "Diff scan ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "name": "repo",
+                "in": "query",
+                "required": true,
+                "description": "The slug of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "workspace",
+                "in": "query",
+                "required": false,
+                "description": "The workspace of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "in": "header",
+                "name": "x-socket-submission-proof",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The proof issued for this submission."
+              }
+            ],
+            "security": [
+              {
+                "bearerAuth": ["scan-submissions:read-status"]
+              },
+              {
+                "basicAuth": ["scan-submissions:read-status"]
+              }
+            ]
+          },
+          "summary": {
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "blocking": {
+                          "type": "integer",
+                          "description": "",
+                          "default": 0,
+                          "minimum": 0
+                        },
+                        "warning": {
+                          "type": "integer",
+                          "description": "",
+                          "default": 0,
+                          "minimum": 0
+                        }
+                      },
+                      "required": ["blocking", "warning"]
+                    }
+                  }
+                },
+                "description": "New alert counts for the completed comparison."
+              },
+              "202": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": ["processing"],
+                          "description": "",
+                          "default": "processing"
+                        }
+                      },
+                      "required": ["status"]
+                    }
+                  }
+                },
+                "description": "The comparison is processing. Retry with the same credentials.",
+                "headers": {
+                  "Retry-After": {
+                    "description": "Seconds until the next request.",
+                    "schema": {
+                      "type": "integer"
+                    },
+                    "required": true
+                  }
+                }
+              },
+              "400": {
+                "$ref": "#/components/responses/SocketBadRequest"
+              },
+              "401": {
+                "$ref": "#/components/responses/SocketUnauthorized"
+              },
+              "403": {
+                "$ref": "#/components/responses/SocketForbidden"
+              },
+              "404": {
+                "$ref": "#/components/responses/SocketNotFoundResponse"
+              },
+              "409": {
+                "$ref": "#/components/responses/SocketConflict"
+              }
+            },
+            "parameters": [
+              {
+                "name": "org_slug",
+                "in": "path",
+                "required": true,
+                "description": "Organization slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "diff_scan_id",
+                "in": "path",
+                "required": true,
+                "description": "Diff scan ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "name": "repo",
+                "in": "query",
+                "required": true,
+                "description": "The slug of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "workspace",
+                "in": "query",
+                "required": false,
+                "description": "The workspace of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "in": "header",
+                "name": "x-socket-submission-proof",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The proof issued for this submission."
+              }
+            ],
+            "security": [
+              {
+                "bearerAuth": ["scan-submissions:read-summary"]
+              },
+              {
+                "basicAuth": ["scan-submissions:read-summary"]
+              }
+            ]
+          }
+        },
         "x-readme": {}
       }
     },
@@ -31710,6 +32239,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Socket-Resource-View",
+            "description": "baseline: With scan-submissions:create, return only the assigned repository’s resolved head_full_scan_id.",
+            "schema": {
+              "type": "string",
+              "enum": ["baseline"]
+            }
           }
         ],
         "security": [
@@ -31939,6 +32477,84 @@
           },
           "429": {
             "$ref": "#/components/responses/SocketTooManyRequestsResponse"
+          }
+        },
+        "x-socket-resource-views": {
+          "baseline": {
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "",
+                      "properties": {
+                        "head_full_scan_id": {
+                          "type": "string",
+                          "description": "",
+                          "default": ""
+                        }
+                      },
+                      "required": ["head_full_scan_id"]
+                    }
+                  }
+                },
+                "description": "Resolved default-branch scan ID."
+              },
+              "400": {
+                "$ref": "#/components/responses/SocketBadRequest"
+              },
+              "401": {
+                "$ref": "#/components/responses/SocketUnauthorized"
+              },
+              "403": {
+                "$ref": "#/components/responses/SocketForbidden"
+              },
+              "404": {
+                "$ref": "#/components/responses/SocketNotFoundResponse"
+              },
+              "409": {
+                "$ref": "#/components/responses/SocketConflict"
+              }
+            },
+            "parameters": [
+              {
+                "name": "org_slug",
+                "in": "path",
+                "required": true,
+                "description": "Organization slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "repo_slug",
+                "in": "path",
+                "required": true,
+                "description": "Repository slug",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "workspace",
+                "in": "query",
+                "required": false,
+                "description": "The workspace of the repository to associate the full-scan with.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "security": [
+              {
+                "bearerAuth": ["scan-submissions:create"]
+              },
+              {
+                "basicAuth": ["scan-submissions:create"]
+              }
+            ]
           }
         },
         "x-readme": {}
@@ -52158,6 +52774,9 @@
                 "ManagedReachabilitySettingsUpdated",
                 "NpmStagingTokenSaved",
                 "NpmStagingTokenRemoved",
+                "WizConnectionSaved",
+                "WizConnectionRemoved",
+                "WizSyncSettingsUpdated",
                 "MemberAdded",
                 "MemberRemoved",
                 "MemberRoleChanged",
@@ -52180,6 +52799,7 @@
                 "RotateOauthRefreshToken",
                 "RevokeApiToken",
                 "RotateApiToken",
+                "SeedLicenseApprovals",
                 "SendInvitation",
                 "SessionRevokedByUser",
                 "SetLabelSettingToDefault",

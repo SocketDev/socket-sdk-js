@@ -867,10 +867,12 @@ export interface paths {
      * **Conda (temporary compatibility):** `pkg:conda` inputs are served from
      * the already-scanned PyPI package with the same normalized name and
      * version when one exists; the response row keeps the original conda PURL
-     * in `inputPurl` but reports `type: pypi`. Conda `build`, `subdir`, `type`,
-     * and `channel` qualifiers are ignored, and conda packages without a
-     * scanned PyPI counterpart return the normal `notFound` result. This
-     * mapping will be replaced by native conda support.
+     * in `inputPurl` but reports `type: pypi`, and the conda `build`, `subdir`,
+     * `type`, and `channel` qualifiers are ignored. Without a scanned PyPI
+     * counterpart, a conda PURL that names a file Socket knows, by its channel,
+     * `build`, `subdir`, and `type`, returns that file's own `type: conda`
+     * result, and any other conda input returns the normal `notFound` result.
+     * The PyPI mapping will be replaced by native conda support.
      *
      * ## Examples:
      *
@@ -992,10 +994,12 @@ export interface paths {
      * **Conda (temporary compatibility):** `pkg:conda` inputs are served from
      * the already-scanned PyPI package with the same normalized name and
      * version when one exists; the response row keeps the original conda PURL
-     * in `inputPurl` but reports `type: pypi`. Conda `build`, `subdir`, `type`,
-     * and `channel` qualifiers are ignored, and conda packages without a
-     * scanned PyPI counterpart return the normal `notFound` result. This
-     * mapping will be replaced by native conda support.
+     * in `inputPurl` but reports `type: pypi`, and the conda `build`, `subdir`,
+     * `type`, and `channel` qualifiers are ignored. Without a scanned PyPI
+     * counterpart, a conda PURL that names a file Socket knows, by its channel,
+     * `build`, `subdir`, and `type`, returns that file's own `type: conda`
+     * result, and any other conda input returns the normal `notFound` result.
+     * The PyPI mapping will be replaced by native conda support.
      *
      * ## Query Parameters
      *
@@ -12470,6 +12474,29 @@ export interface operations {
       401: components['responses']['SocketUnauthorized']
       403: components['responses']['SocketForbidden']
       404: components['responses']['SocketNotFoundResponse']
+      /**
+       * This socket-cli version cannot apply this organization's Policies.
+       */
+      409: {
+        content: {
+          'application/json': {
+            error: {
+              /**
+               * @default
+               */
+              message: string
+              /**
+               * @default null
+               */
+              details: {
+                [key: string]: unknown
+              } | null
+              [key: string]: unknown
+            }
+            [key: string]: unknown
+          }
+        }
+      }
       429: components['responses']['SocketTooManyRequestsResponse']
     }
   }
@@ -16613,10 +16640,12 @@ export interface operations {
    * **Conda (temporary compatibility):** `pkg:conda` inputs are served from the
    * already-scanned PyPI package with the same normalized name and version when
    * one exists; the response row keeps the original conda PURL in `inputPurl`
-   * but reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`
-   * qualifiers are ignored, and conda packages without a scanned PyPI
-   * counterpart return the normal `notFound` result. This mapping will be
-   * replaced by native conda support.
+   * but reports `type: pypi`, and the conda `build`, `subdir`, `type`, and
+   * `channel` qualifiers are ignored. Without a scanned PyPI counterpart, a
+   * conda PURL that names a file Socket knows, by its channel, `build`,
+   * `subdir`, and `type`, returns that file's own `type: conda` result, and
+   * any other conda input returns the normal `notFound` result. The PyPI
+   * mapping will be replaced by native conda support.
    *
    * ## Examples:
    *
@@ -16839,10 +16868,12 @@ export interface operations {
    * **Conda (temporary compatibility):** `pkg:conda` inputs are served from the
    * already-scanned PyPI package with the same normalized name and version when
    * one exists; the response row keeps the original conda PURL in `inputPurl`
-   * but reports `type: pypi`. Conda `build`, `subdir`, `type`, and `channel`
-   * qualifiers are ignored, and conda packages without a scanned PyPI
-   * counterpart return the normal `notFound` result. This mapping will be
-   * replaced by native conda support.
+   * but reports `type: pypi`, and the conda `build`, `subdir`, `type`, and
+   * `channel` qualifiers are ignored. Without a scanned PyPI counterpart, a
+   * conda PURL that names a file Socket knows, by its channel, `build`,
+   * `subdir`, and `type`, returns that file's own `type: conda` result, and
+   * any other conda input returns the normal `notFound` result. The PyPI
+   * mapping will be replaced by native conda support.
    *
    * ## Query Parameters
    *
@@ -19340,6 +19371,12 @@ export interface operations {
           | 'bitbucket_pipelines'
           | 'other'
         /**
+         * A CI pipeline name to filter full-scans by, matched exactly and
+         * case-sensitively. 256 characters or less. Scans created outside CI
+         * never match.
+         */
+        ci_pipeline_name?: string
+        /**
          * Set to true to only return full scans whose immutable result is still
          * cached and can be retrieved without triggering a rescan. The marker
          * is best-effort and may disagree with actual availability in either
@@ -19753,6 +19790,14 @@ export interface operations {
          * fetched.
          */
         ci_job_url?: string
+      }
+      header?: {
+        /**
+         * Submission: Compare uploaded manifests against the repository
+         * baseline. Save the X-Socket-Submission-Proof response header to read
+         * the verdict for one hour.
+         */
+        'X-Socket-Resource-View'?: 'submission'
       }
       path: {
         /**
@@ -23115,6 +23160,16 @@ export interface operations {
          */
         if_cached?: boolean
       }
+      header?: {
+        /**
+         * Verdict: Supply the issuing organization token and the
+         * X-Socket-Submission-Proof header returned on submission. An
+         * incomplete comparison returns an error. status: Read the comparison
+         * worker status. The first poll can queue the comparison. summary: Read
+         * counts of new blocking and warning alerts for this submission.
+         */
+        'X-Socket-Resource-View'?: 'verdict' | 'status' | 'summary'
+      }
       path: {
         /**
          * The slug of the organization.
@@ -23687,6 +23742,13 @@ export interface operations {
          * The workspace of the repository.
          */
         workspace?: string
+      }
+      header?: {
+        /**
+         * Baseline: With scan-submissions:create, return only the assigned
+         * repository’s resolved head_full_scan_id.
+         */
+        'X-Socket-Resource-View'?: 'baseline'
       }
       path: {
         /**
@@ -35586,6 +35648,9 @@ export interface operations {
           | 'ManagedReachabilitySettingsUpdated'
           | 'NpmStagingTokenSaved'
           | 'NpmStagingTokenRemoved'
+          | 'WizConnectionSaved'
+          | 'WizConnectionRemoved'
+          | 'WizSyncSettingsUpdated'
           | 'MemberAdded'
           | 'MemberRemoved'
           | 'MemberRoleChanged'
@@ -35608,6 +35673,7 @@ export interface operations {
           | 'RotateOauthRefreshToken'
           | 'RevokeApiToken'
           | 'RotateApiToken'
+          | 'SeedLicenseApprovals'
           | 'SendInvitation'
           | 'SessionRevokedByUser'
           | 'SetLabelSettingToDefault'
