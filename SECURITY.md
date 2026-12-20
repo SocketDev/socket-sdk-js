@@ -1,7 +1,3 @@
-# Reporting Security Issues
+# Report a security bug
 
-**Report security vulnerabilities directly to [security@socket.dev](mailto:security@socket.dev).**
-
-All reports are taken seriously and addressed promptly.
-
-**Do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
+Find a bug that could harm a user? [Email us](mailto:security@socket.dev). Keep your note off GitHub.

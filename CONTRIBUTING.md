@@ -1,27 +1,29 @@
 # Contributing
 
-Run these commands from the repository root.
+Use the Node version in [`.node-version`](./.node-version). Run these at the repo root.
 
 ```sh
-pnpm install
-pnpm run check --all
+pnpm install --frozen-lockfile
+pnpm run check
 pnpm test
 ```
 
-## Publish the SDK to npm
+Run `pnpm run docs:api` after you change public methods, types, or their docs.
 
-Use the **publish: npm** workflow on `main`. Both modes default to a dry run.
+## Publish to npm
 
-1. Choose `release-pr` to preview the version. Clear **dry-run** to open the preparation PR. Use **release-as** to choose a major, minor, or patch bump explicitly. Review and merge the PR.
-2. Choose `publish` to build and verify the SDK tarball. Clear **dry-run** to stage the merged preparation with npm provenance.
-3. Copy the stage ID from the workflow summary. Run `pnpm run approve:npm <stage-id>` and complete npm approval. The command starts the GitHub release workflow, which waits for that version and its provenance record to appear on npm before finalizing the release.
+Run **publish: npm** on `main`. It starts in dry-run mode.
 
-To explain a release in its PR title, keep the generated version prefix and append ` — <reason>`. For example, `chore(release): prepare v5.0.0 — require Node.js 24`.
+1. Pick `release-pr` to see the new version. Set `release-as` to pick a bump if needed. Clear **dry-run** to open the release PR. Review and merge it.
+2. Pick `publish` and clear **dry-run** to build, check, and stage the package.
+3. Copy the stage ID from the run summary. Run `pnpm run approve:npm <stage-id>` and approve the stage on npm. The GitHub release waits for the npm version and its provenance record.
 
-Publishing builds the commit that introduced the prepared version, even if another change has since merged into `main`. Once the tarball passes verification, publishing reserves its immutable version tag. If staging fails after that point, recover the existing npm stage if one exists. Otherwise prepare the next version. The reserved tag stays in place.
+To add a reason to the release PR title, keep its prefix. For example, `chore(release): prepare v5.0.0 — require Node.js 24`.
 
-If approval was interrupted after npm published the package, run the approval command again with the same stage ID to finish the GitHub release.
+The workflow builds the commit that added the prepared version. It sets the version tag after it checks the tarball. If staging fails after that, use the same npm stage if you have one. If there is no stage to resume, prepare a new version. The old tag stays in place.
 
-## Refresh the README coverage badge
+If npm has the package but the GitHub release stopped, run the approval command again with the same stage ID.
 
-Run `pnpm run cover`, then `pnpm run coverage:badge`. The badge shows the lowest whole percentage reached across lines, branches, functions, and statements.
+## Update the coverage badge
+
+Run `pnpm run cover`, then `pnpm run coverage:badge`. The badge shows the lowest whole percent across lines, branches, functions, and statements.

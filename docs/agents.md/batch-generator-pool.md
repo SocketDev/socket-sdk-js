@@ -1,59 +1,13 @@
-# Batch generator pool: why it is not `Promise.race`
+# How batch streams share work
 
-Per-repo detail extracted from `src/socket-sdk-class.mts` to fit the inline
-comment cap. The batch fetch drains a pool of async generators; this page is the
-long version of why it does that with a completion queue rather than the obvious
-`Promise.race`.
+A batch stream splits a long list into small requests. The SDK keeps a set of requests at work. When one ends, it can start the next one.
 
-## The shape that leaks
+Each stream runs one `next()` step at a time. When a step ends, it tells the queue. The caller reads from that queue. If a step fails, the queue reports the error. When the caller closes the stream, the SDK stops the active requests and closes their generators.
 
-The natural way to drain a pool is to keep a `Map<generator, promise>` of every
-in-flight step and loop on:
+## Why the queue matters
 
-```js
-await Promise.race(running.values())
-```
+Each `Promise.race` call adds handlers to all promises it gets. The handlers on slow promises stay until those promises settle. If one stream is fast and nine are slow, each new race adds more handlers to the nine slow steps.
 
-That reads fine and is wrong at scale.
+The queue adds handlers once per step. That keeps slow requests from holding a long list of old handlers in memory.
 
-`Promise.race` attaches a **fresh** pair of `.then(resolve, reject)` handlers to
-every promise it is passed, every single time it is called. Those handlers stay
-attached until the promise they sit on settles. The race settling does not
-detach them from the losers.
-
-So with 10 generators where one finishes quickly and nine are slow, each
-iteration of the loop:
-
-1. race returns generator #3's step,
-2. we start generator #3's next step and race over 10 promises again,
-3. the nine slow promises still carry handlers from the previous race, plus the
-   nine we just added.
-
-After N iterations, a single long-running generator's promise has roughly N dead
-handler closures queued on it, each holding its closure state alive. Across a
-batch of thousands of components that is a real memory leak, and the garbage
-collector cannot help until every generator in the pool settles.
-
-## The shape that does not
-
-Flip the direction. Rather than the main loop repeatedly racing the pool, each
-generator's `.then` pushes its result into a small queue (`completed`), and the
-main loop awaits one promise at a time via `takeStep()`. Each generator attaches
-its handlers exactly **once per step**, so nothing stacks and nothing leaks.
-
-`running` survives only as a `Set` for pool-size accounting - how many
-generators are still in flight. It no longer stores promises, because nothing
-races them.
-
-## References
-
-- The canonical write-up of the accumulation problem:
-  <https://github.com/nodejs/node/issues/17469>
-- The one-shot-handler pattern this adopts: the `@watchable/unpromise` package.
-
-## If you are tempted to simplify this
-
-The leak is invisible in the code that replaced it - that is the trap. A reader
-who sees a completion queue and thinks "this could just be `Promise.race`" has
-no local evidence to the contrary, which is why this page exists and why
-`src/socket-sdk-class.mts` points at it.
+See [the code](../../src/utils/async-generators.mts) and [the Node.js issue](https://github.com/nodejs/node/issues/17469).

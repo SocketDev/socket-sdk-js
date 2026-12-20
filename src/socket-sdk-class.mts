@@ -48,7 +48,10 @@ import type {
 } from './types/alert-policies.mts'
 import type { OrgFixesOptions } from './types/fixes.mts'
 import type { PurlVersionsOptions } from './purl-versions-v1.mts'
-import type { PurlFileListOptions } from './purl-file-list.mts'
+import type {
+  PurlFileListData,
+  PurlFileListOptions,
+} from './purl-file-list.mts'
 import type {
   PostOrgPackageChecksBody,
   PostOrgPackageSummariesBody,
@@ -544,9 +547,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get metadata for a set of alert types. Accepts an array of alert type
-   * identifiers and returns human-readable metadata for each, optionally
-   * localized via the `language` query param.
+   * Get names and details for alert types. Set `language` to ask for a
+   * language.
    *
    * @param alertTypes - Alert type identifiers to look up.
    * @param options - Optional query params (e.g. `language`).
@@ -585,7 +587,7 @@ export class SocketSdk {
   }
 
   /**
-   * Associate a repository with an organization repository label.
+   * Add an org label to a repo.
    *
    * @param orgSlug - Organization identifier.
    * @param labelId - Label identifier.
@@ -628,9 +630,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get package metadata and alerts by PURL strings for a specific
-   * organization. Organization-scoped version of batchPackageFetch with
-   * security policy label support.
+   * Get package data and alerts for an org. Pass `labels` to apply policy
+   * labels.
    *
    * @example
    *   ```typescript
@@ -686,7 +687,7 @@ export class SocketSdk {
   }
 
   /**
-   * Stream organization package analysis as records arrive.
+   * Read package results for an org as they come in.
    *
    * @operationId batchOrgPackageStream
    *
@@ -708,8 +709,7 @@ export class SocketSdk {
   }
 
   /**
-   * Fetch package analysis data for multiple packages in a single batch
-   * request. Returns all results at once after processing is complete.
+   * Get a list of package results after the reply ends.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -732,9 +732,8 @@ export class SocketSdk {
   }
 
   /**
-   * Stream package analysis data for multiple packages with chunked processing
-   * and concurrency control. Returns results as they become available via async
-   * generator.
+   * Read package results as they come in. The SDK splits the list and can send
+   * more than one call at a time.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -757,15 +756,12 @@ export class SocketSdk {
   }
 
   /**
-   * Fetch package analysis for a batch of PURLs from `POST /purl` on the main
-   * Socket API (the SDK `baseUrl`), instead of the PURL API host that
-   * `batchPackageFetch` uses. Use it for the query options only the main API
-   * honors, such as `poll` and `timeoutSec`. Returns all records once the
-   * response ends. The API defaults to 1,024 PURLs per request. Use
-   * `batchPackageStreamFromApi` for larger inputs.
+   * Get a list of package results from `POST /purl` on the main API. The API
+   * defaults to 1,024 PURLs per call. For more, use
+   * `batchPackageStreamFromApi`.
    *
-   * With `poll: true` the API can hold the request open for up to
-   * `timeoutSec` seconds, so set the SDK `timeout` above that.
+   * With `poll: true`, the server can wait up to `timeoutSec` seconds. Set the
+   * client `timeout` in milliseconds to cover that wait and the reply.
    *
    * @example
    *   ;```typescript
@@ -810,11 +806,9 @@ export class SocketSdk {
   }
 
   /**
-   * Stream package analysis for a batch of PURLs from `POST /purl` on the main
-   * Socket API (the SDK `baseUrl`), instead of the PURL API host that
-   * `batchPackageStream` uses. Takes the same chunking and concurrency options.
-   * Node.js yields records as they arrive. Browsers buffer each batch before
-   * yielding its records. Supports `poll` and `timeoutSec`.
+   * Read package results from `POST /purl` on the main API. Put `poll` and
+   * `timeoutSec` in `queryParams`. Node.js reads each record as it comes in.
+   * The browser reads a whole batch first.
    *
    * @apiEndpoint POST /purl
    *
@@ -837,8 +831,7 @@ export class SocketSdk {
   }
 
   /**
-   * Check every input PURL for malware. Incomplete analysis has an explicit
-   * status.
+   * Check each PURL for malware. Read the status to see if the check is done.
    *
    * @operationId none
    */
@@ -877,8 +870,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a snapshot of project dependencies by uploading manifest files.
-   * Analyzes dependency files to generate a comprehensive security report.
+   * Send manifest files to see which packages the project uses.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -983,15 +975,10 @@ export class SocketSdk {
   }
 
   /**
-   * Create a full security scan for an organization.
-   *
-   * Uploads project manifest files and initiates full security analysis.
-   * Returns scan metadata with guaranteed required fields.
-   *
-   * Transparently attempts the v1 content-addressed blob-cache path first; that
-   * attempt may issue additional HTTP requests (manifest post, blob uploads)
-   * before the scan is created, observable through the `onRequest`/`onResponse`
-   * hooks, before falling back to the v0 multipart upload.
+   * Start a full scan for an org. The SDK tries the v1 scan path first when it
+   * can. It may send the file list and upload files before the scan starts.
+   * The SDK can fall back to the v0 file upload. See each call in the request
+   * and reply hooks.
    *
    * @example
    *   ;```typescript
@@ -1302,11 +1289,9 @@ export class SocketSdk {
   }
 
   /**
-   * Create a full scan from a pre-built content-addressed manifest (v1 API,
-   * internal preview, hidden from the public OpenAPI spec. A 201 means the
-   * scan was created outright; a 202 means one or more manifest entries are
-   * unknown to the org's blob store. Upload the blobs named in
-   * `data.missing` via `uploadBlobs`, then re-post the same manifest.
+   * Start a v1 scan from a file list. A `201` means the scan was made. A `202`
+   * means the org store needs files. Use `uploadBlobs` for the files in
+   * `data.missing`, then send the same list again.
    *
    * @param orgSlug - Organization identifier.
    * @param manifest - Content-addressed manifest (see `assembleManifest`).
@@ -1386,8 +1371,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a diff scan from two full scan IDs. Compares two existing full scans
-   * to identify changes.
+   * Compare two full scans by ID.
    *
    * @example
    *   ;```typescript
@@ -1459,8 +1443,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a full scan from an archive file (.tar, .tar.gz/.tgz, or .zip).
-   * Uploads and scans a compressed archive of project files.
+   * Send a `.tar`, `.tar.gz`, `.tgz`, or `.zip` file to start a full scan.
    *
    * @param orgSlug - Organization identifier.
    * @param archivePath - Path to the archive file to upload.
@@ -1521,9 +1504,8 @@ export class SocketSdk {
   }
 
   /**
-   * Create a diff scan between a repository's current HEAD full scan and a new
-   * full scan built from the uploaded manifest files. Returns metadata about
-   * the new full scan and the diff scan.
+   * Compare the repo's latest HEAD scan with a scan of the files you send. The
+   * reply gives details for both the new scan and the diff.
    *
    * @param orgSlug - Organization identifier.
    * @param repoSlug - Repository slug whose HEAD full scan is the diff base.
@@ -1590,8 +1572,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a new webhook for an organization. Webhooks allow you to receive
-   * HTTP POST notifications when specific events occur.
+   * Set up a webhook to send your app POST requests when org events happen.
    *
    * @param orgSlug - Organization identifier.
    * @param webhookData - Webhook configuration including name, URL, secret, and
@@ -1637,9 +1618,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a new repository in an organization.
-   *
-   * Registers a repository for monitoring and security scanning.
+   * Set up a repo in an org so Socket can scan it.
    *
    * @example
    *   ;```typescript
@@ -1723,10 +1702,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a new repository label for an organization.
-   *
-   * Labels can be used to group and organize repositories and apply
-   * security/license policies.
+   * Make an org label to group repos and set rules for them.
    *
    * @example
    *   ;```typescript
@@ -1792,9 +1768,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a full scan from an organization.
-   *
-   * Permanently removes scan data and results.
+   * Delete a full scan and its results.
    *
    * @example
    *   ;```typescript
@@ -1855,8 +1829,8 @@ export class SocketSdk {
   }
 
   /**
-   * Delete an alert resolution by UUID. Once deleted, alerts previously
-   * hidden by this resolution reappear after the next org snapshot.
+   * Delete an alert resolution by ID. Alerts it hid can show up after the next
+   * org snapshot.
    *
    * @param orgSlug - Organization identifier.
    * @param uuid - UUID of the alert resolution to delete.
@@ -1893,8 +1867,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a triage entry for a specific alert in an organization. Removes the
-   * triage record identified by its UUID.
+   * Delete an alert's triage record by ID.
    *
    * @param orgSlug - Organization identifier.
    * @param uuid - Alert triage UUID to delete.
@@ -1933,8 +1906,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a diff scan from an organization. Permanently removes diff scan data
-   * and results.
+   * Delete a diff scan and its results.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -1964,7 +1936,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a single setting from a repository label.
+   * Remove one setting from a repo label.
    *
    * @param orgSlug - Organization identifier.
    * @param labelId - Label identifier.
@@ -2006,8 +1978,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a webhook from an organization. This will stop all future webhook
-   * deliveries to the webhook URL.
+   * Delete a webhook. This stops new calls to its URL.
    *
    * @param orgSlug - Organization identifier.
    * @param webhookId - Webhook ID to delete.
@@ -2042,9 +2013,8 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a repository from an organization.
-   *
-   * Removes repository monitoring and associated scan data.
+   * Delete the repo from the org. This removes its scan data and stops
+   * monitoring.
    *
    * @example
    *   ;```typescript
@@ -2114,10 +2084,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete a repository label from an organization.
-   *
-   * Removes label and all its associations (repositories, security policy,
-   * license policy, etc.).
+   * Delete a label and its links to repos and policies.
    *
    * @example
    *   ;```typescript
@@ -2178,7 +2145,7 @@ export class SocketSdk {
   }
 
   /**
-   * Disassociate a repository from an organization repository label.
+   * Remove an org label from a repo.
    *
    * @param orgSlug - Organization identifier.
    * @param labelId - Label identifier.
@@ -2221,10 +2188,8 @@ export class SocketSdk {
   }
 
   /**
-   * Download full scan files as a tar archive.
-   *
-   * Streams the full scan file contents to the specified output path as a tar
-   * file. Includes size limit enforcement to prevent excessive disk usage.
+   * Save a full scan's files to a tar file. The SDK checks the size as it
+   * writes the file.
    *
    * @param orgSlug - Organization identifier.
    * @param fullScanId - Full scan identifier.
@@ -2270,12 +2235,7 @@ export class SocketSdk {
   }
 
   /**
-   * Download patch file content from Socket blob storage. Retrieves patched
-   * file contents using SSRI hash or hex hash.
-   *
-   * This is a low-level utility method - you'll typically use this after
-   * calling `viewPatch()` to get patch metadata, then download individual
-   * patched files.
+   * Get a patch file by its hash. Use `viewPatch` to find the file hashes.
    *
    * @example
    *   ;```typescript
@@ -2345,8 +2305,7 @@ export class SocketSdk {
   }
 
   /**
-   * Export scan results in CycloneDX SBOM format. Returns Software Bill of
-   * Materials compliant with CycloneDX standard.
+   * Get a full scan's software bill of materials in CycloneDX format.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -2376,9 +2335,8 @@ export class SocketSdk {
   }
 
   /**
-   * Export vulnerability exploitability data as an OpenVEX v0.2.0 document.
-   * Includes patch data and reachability analysis for vulnerability
-   * assessment.
+   * Get an OpenVEX v0.2.0 report. It shows which known flaws can affect the
+   * scan and includes patch and reach data.
    *
    * @example
    *   ;```typescript
@@ -2442,8 +2400,7 @@ export class SocketSdk {
   }
 
   /**
-   * Export scan results in SPDX SBOM format. Returns Software Bill of Materials
-   * compliant with SPDX standard.
+   * Get a full scan's software bill of materials in SPDX format.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -2473,8 +2430,8 @@ export class SocketSdk {
   }
 
   /**
-   * Execute a raw GET request to any API endpoint with configurable response
-   * type. Supports both throwing (default) and non-throwing modes.
+   * Send a GET request under `baseUrl`. Set the reply format or use the raw
+   * response. Set `throws: false` to get a result object.
    *
    * @param urlPath - API endpoint path (e.g., 'organizations')
    * @param options - Request options including responseType and throws
@@ -2550,8 +2507,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get list of API tokens for an organization. Returns organization API tokens
-   * with metadata and permissions.
+   * List an org's API tokens and their permissions.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -2580,8 +2536,7 @@ export class SocketSdk {
   }
 
   /**
-   * Retrieve audit log events for an organization. Returns chronological log of
-   * security and administrative actions.
+   * List an org's audit log events.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -2611,16 +2566,9 @@ export class SocketSdk {
   }
 
   /**
-   * Get details for a specific diff scan. Returns comparison between two full
-   * scans with artifact changes.
-   *
-   * Reads from the immutable cached-scan store by default (`cached: true`). On
-   * a cache miss the API returns 202 Accepted and computes the result in the
-   * background; this method polls transparently until the result is ready, so
-   * callers only ever observe the final comparison. Pass `cached: false` to
-   * bypass the cache and live-compute the diff (slower, for debugging). When
-   * `cached` is true, the `omit_license_details` option is ignored server-side.
-   * cached results always include license details.
+   * Get the changes between two scans. The SDK waits if the saved result is
+   * still being made. Set `cached: false` to run a new comparison. Saved
+   * results always have license details.
    *
    * @example
    *   ;```typescript
@@ -2682,8 +2630,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get GitHub-flavored markdown comments for a diff scan. Returns dependency
-   * overview and alert comments suitable for pull requests.
+   * Get a scan diff in GitHub Markdown. Use it to show changes and alerts in a
+   * pull request.
    *
    * @example
    *   ;```typescript
@@ -2736,11 +2684,7 @@ export class SocketSdk {
   }
 
   /**
-   * Retrieve the enabled entitlements for an organization.
-   *
-   * This method fetches the organization's entitlements and filters for only
-   * the enabled ones, returning their keys. Entitlements represent Socket
-   * Products that the organization has access to use.
+   * List the keys for Socket products an org can use.
    *
    * @operationId getEnabledEntitlements
    *
@@ -2766,11 +2710,7 @@ export class SocketSdk {
   }
 
   /**
-   * Retrieve all entitlements for an organization.
-   *
-   * This method fetches all entitlements for an organization and returns the
-   * complete list with their status. The result covers both enabled and
-   * disabled entitlements.
+   * List Socket products and their state for an org.
    *
    * @operationId getEntitlements
    *
@@ -2792,10 +2732,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get complete full scan results buffered in memory.
-   *
-   * Returns entire scan data as JSON for programmatic processing. For large
-   * scans, consider using streamFullScan() instead.
+   * Read a full scan as JSON. Use `streamFullScan` for a large scan.
    *
    * @example
    *   ;```typescript
@@ -2877,11 +2814,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get metadata for a specific full scan.
-   *
-   * Returns scan configuration, status, and summary information without full
-   * artifact data. Useful for checking scan status without downloading complete
-   * results.
+   * Read a full scan's settings, state, and totals.
    *
    * @example
    *   ;```typescript
@@ -2944,7 +2877,7 @@ export class SocketSdk {
   }
 
   /**
-   * List integration events for a specific organization integration.
+   * List events for an org's app link.
    *
    * @param orgSlug - Organization identifier.
    * @param integrationId - Integration identifier.
@@ -2984,8 +2917,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get security issues for a specific npm package and version. Returns
-   * detailed vulnerability and security alert information.
+   * Read security alerts for an npm package and version.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3075,8 +3007,7 @@ export class SocketSdk {
   }
 
   /**
-   * List full scans associated with a specific alert. Returns paginated full
-   * scan references for alert investigation.
+   * List scans that have an alert. Read one page at a time.
    *
    * @example
    *   ;```typescript
@@ -3135,8 +3066,7 @@ export class SocketSdk {
   }
 
   /**
-   * Fetch a single active alert resolution by UUID. Returns the same row
-   * shape as the list endpoint.
+   * Read one active alert resolution by ID.
    *
    * @param orgSlug - Organization identifier.
    * @param uuid - UUID of the alert resolution to fetch.
@@ -3173,8 +3103,8 @@ export class SocketSdk {
   }
 
   /**
-   * List active alert resolutions for an organization. Results are
-   * paginated via an opaque cursor and ordered by created_at.
+   * List active decisions for org alerts. The list is sorted by when each one
+   * was made. Use the cursor to read more.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Optional query parameters for sort direction and
@@ -3219,8 +3149,7 @@ export class SocketSdk {
   }
 
   /**
-   * List latest alerts for an organization (Beta). Returns paginated alerts
-   * with comprehensive filtering options.
+   * List recent org alerts. Use filters and read one page at a time.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Optional query parameters for pagination and filtering.
@@ -3255,8 +3184,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get analytics data for organization usage patterns and security metrics.
-   * Returns statistical analysis for specified time period.
+   * Read org use and security stats for a span of time.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3285,8 +3213,7 @@ export class SocketSdk {
   }
 
   /**
-   * Fetch available fixes for vulnerabilities in a repository or scan. Returns
-   * fix recommendations including version upgrades and update types.
+   * Get ways to fix flaws in a repo or scan, such as package updates.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Fix query options including repo_slug or full_scan_id,
@@ -3314,8 +3241,7 @@ export class SocketSdk {
   }
 
   /**
-   * Export a full scan's alerts as CSV. The endpoint responds with raw
-   * `text/csv`, so the result data is the CSV text rather than a parsed object.
+   * Get a full scan's alerts as CSV text.
    *
    * @param orgSlug - Organization identifier.
    * @param fullScanId - Full scan identifier.
@@ -3382,8 +3308,7 @@ export class SocketSdk {
   }
 
   /**
-   * Export a full scan's alerts as a PDF report. The endpoint responds with raw
-   * `application/pdf`, so the result data is the PDF bytes as a Buffer.
+   * Get a full scan's alerts as PDF bytes in a Buffer.
    *
    * @param orgSlug - Organization identifier.
    * @param fullScanId - Full scan identifier.
@@ -3450,8 +3375,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization's license policy configuration. Returns allowed,
-   * restricted, and monitored license types.
+   * See which licenses the org allows, flags, or watches.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3480,7 +3404,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get a single setting for a repository label.
+   * Read the rules set for a repo label.
    *
    * @param orgSlug - Organization identifier.
    * @param labelId - Label identifier.
@@ -3521,8 +3445,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization's security policy configuration. Returns alert rules,
-   * severity thresholds, and enforcement settings.
+   * Read an org's rules for security alerts. See when alerts warn or block.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3551,8 +3474,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization's telemetry configuration. Returns whether telemetry is
-   * enabled for the organization.
+   * See if an org has data reports turned on.
    *
    * @param orgSlug - Organization identifier.
    *
@@ -3583,10 +3505,9 @@ export class SocketSdk {
   }
 
   /**
-   * List threat-feed items for an organization. Returns recently observed
-   * malicious / suspicious packages, paginated and filterable by ecosystem,
-   * name, version, and review state. Requires an Enterprise plan with the
-   * Threat Feed add-on and the `threat-feed:list` scope.
+   * List risky packages seen by the Threat Feed. Filter by package type, name,
+   * version, or review state. Needs Enterprise, the Threat Feed add-on, and
+   * `threat-feed:list`.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3616,8 +3537,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization triage settings and status. Returns alert triage
-   * configuration and current state.
+   * Read an org's alert triage rules and state.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3646,8 +3566,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get details of a specific webhook. Returns webhook configuration including
-   * events, URL, and filters.
+   * Read a webhook's URL, events, and filters.
    *
    * @param orgSlug - Organization identifier.
    * @param webhookId - Webhook ID to retrieve.
@@ -3682,8 +3601,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all webhooks for an organization. Supports pagination and sorting
-   * options.
+   * List an org's webhooks. You can sort the list and read one page at a time.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Optional query parameters for pagination and sorting.
@@ -3725,8 +3643,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get current API quota usage and limits. Returns remaining requests, rate
-   * limits, and quota reset times.
+   * See how much API quota is left.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3752,8 +3669,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get analytics data for a specific repository. Returns security metrics,
-   * dependency trends, and vulnerability statistics.
+   * See scan and package stats for a repo.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3783,9 +3699,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get details for a specific repository.
-   *
-   * Returns repository configuration, monitoring status, and metadata.
+   * Read a repo's settings and scan state.
    *
    * @example
    *   ;```typescript
@@ -3860,9 +3774,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get details for a specific repository label.
-   *
-   * Returns label configuration, associated repositories, and policy settings.
+   * Read a repo label. See its settings, rules, and linked repos.
    *
    * @example
    *   ;```typescript
@@ -3925,8 +3837,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get security score for a specific npm package and version. Returns
-   * numerical security rating and scoring breakdown.
+   * Get the risk score for an npm package and version. The reply shows each
+   * part of the score.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -3954,7 +3866,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get the Socket Basics configuration for an organization.
+   * Read the org's Socket Basics settings.
    *
    * @param orgSlug - Organization identifier.
    *
@@ -3991,13 +3903,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get list of supported file types for full scan generation. Returns glob
-   * patterns for supported manifest files, lockfiles, and configuration
-   * formats.
-   *
-   * Files whose names match the patterns returned by this endpoint can be
-   * uploaded for report generation. Examples include `package.json`,
-   * `package-lock.json`, and `yarn.lock`.
+   * Get file name patterns for full scans. Match these patterns before you
+   * send files such as `package.json` or `yarn.lock`.
    *
    * @example
    *   ;```typescript
@@ -4044,10 +3951,9 @@ export class SocketSdk {
   }
 
   /**
-   * Get a single threat campaign by ID (v1 API, public route). Same shape as
-   * one item from `listThreatCampaigns`. Package PURLs are not inlined.
-   * fetch them via `listThreatCampaignPackages`. Requires an Enterprise plan
-   * with the Threat Feed add-on and the `threat-campaigns:list` token scope.
+   * Get a threat campaign by ID. Use `listThreatCampaignPackages` to get the
+   * PURLs. Needs Enterprise, the Threat Feed add-on, and
+   * `threat-campaigns:list`.
    *
    * @param orgSlug - Organization identifier.
    * @param campaignId - Campaign identifier.
@@ -4108,12 +4014,9 @@ export class SocketSdk {
   }
 
   /**
-   * List threat-feed items across all organizations the token can see. Returns
-   * recently observed malicious / suspicious packages, paginated and filterable
-   * by ecosystem, name, version, and review state.
-   *
-   * The backend marks the top-level `/threat-feed` route as the legacy form;
-   * prefer the org-scoped {@link getOrgThreatFeedItems}.
+   * List risky packages across all orgs the token can see. Filter by package
+   * type, name, version, or review state. For new code, use
+   * `getOrgThreatFeedItems`.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -4142,8 +4045,8 @@ export class SocketSdk {
   }
 
   /**
-   * List historical alerts for an organization. Returns point-in-time alert
-   * data across repositories with extensive filtering and cursor pagination.
+   * Read past alerts for an org. Use filters to narrow the list and a cursor
+   * to get more.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Date, range, pagination, and alert filter options.
@@ -4182,8 +4085,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get a trend of historical alert counts for an organization. Returns
-   * aggregated alert totals over the requested time range.
+   * Get past alert counts for an org over a span of time.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Date, range, aggregation, and alert filter options.
@@ -4222,8 +4124,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get a trend of historical dependency counts for an organization. Returns
-   * aggregated dependency totals over the requested time range.
+   * See how an org's dependency count changed over time.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Date, range, and dependency filter options.
@@ -4262,8 +4163,8 @@ export class SocketSdk {
   }
 
   /**
-   * List historical dependency snapshots for an organization. Returns snapshot
-   * metadata with status filtering and cursor pagination.
+   * List past snapshots of an org's dependencies. Filter by state or use a
+   * cursor for the next page.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Date, range, pagination, and snapshot filter options.
@@ -4302,8 +4203,7 @@ export class SocketSdk {
   }
 
   /**
-   * Start a new historical dependency snapshot for an organization. Triggers
-   * the background computation of a point-in-time dependency snapshot.
+   * Ask the API to save a view of an org's past package use.
    *
    * @param orgSlug - Organization identifier.
    *
@@ -4342,7 +4242,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get metadata for a set of licenses (SPDX identifiers or expressions).
+   * Look up licenses by SPDX name or rule.
    *
    * @param request - License metadata request body.
    * @param options - Optional query params (e.g. `includetext` to include the
@@ -4382,9 +4282,8 @@ export class SocketSdk {
   }
 
   /**
-   * Compute license policy violations for a set of packages (Beta). The
-   * endpoint streams newline-delimited JSON, which this method parses into an
-   * array of violation records.
+   * Check a list of packages against the org's license rules. The SDK reads
+   * the stream and gives you a list of rule hits.
    *
    * @param request - License allow-list request body.
    *
@@ -4460,10 +4359,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all full scans for an organization.
-   *
-   * Returns paginated list of full scan metadata with guaranteed required
-   * fields for improved TypeScript autocomplete.
+   * List an org's full scans, one page at a time.
    *
    * @example
    *   ;```typescript
@@ -4530,10 +4426,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all organizations accessible to the current user.
-   *
-   * Returns organization details and access permissions with guaranteed
-   * required fields.
+   * List the orgs you can use and your access to each.
    *
    * @example
    *   ;```typescript
@@ -4590,8 +4483,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all diff scans for an organization. Returns paginated list of diff
-   * scan metadata and status.
+   * List an org's diff scans, one page at a time.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -4620,10 +4512,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all repositories in an organization.
-   *
-   * Returns paginated list of repository metadata with guaranteed required
-   * fields.
+   * List an org's repos, one page at a time.
    *
    * @example
    *   ;```typescript
@@ -4690,10 +4579,7 @@ export class SocketSdk {
   }
 
   /**
-   * List all repository labels for an organization.
-   *
-   * Returns paginated list of labels configured for repository organization and
-   * policy management.
+   * List an org's repo labels, one page at a time.
    *
    * @example
    *   ;```typescript
@@ -4760,10 +4646,9 @@ export class SocketSdk {
   }
 
   /**
-   * List package PURLs affected by a single threat campaign (v1 API, public
-   * route), cursor-paginated. Pass the previous response's `endCursor` back
-   * as `options.cursor` to fetch the next page. Requires an Enterprise plan
-   * with the Threat Feed add-on and the `threat-campaigns:list` token scope.
+   * List PURLs in one threat campaign. Use the last `endCursor` as
+   * `options.cursor` to get more. Needs Enterprise, the Threat Feed add-on,
+   * and `threat-campaigns:list`.
    *
    * @param orgSlug - Organization identifier.
    * @param campaignId - Campaign identifier.
@@ -4827,12 +4712,9 @@ export class SocketSdk {
   }
 
   /**
-   * List threat campaigns for an organization (v1 API, public route),
-   * paginated and filterable by status, ecosystem, and an incremental sync
-   * parameter (`updated_after`). Package PURLs are not inlined. Fetch them
-   * per campaign via `listThreatCampaignPackages`. Requires an Enterprise
-   * plan with the Threat Feed add-on and the `threat-campaigns:list` token
-   * scope.
+   * List threat campaigns for an org. Filter by state, package type, or
+   * `updated_after`. Use `listThreatCampaignPackages` to get the PURLs. Needs
+   * Enterprise, the Threat Feed add-on, and `threat-campaigns:list`.
    *
    * @param orgSlug - Organization identifier.
    * @param options - Filter and pagination options; `status` defaults to
@@ -4894,8 +4776,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create a new API token for an organization. Generates API token with
-   * specified scopes and metadata.
+   * Make an org API token with the scopes you choose.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -4927,8 +4808,7 @@ export class SocketSdk {
   }
 
   /**
-   * Revoke an API token for an organization. Permanently disables the token and
-   * removes access.
+   * Turn off an org API token for good.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -4960,8 +4840,7 @@ export class SocketSdk {
   }
 
   /**
-   * Rotate an API token for an organization. Generates new token value while
-   * preserving token metadata.
+   * Make a new token value and keep the token's settings.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -4993,8 +4872,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update an existing API token for an organization. Modifies token metadata,
-   * scopes, or other properties.
+   * Change a token's settings or its scopes.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5027,9 +4905,8 @@ export class SocketSdk {
   }
 
   /**
-   * Post organization events for telemetry ingestion (v1 API, public route).
-   * Send events directly to Socket; an empty batch is accepted as a no-op.
-   * Requires an organization API token (any scope).
+   * Send events for an org. An empty list is valid. The call needs an org
+   * token with any scope.
    *
    * @param orgSlug - Organization identifier.
    * @param events - Event payloads to ingest (max 1000 per call).
@@ -5098,8 +4975,7 @@ export class SocketSdk {
   }
 
   /**
-   * Post telemetry data for an organization. Sends telemetry events and
-   * analytics data for monitoring and analysis.
+   * Send data on how an org uses Socket.
    *
    * @param orgSlug - Organization identifier.
    * @param telemetryData - Telemetry payload containing events and metrics.
@@ -5142,8 +5018,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update user or organization settings. Configures preferences,
-   * notifications, and security policies.
+   * Change user or org settings, such as alerts or rules.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5172,8 +5047,8 @@ export class SocketSdk {
   }
 
   /**
-   * Create a new full scan by rescanning an existing scan. Supports shallow
-   * (policy reapplication) and deep (dependency resolution rerun) modes.
+   * Run a new scan from an old one. A shallow scan applies rules again. A deep
+   * scan looks up dependencies again.
    *
    * @example
    *   ;```typescript
@@ -5241,8 +5116,8 @@ export class SocketSdk {
   }
 
   /**
-   * Search for dependencies across monitored projects. Returns matching
-   * packages with security information and usage patterns.
+   * Find packages in projects that Socket tracks. See risk and use data for
+   * each match.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5271,8 +5146,8 @@ export class SocketSdk {
   }
 
   /**
-   * Send POST or PUT request with JSON body and return parsed JSON response.
-   * Supports both throwing (default) and non-throwing modes.
+   * Send JSON with POST or PUT and read a JSON reply. Set `throws: false` to
+   * get a result object.
    *
    * @param urlPath - API endpoint path (e.g., 'organizations')
    * @param options - Request options including method, body, and throws
@@ -5347,12 +5222,8 @@ export class SocketSdk {
   }
 
   /**
-   * Stream a full scan's results to a file, to stdout, or to the caller.
-   *
-   * The response body is never buffered: the request resolves as soon as the
-   * headers arrive, and the body is piped straight to the destination. Without
-   * an `output` the body is left unread on `data.rawResponse` for the caller to
-   * pipe or iterate it. Read or destroy that stream, or the socket stays open.
+   * Send a full scan to a file, stdout, or the caller. When you omit `output`,
+   * read or close `data.rawResponse` to free the connection.
    *
    * @example
    *   ;```typescript
@@ -5424,17 +5295,9 @@ export class SocketSdk {
   }
 
   /**
-   * Stream patches for artifacts in a scan report.
-   *
-   * This method streams all available patches for artifacts in a scan. Free
-   * tier users will only receive free patches.
-   *
-   * The returned ReadableStream is pull-driven: each `read()` parses only as
-   * much of the NDJSON response as that record needs, so the first record is
-   * available before the API has finished sending, a slow consumer applies
-   * backpressure to the socket, and the full dataset is never resident. A
-   * transport that cannot expose the response stream (the browser build's
-   * `fetch` backend) falls back to reading the buffered body.
+   * Read patch records from a scan. Free users get free patches. In Node.js,
+   * the stream reads as you ask for records. The browser reads the whole reply
+   * first.
    *
    * @operationId streamPatchesFromScan
    *
@@ -5496,8 +5359,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update alert triage status for an organization. Modifies alert resolution
-   * status and triage decisions.
+   * Change how an org deals with an alert.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5530,8 +5392,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update organization's license policy configuration. Modifies allowed,
-   * restricted, and monitored license types.
+   * Set which licenses the org allows, flags, or watches.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5564,8 +5425,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update the settings for a repository label. Accepts the structured
-   * issue-rules body defined by the API.
+   * Set the issue rules for a repo label.
    *
    * @param orgSlug - Organization identifier.
    * @param labelId - Label identifier.
@@ -5608,8 +5468,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update organization's security policy configuration. Modifies alert rules,
-   * severity thresholds, and enforcement settings.
+   * Set the org's security rules. You can set when alerts warn or block.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -5641,8 +5500,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update organization's telemetry configuration. Enables or disables
-   * telemetry for the organization.
+   * Turn data reports on or off for an org.
    *
    * @param orgSlug - Organization identifier.
    * @param telemetryData - Telemetry configuration with enabled flag.
@@ -5679,8 +5537,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update an existing webhook's configuration. All fields are optional - only
-   * provided fields will be updated.
+   * Change a webhook. Send only the fields you want to change.
    *
    * @param orgSlug - Organization identifier.
    * @param webhookId - Webhook ID to update.
@@ -5727,9 +5584,8 @@ export class SocketSdk {
   }
 
   /**
-   * Update configuration for a repository.
-   *
-   * Modifies monitoring settings, branch configuration, and scan preferences.
+   * Change how Socket watches and scans a repo. You can also set its branch
+   * settings.
    *
    * @example
    *   ;```typescript
@@ -5802,10 +5658,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update a repository label for an organization.
-   *
-   * Modifies label properties like name. Label names must be non-empty and less
-   * than 1000 characters.
+   * Change the name of a repo label.
    *
    * @example
    *   ;```typescript
@@ -5875,11 +5728,10 @@ export class SocketSdk {
   }
 
   /**
-   * Upload blobs to an organization's content-addressed blob store (v1 API,
-   * internal preview, hidden from the public OpenAPI spec. Each entry's
-   * hash is computed from `localPath` when omitted; `name` is diagnostics-
-   * only metadata (defaults to the file's basename). Idempotent: re-uploading
-   * an already-stored digest reports it under `already_existed`.
+   * Send files to an org's v1 file store. If you omit a file hash, the SDK
+   * computes it. The reply lists files that were already there under
+   * `already_existed`. The optional name is for logs and defaults to the file
+   * name.
    *
    * @param orgSlug - Organization identifier.
    * @param entries - Files to upload; see `BlobUploadEntry`.
@@ -5973,8 +5825,7 @@ export class SocketSdk {
   }
 
   /**
-   * Upload manifest files for dependency analysis. Processes package files to
-   * create dependency snapshots and security analysis.
+   * Send manifest files for dependency checks.
    *
    * @throws {Error} When server returns 5xx status codes
    *
@@ -6086,8 +5937,7 @@ export class SocketSdk {
   }
 
   /**
-   * View an organization's computed license policy allow list (Beta). Returns
-   * the saturated license policy for the organization.
+   * See which licenses the org allows. This call is in beta.
    *
    * @param orgSlug - Organization identifier.
    *
@@ -6124,10 +5974,7 @@ export class SocketSdk {
   }
 
   /**
-   * View detailed information about a specific patch by its UUID.
-   *
-   * This method retrieves comprehensive patch details including files,
-   * vulnerabilities, description, license, and tier information.
+   * Get patch details by ID. See the files, flaws, license, and access tier.
    *
    * @operationId viewPatch
    *
@@ -6153,10 +6000,7 @@ export class SocketSdk {
   }
 
   /**
-   * Search for available patches that fix a specific CVE.
-   *
-   * Returns a list of patches with high-level metadata (no blob content).
-   * Use `viewPatch()` to fetch full patch details including blob content.
+   * Find patches by CVE ID. Use `viewPatch` for more details.
    *
    * @operationId fetchPatchesByCVE
    *
@@ -6185,10 +6029,7 @@ export class SocketSdk {
   }
 
   /**
-   * Search for available patches that fix a specific GHSA.
-   *
-   * Returns a list of patches with high-level metadata (no blob content).
-   * Use `viewPatch()` to fetch full patch details including blob content.
+   * Find patches by GHSA ID. Use `viewPatch` for more details.
    *
    * @operationId fetchPatchesByGHSA
    *
@@ -6217,10 +6058,7 @@ export class SocketSdk {
   }
 
   /**
-   * Search for available patches for a package specified by PURL.
-   *
-   * Returns a list of patches with high-level metadata (no blob content).
-   * Use `viewPatch()` to fetch full patch details including blob content.
+   * Find patches for a package by PURL. Use `viewPatch` for more details.
    *
    * @operationId fetchPatchesByPackage
    *
@@ -6249,11 +6087,8 @@ export class SocketSdk {
   }
 
   /**
-   * Search for available patches for multiple packages specified by PURL.
-   *
-   * Accepts a `components` array in CycloneDX SBOM format, where each
-   * component has a `purl` field, allowing direct upload of a CDX file's
-   * components array for batch scanning.
+   * Find patches for a list of PURLs. Pass the `components` array from a
+   * CycloneDX bill of materials.
    *
    * @operationId fetchPatchesBatch
    *
@@ -6284,12 +6119,9 @@ export class SocketSdk {
   }
 
   /**
-   * Fetch the metadata records of multiple patches by UUID in one request:
-   * the view-endpoint shape (serving PURL, publish date, vulnerabilities,
-   * per-file before/after hashes) WITHOUT file contents.
-   *
-   * Unknown or unpublished UUIDs are listed in `missing`; patches the
-   * organization is not entitled to are listed in `forbidden`.
+   * Look up patch details by ID. Get the date, PURL, known flaws, and file
+   * hashes. Use `missing` for IDs the API could not find or that are still
+   * private. Use `forbidden` for patches the org cannot use.
    *
    * @operationId fetchPatchRecords
    *
@@ -6320,11 +6152,8 @@ export class SocketSdk {
   }
 
   /**
-   * Get org-scoped download references for a batch of patches.
-   *
-   * Send a list of published-patch UUIDs. For each UUID the response
-   * returns either a stable, org-unique set of download references for the
-   * patched package, or a status explaining why no URL was issued.
+   * Get an org's download links for a list of published patch IDs. The API
+   * sends links or a status for each ID.
    *
    * @operationId getPatchPackages
    *
@@ -6357,12 +6186,8 @@ export class SocketSdk {
   }
 
   /**
-   * High-level statistics for a batch of patch package references granted
-   * to this organization.
-   *
-   * Send a list of package references. Each is the download URL, the
-   * grant token (the "patch key"), OR the patch UUID. Results are keyed by
-   * the reference string sent.
+   * Get stats for each download URL, patch key, or patch ID you send. The
+   * reply uses those same keys.
    *
    * @operationId patchPackageStats
    *
@@ -6393,12 +6218,8 @@ export class SocketSdk {
   }
 
   /**
-   * Look up the patch metadata behind a batch of patch package references
-   * granted to this organization.
-   *
-   * Send a list of package references. Each is either the grant token
-   * (the "patch key") or the full download URL issued. Results are keyed
-   * by the reference string sent.
+   * Look up patch data for each download URL or patch key you send. The reply
+   * uses those same keys.
    *
    * @operationId lookupPatchPackage
    *
@@ -6429,10 +6250,8 @@ export class SocketSdk {
   }
 
   /**
-   * Download a compact per-file binary delta (bsdiff/BSDIFF40) archive for
-   * the patched files in this patch. The returned bytes are a `.tar.gz`
-   * whose entries are named verbatim by the manifest `file_path` and
-   * contain the BSDIFF40 bytes for that file.
+   * Get a `.tar.gz` with one BSDIFF40 patch for each file. Each entry uses the
+   * file's `file_path` from the manifest.
    *
    * @operationId getPatchDiff
    *
@@ -6462,7 +6281,7 @@ export class SocketSdk {
     return new Uint8Array(response.arrayBuffer())
   }
   /**
-   * Get organization alert policies.
+   * List an org's alert policies.
    *
    * @operationId getOrgAlertPolicies
    *
@@ -6477,7 +6296,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization alert policy.
+   * Read one alert policy.
    *
    * @operationId getOrgAlertPolicy
    *
@@ -6493,7 +6312,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create organization alert policy.
+   * Add a set of alert rules for an org.
    *
    * @operationId createOrgAlertPolicy
    *
@@ -6515,7 +6334,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update organization alert policy.
+   * Change an org's set of alert rules.
    *
    * @operationId updateOrgAlertPolicy
    *
@@ -6539,7 +6358,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete organization alert policy.
+   * Delete a set of alert rules from an org.
    *
    * @operationId deleteOrgAlertPolicy
    *
@@ -6561,7 +6380,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization alert policy rules.
+   * List the rules in an alert policy.
    *
    * @operationId getOrgAlertPolicyRules
    *
@@ -6581,7 +6400,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization alert policy rule.
+   * Read one alert rule.
    *
    * @operationId getOrgAlertPolicyRule
    *
@@ -6603,7 +6422,7 @@ export class SocketSdk {
   }
 
   /**
-   * Create organization alert policy rule.
+   * Add a rule to an alert policy.
    *
    * @operationId createOrgAlertPolicyRule
    *
@@ -6627,7 +6446,7 @@ export class SocketSdk {
   }
 
   /**
-   * Update organization alert policy rule.
+   * Change a rule in an alert policy.
    *
    * @operationId updateOrgAlertPolicyRule
    *
@@ -6653,7 +6472,7 @@ export class SocketSdk {
   }
 
   /**
-   * Delete organization alert policy rule.
+   * Remove a rule from an alert policy.
    *
    * @operationId deleteOrgAlertPolicyRule
    *
@@ -6677,7 +6496,8 @@ export class SocketSdk {
   }
 
   /**
-   * Create organization alert resolution.
+   * Save a decision for an org's alerts. Use `dry_run` to see what the call
+   * would do.
    *
    * @operationId createOrgAlertResolution
    *
@@ -6699,7 +6519,7 @@ export class SocketSdk {
   }
 
   /**
-   * Get organization alert policy migration status.
+   * Check if an org has moved to the new alert rules.
    *
    * @operationId getOrgAlertPolicyMigrationStatus
    *
@@ -6717,7 +6537,7 @@ export class SocketSdk {
   }
 
   /**
-   * Translate organization alert policy migration triage.
+   * See how old triage entries map to new alert rules.
    *
    * @operationId translateOrgAlertPolicyMigrationTriage
    *
@@ -6798,9 +6618,9 @@ export class SocketSdk {
   }
 
   /**
-   * List the entries in a package archive by PURL. Each entry has a `path`.
-   * Files have `type: 'file'`, a `size` in bytes, and a content `hash`.
-   * Directories have `type: 'dir'`.
+   * List the files and folders in a package by PURL. Each row has a path. File
+   * rows also have a byte count and a hash. The reply limit is 10 MiB. Set
+   * `maxResponseSize` in bytes for a larger list.
    *
    * @example
    *   ;```typescript
@@ -6828,14 +6648,14 @@ export class SocketSdk {
   async getPurlFileList(
     purl: string,
     options?: PurlFileListOptions | undefined,
-  ): ReturnType<typeof getPurlFileList> {
+  ): Promise<SocketSdkGenericResult<PurlFileListData>> {
     return await getPurlFileList(this.#apiContext, purl, options)
   }
 
   /**
-   * Evaluate package versions with cached facts and the organization-default
-   * policy. This uses 100 quota units per request and does not start a scan.
-   * Pending, unknown, unsupported, and error rows remain in successful data.
+   * Check package versions with saved data and the org's default rules. The
+   * reply can mark a row as pending, unknown, unsupported, or failed. This
+   * call uses 100 units.
    *
    * @operationId none
    *
@@ -6856,10 +6676,9 @@ export class SocketSdk {
   }
 
   /**
-   * Summarize cached package artifacts with organization-default policy
-   * decisions, scores, findings, coverage, and freshness. This uses 100 quota
-   * units per request and does not start a scan. Incomplete artifact results
-   * remain visible in successful data.
+   * Get saved scores and policy results for packages. The reply includes
+   * findings, coverage, and how fresh the data is. It keeps results that are
+   * not yet done. This call uses 100 units.
    *
    * @operationId none
    *
@@ -6897,7 +6716,7 @@ export class SocketSdk {
   }
 
   /**
-   * Poll advanced v1 scan processing until a terminal state.
+   * Check a v1 scan until it ends.
    *
    * @operationId none
    */
@@ -6913,7 +6732,7 @@ export class SocketSdk {
   }
 
   /**
-   * Download an advanced verification bundle as gzip bytes.
+   * Get an org's patch proof bundle as gzip bytes.
    *
    * @operationId downloadOrgPatchVerificationBundle
    *

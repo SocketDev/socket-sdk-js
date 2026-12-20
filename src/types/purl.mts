@@ -64,9 +64,21 @@ export type OrgPurlQuery = PurlQuery & {
 }
 
 export type PurlStreamOptions<Query = PurlQuery> = {
+  /**
+   * Maximum number of PURLs per request. Defaults to 1,024.
+   */
   chunkSize?: number | undefined
+  /**
+   * Maximum number of concurrent requests. Defaults to 10.
+   */
   concurrencyLimit?: number | undefined
+  /**
+   * Query parameters applied to each batch request.
+   */
   queryParams?: Query | undefined
+  /**
+   * Cancels in-flight requests and stops the stream from scheduling more.
+   */
   signal?: AbortSignal | undefined
 }
 
