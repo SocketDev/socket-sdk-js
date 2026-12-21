@@ -51,6 +51,7 @@ it('sends staged bytes, rename paths and the expected branch head', () => {
     branchName: 'automated/test',
   })
   expect(input.expectedHeadOid).toBe(head)
+  expect(input.message.headline).toBe('fix(openapi): sync API contracts')
   expect(input.fileChanges).toEqual({
     additions: [
       { path: 'artifact.json', contents: bytes.toString('base64') },

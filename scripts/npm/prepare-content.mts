@@ -175,9 +175,11 @@ export function changelogSection(
   date = new Date().toISOString().slice(0, 10),
 ): string {
   const rows = new Map<string, string>()
+  const conventionalSubject = /^[a-z]+(?:\([^()]+\))?!?: \S/u
   for (const { sha, subject } of commits) {
     const summary = subject.replace(/ \(#\d+\)$/u, '')
     if (
+      !summary ||
       /^chore(?:\([^)]*\))?!?:/u.test(summary) ||
       /^[a-z]+\((?:ci|release|wheelhouse)\)!?:/u.test(summary) ||
       /^refactor\(repo\)!?: (?:flatten SDK tooling directories|remove Wheelhouse integration)$/iu.test(
@@ -195,12 +197,16 @@ export function changelogSection(
     if (
       /^fix\(openapi\): (?:sync|update|refresh) API contracts$/iu.test(summary)
     ) {
-      rows.set('api-contract-sync', '- Updated the SDK API contracts.')
+      rows.set('api-contract-sync', '- fix(openapi): sync API contracts')
     } else if (!rows.has(summary)) {
-      rows.set(summary, `- ${subject} (${sha.slice(0, 7)})`)
+      const headline = conventionalSubject.test(summary)
+        ? subject
+        : `chore: ${subject}`
+      rows.set(summary, `- ${headline} (${sha.slice(0, 7)})`)
     }
   }
-  const bullets = [...rows.values()].join('\n') || '- Release preparation.'
+  const bullets =
+    [...rows.values()].join('\n') || `- chore(release): prepare v${version}`
   return `## [${version}](https://github.com/SocketDev/socket-sdk-js/releases/tag/v${version}) - ${date}\n\n${bullets}\n\n`
 }
 
