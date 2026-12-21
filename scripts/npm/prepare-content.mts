@@ -169,7 +169,7 @@ export function chooseReleaseVersion(
   return candidate
 }
 
-const RELEASE_NOTE_TYPES = ['fix', 'feat', 'docs']
+const RELEASE_NOTE_TYPES = ['fix', 'feat', 'perf', 'revert', 'docs']
 
 export function changelogSection(
   version: string,
@@ -179,11 +179,21 @@ export function changelogSection(
   const rows = new Map<string, { rank: number; text: string }>()
   for (const { body, sha, subject } of commits) {
     const summary = subject.replace(/ \(#\d+\)$/u, '')
-    const header = /^(?<type>[a-z]+)(?:\([^)]*\))?(?<breaking>!)?:/u.exec(
-      summary,
-    )?.groups
+    const header =
+      /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?:\s*(?<description>.*)$/u.exec(
+        summary,
+      )?.groups
     const type = header?.['type']
-    if (type === 'ci') {
+    const scope = header?.['scope']?.trim() ?? ''
+    const description = header?.['description'] ?? ''
+    if (
+      type === 'ci' ||
+      /^(?:ci|github-actions|workflows?)$/iu.test(scope) ||
+      (type === 'revert' &&
+        /^(?:revert\s+)?["\x27]?(?:ci(?:\([^)]*\))?|[a-z]+\((?:ci|github-actions|workflows?)\))!?\s*:/iu.test(
+          description,
+        ))
+    ) {
       continue
     }
     const rank = type === undefined ? -1 : RELEASE_NOTE_TYPES.indexOf(type)
@@ -195,7 +205,7 @@ export function changelogSection(
     const noteRank = rank === -1 ? RELEASE_NOTE_TYPES.length : rank
     if (
       /^chore(?:\([^)]*\))?!?:/u.test(summary) ||
-      /^[a-z]+\((?:ci|release|wheelhouse)\)!?:/u.test(summary) ||
+      /^[a-z]+\((?:release|wheelhouse)\)!?:/u.test(summary) ||
       /^refactor\(repo\)!?: (?:flatten SDK tooling directories|remove Wheelhouse integration)$/iu.test(
         summary,
       ) ||

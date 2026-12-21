@@ -58,6 +58,13 @@ it('deduplicates release notes and omits maintenance entries', () => {
     { sha: 'eeeeeee', subject: 'fix(ci): pin workflow tools (#14)' },
     { sha: 'fffffff', subject: 'perf: speed up package lookup (#15)' },
     { sha: 'ab1234c', subject: 'revert: restore a tool option (#16)' },
+    { sha: 'abcdef0', subject: 'perf(ci): speed up workflow lint (#17)' },
+    { sha: 'abcdef1', subject: 'revert(workflows): restore the old job (#18)' },
+    { sha: 'abcdef2', subject: 'revert: "ci: lock release tools" (#19)' },
+    {
+      sha: 'abcdef3',
+      subject: 'revert: revert "perf(ci): cache workflow tools" (#20)',
+    },
     { sha: '1111111', subject: 'fix(openapi): sync API contracts (#1)' },
     { sha: '2222222', subject: 'fix(openapi): sync API contracts (#2)' },
     { sha: '3333333', subject: 'chore: update dev dependencies (#3)' },
@@ -93,6 +100,8 @@ it('deduplicates release notes and omits maintenance entries', () => {
     '- Updated the SDK API contracts.',
     '- fix(openapi): preserve declared SDK fields (#6) (6666666)',
     '- feat(http): support custom Node request agents (#8) (8888888)',
+    '- perf: speed up package lookup (#15) (fffffff)',
+    '- revert: restore a tool option (#16) (ab1234c)',
     '- docs: explain setup (#11) (bbbbbbb)',
     '- refactor(repo)!: require Node 24 (#10) (aaaaaaa)',
   ])
