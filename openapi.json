@@ -52887,6 +52887,24 @@
             }
           },
           {
+            "name": "actor_api_token_id",
+            "in": "query",
+            "required": false,
+            "description": "Only events performed by this API token ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_uuid",
+            "in": "query",
+            "required": false,
+            "description": "Only lifecycle events for this API token group UUID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "per_page",
             "in": "query",
             "required": false,
@@ -52997,6 +53015,13 @@
                             "type": "string",
                             "description": "",
                             "default": "",
+                            "nullable": true
+                          },
+                          "actor": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "The authenticated actor, when recorded. API token actors include apiTokenId.",
+                            "default": null,
                             "nullable": true
                           },
                           "user_id": {
