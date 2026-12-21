@@ -169,14 +169,30 @@ export function chooseReleaseVersion(
   return candidate
 }
 
+const RELEASE_NOTE_TYPES = ['fix', 'feat', 'docs']
+
 export function changelogSection(
   version: string,
   commits: ReleaseCommit[],
   date = new Date().toISOString().slice(0, 10),
 ): string {
-  const rows = new Map<string, string>()
-  for (const { sha, subject } of commits) {
+  const rows = new Map<string, { rank: number; text: string }>()
+  for (const { body, sha, subject } of commits) {
     const summary = subject.replace(/ \(#\d+\)$/u, '')
+    const header = /^(?<type>[a-z]+)(?:\([^)]*\))?(?<breaking>!)?:/u.exec(
+      summary,
+    )?.groups
+    const type = header?.['type']
+    if (type === 'ci') {
+      continue
+    }
+    const rank = type === undefined ? -1 : RELEASE_NOTE_TYPES.indexOf(type)
+    const breaking =
+      header?.['breaking'] || /^[ \t]*BREAKING[ -]CHANGE:/mu.test(body ?? '')
+    if (rank === -1 && !breaking) {
+      continue
+    }
+    const noteRank = rank === -1 ? RELEASE_NOTE_TYPES.length : rank
     if (
       /^chore(?:\([^)]*\))?!?:/u.test(summary) ||
       /^[a-z]+\((?:ci|release|wheelhouse)\)!?:/u.test(summary) ||
@@ -195,12 +211,22 @@ export function changelogSection(
     if (
       /^fix\(openapi\): (?:sync|update|refresh) API contracts$/iu.test(summary)
     ) {
-      rows.set('api-contract-sync', '- Updated the SDK API contracts.')
+      rows.set('api-contract-sync', {
+        rank: noteRank,
+        text: '- Updated the SDK API contracts.',
+      })
     } else if (!rows.has(summary)) {
-      rows.set(summary, `- ${subject} (${sha.slice(0, 7)})`)
+      rows.set(summary, {
+        rank: noteRank,
+        text: `- ${subject} (${sha.slice(0, 7)})`,
+      })
     }
   }
-  const bullets = [...rows.values()].join('\n') || '- Release preparation.'
+  const bullets =
+    [...rows.values()]
+      .sort((left, right) => left.rank - right.rank)
+      .map(row => row.text)
+      .join('\n') || '- Release preparation.'
   return `## [${version}](https://github.com/SocketDev/socket-sdk-js/releases/tag/v${version}) - ${date}\n\n${bullets}\n\n`
 }
 

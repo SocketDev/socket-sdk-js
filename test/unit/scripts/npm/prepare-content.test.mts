@@ -42,8 +42,8 @@ it('formats the generated files before the release commit', async () => {
       path: 'CHANGELOG.md',
       contents:
         '## [4.4.0](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.4.0) - 2026-12-09\n\n' +
-        '- feat: add request agents (0123456)\n' +
-        '- fix: retain Node 18 support (abcdef1)\n',
+        '- fix: retain Node 18 support (abcdef1)\n' +
+        '- feat: add request agents (0123456)\n',
     },
     { path: README_PATH, contents: '# SDK\n' },
     { path: 'package.json', contents: '{\n  "version": "4.4.0"\n}\n' },
@@ -52,6 +52,12 @@ it('formats the generated files before the release commit', async () => {
 
 it('deduplicates release notes and omits maintenance entries', () => {
   const commits = [
+    { sha: 'bbbbbbb', subject: 'docs: explain setup (#11)' },
+    { sha: 'ccccccc', subject: 'ci: scope workflow permissions (#12)' },
+    { sha: 'ddddddd', subject: 'test: expand coverage (#13)' },
+    { sha: 'eeeeeee', subject: 'fix(ci): pin workflow tools (#14)' },
+    { sha: 'fffffff', subject: 'perf: speed up package lookup (#15)' },
+    { sha: 'ab1234c', subject: 'revert: restore a tool option (#16)' },
     { sha: '1111111', subject: 'fix(openapi): sync API contracts (#1)' },
     { sha: '2222222', subject: 'fix(openapi): sync API contracts (#2)' },
     { sha: '3333333', subject: 'chore: update dev dependencies (#3)' },
@@ -87,6 +93,7 @@ it('deduplicates release notes and omits maintenance entries', () => {
     '- Updated the SDK API contracts.',
     '- fix(openapi): preserve declared SDK fields (#6) (6666666)',
     '- feat(http): support custom Node request agents (#8) (8888888)',
+    '- docs: explain setup (#11) (bbbbbbb)',
     '- refactor(repo)!: require Node 24 (#10) (aaaaaaa)',
   ])
 })
