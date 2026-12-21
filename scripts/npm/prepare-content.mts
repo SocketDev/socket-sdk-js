@@ -169,19 +169,46 @@ export function chooseReleaseVersion(
   return candidate
 }
 
+const RELEASE_NOTE_TYPES = ['fix', 'feat', 'perf', 'revert', 'docs']
+
 export function changelogSection(
   version: string,
   commits: ReleaseCommit[],
   date = new Date().toISOString().slice(0, 10),
 ): string {
-  const rows = new Map<string, string>()
-  const conventionalSubject = /^[a-z]+(?:\([^()]+\))?!?: \S/u
-  for (const { sha, subject } of commits) {
-    const summary = subject.replace(/ \(#\d+\)$/u, '')
+  const rows = new Map<string, { rank: number; text: string }>()
+  for (const { body, sha, subject } of commits) {
+    const summary = subject.replace(/ \(#\d+\)$/u, '').trim()
+    if (!summary) {
+      continue
+    }
+    const header =
+      /^(?<type>[a-z]+)(?:\((?<scope>[^()]+)\))?(?<breaking>!)?: (?<description>\S.*)$/u.exec(
+        summary,
+      )?.groups
+    const type = header?.['type']
+    const scope = header?.['scope']?.trim() ?? ''
+    const description = header?.['description'] ?? ''
     if (
-      !summary ||
+      type === 'ci' ||
+      /^(?:ci|github-actions|workflows?)$/iu.test(scope) ||
+      (type === 'revert' &&
+        /^(?:revert\s+)?["\x27]?(?:ci(?:\([^)]*\))?|[a-z]+\((?:ci|github-actions|workflows?)\))!?\s*:/iu.test(
+          description,
+        ))
+    ) {
+      continue
+    }
+    const rank = type === undefined ? -1 : RELEASE_NOTE_TYPES.indexOf(type)
+    const breaking =
+      header?.['breaking'] || /^[ \t]*BREAKING[ -]CHANGE:/mu.test(body ?? '')
+    if (rank === -1 && header && !breaking) {
+      continue
+    }
+    const noteRank = rank === -1 ? RELEASE_NOTE_TYPES.length : rank
+    if (
       /^chore(?:\([^)]*\))?!?:/u.test(summary) ||
-      /^[a-z]+\((?:ci|release|wheelhouse)\)!?:/u.test(summary) ||
+      /^[a-z]+\((?:release|wheelhouse)\)!?:/u.test(summary) ||
       /^refactor\(repo\)!?: (?:flatten SDK tooling directories|remove Wheelhouse integration)$/iu.test(
         summary,
       ) ||
@@ -197,16 +224,23 @@ export function changelogSection(
     if (
       /^fix\(openapi\): (?:sync|update|refresh) API contracts$/iu.test(summary)
     ) {
-      rows.set('api-contract-sync', '- fix(openapi): sync API contracts')
+      rows.set('api-contract-sync', {
+        rank: noteRank,
+        text: '- fix(openapi): sync API contracts',
+      })
     } else if (!rows.has(summary)) {
-      const headline = conventionalSubject.test(summary)
-        ? subject
-        : `chore: ${subject}`
-      rows.set(summary, `- ${headline} (${sha.slice(0, 7)})`)
+      const headline = header ? subject : `chore: ${subject}`
+      rows.set(summary, {
+        rank: noteRank,
+        text: `- ${headline} (${sha.slice(0, 7)})`,
+      })
     }
   }
   const bullets =
-    [...rows.values()].join('\n') || `- chore(release): prepare v${version}`
+    [...rows.values()]
+      .sort((left, right) => left.rank - right.rank)
+      .map(row => row.text)
+      .join('\n') || `- chore(release): prepare v${version}`
   return `## [${version}](https://github.com/SocketDev/socket-sdk-js/releases/tag/v${version}) - ${date}\n\n${bullets}\n\n`
 }
 
