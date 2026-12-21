@@ -223,7 +223,7 @@ export function changelogSection(
     ) {
       rows.set('api-contract-sync', {
         rank: noteRank,
-        text: '- Updated the SDK API contracts.',
+        text: '- fix(openapi): update the SDK API contracts.',
       })
     } else if (!rows.has(summary)) {
       rows.set(summary, {

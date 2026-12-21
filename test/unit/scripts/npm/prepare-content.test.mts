@@ -97,7 +97,7 @@ it('deduplicates release notes and omits maintenance entries', () => {
       .split('\n')
       .filter(line => line.startsWith('-')),
   ).toEqual([
-    '- Updated the SDK API contracts.',
+    '- fix(openapi): update the SDK API contracts.',
     '- fix(openapi): preserve declared SDK fields (#6) (6666666)',
     '- feat(http): support custom Node request agents (#8) (8888888)',
     '- perf: speed up package lookup (#15) (fffffff)',
