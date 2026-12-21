@@ -1,14 +1,10 @@
-# API clients and contracts
+# API clients
 
-`SocketSdk` supports organization APIs in v0 and v1. The generated contracts
-are available through `@socketsecurity/sdk/types/api` and
-`@socketsecurity/sdk/types/api-v1`.
+Use `SocketSdk` for v0 and v1 org calls. See [OpenAPI types](./openapi-contracts.md) for the types you can import.
 
-## Organization APIs
+## Package checks for an org
 
-Use `batchOrgPackageFetch` or `batchOrgPackageStream` for organization PURL
-analysis. Both accept alert options and one label string. Responses can include PURL error records.
-Buffered calls return an array. Streaming calls yield one record at a time.
+Use `batchOrgPackageFetch` to get a list of records. Use `batchOrgPackageStream` to get one record at a time. Both take alert options and one `labels` string.
 
 ```typescript
 for await (const result of sdk.batchOrgPackageStream(
@@ -26,64 +22,30 @@ for await (const result of sdk.batchOrgPackageStream(
 }
 ```
 
-Preserve `inputPurl` when correlating responses. Resolved package identifiers can
-differ from input identifiers. `retryable` is optional on PURL errors.
-Malformed records and interrupted streams fail instead of returning partial
-analysis as a complete result. Closing a stream cancels its active requests.
+Use `inputPurl` to match a reply to the PURL you sent. A PURL error can have a `retryable` field. A bad record or a cut-off stream can fail after some records arrive. Close a stream to stop its active requests.
 
-<details>
-<summary>Policies, package versions, and fixes</summary>
+### Policies, package versions, and fixes
 
-Policy methods cover policy and rule CRUD, alert resolution creation, migration
-status, and triage translation. Write options accept `dry_run`. Results retain
-the HTTP status, including `200` for previews and `201` for creation.
-Policy identifiers can include the virtual `default` policy.
-
-Check `getOrgAlertPolicyMigrationStatus` before using legacy policy writes.
-Migration gates can reject legacy writes with `409`. Migration status requires
-`alert-policy:list`. Translation accepts any one of `triage:alerts-update`,
-`alert-policy:read`, or `alert-resolution:create`. It returns translations and
-untranslatable entries without writing a policy.
-
-`getOrgPurlVersions` uses v1. It preserves server ordering and nullable
-`publishedAt` and `prerelease` fields. Its optional `limit` must be a positive
-integer.
-
-`getOrgFixes` accepts exactly one of `repo_slug`, `full_scan_id`, or `tar_hash`.
-It also accepts `autofix_run_id` and `include_all_detected_ghsas`. Its typed
-results distinguish available fixes, partial fixes, unavailable fixes,
-inapplicable fixes, and computation failures.
-
-</details>
+- You can read or change alert policies and rules. Some writes take `dry_run` so you can see what they would do. For alert resolutions, `200` means preview and `201` means a row was made. The string `default` can name the built-in policy.
+- Check `getOrgAlertPolicyMigrationStatus` before you use old policy writes. The API can block them with `409`. The status call needs `alert-policy:list`. To preview how old triage entries map to new ones, use `translateOrgAlertPolicyMigrationTriage`. It needs one of `triage:alerts-update`, `alert-policy:read`, or `alert-resolution:create`.
+- `getOrgPurlVersions` keeps the order from the API. `publishedAt` and `prerelease` can be null. Pass a whole number above zero for `limit`.
+- `getOrgFixes` takes one of `repo_slug`, `full_scan_id`, or `tar_hash`. It can also take `autofix_run_id` and `include_all_detected_ghsas`. Check each fix's state before you use it.
 
 ## Public clients
 
-<details>
-<summary>Public PURL and patch client methods</summary>
+These clients use their own settings. They do not use credentials from `SocketSdk` or send automatic telemetry.
 
-| Client                      | Service                  | Authentication                                                   |
-| --------------------------- | ------------------------ | ---------------------------------------------------------------- |
-| `SocketPurlClient`          | `purl-api.socket.dev`    | Optional; organization methods need `apiToken` or `authProvider` |
-| `SocketPatchClient`         | `patches-api.socket.dev` | Public requests                                                  |
-| `SocketPublicMalwareClient` | `purl-api.socket.dev`    | Anonymous requests only                                          |
+| Client                      | Default host             | Token                                                                   |
+| --------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| `SocketPurlClient`          | `purl-api.socket.dev`    | Optional for public calls. Org calls need `apiToken` or `authProvider`. |
+| `SocketPatchClient`         | `patches-api.socket.dev` | Public calls.                                                           |
+| `SocketPublicMalwareClient` | `purl-api.socket.dev`    | Public calls only.                                                      |
 
-Public clients do not inherit credentials from `SocketSdk`. They send no
-automatic telemetry.
+### PURL client
 
-`SocketPurlClient` supports PURL lookup, buffered batches, streaming batches,
-and organization batches. Proxy query options include `alerts`, `actions`,
-`cachedResultsOnly`, `compact`, `fixable`, `licenseattrib`, `licensedetails`,
-`mode`, `notFoundAlerts`, and `purlErrors`. `mode` selects the response shape:
-`default`, `compact`, `firewall-check`, or `registry-firewall`.
-`notFoundAlerts` requests synthetic not-found artifacts when used with
-`alerts=true` and `purlErrors=true`. Organization calls also accept one
-`labels` string. Unsupported proxy options are rejected.
+Use `SocketPurlClient` to look up packages one at a time, in a batch, or as a stream. See `PublicPurlQuery` for options. The `mode` field gives you one of four reply shapes: `default`, `compact`, `firewall-check`, or `registry-firewall`. Set `notFoundAlerts` with `alerts: true` and `purlErrors: true` to ask for a record when a package is missing. Org calls can take one `labels` string.
 
-Set `apiToken` for a static credential or `authProvider` to resolve a credential
-for each request. The provider returns a token and its `basic` or `bearer`
-scheme. Provider credentials take precedence over a valid static token. A
-provider failure stops the request and does not select anonymous access.
-Omitted or `undefined` credentials leave public PURL methods anonymous.
+You can pass a fixed `apiToken` or an `authProvider` to get a token for each call. The provider gives a token and a `basic` or `bearer` scheme. If you pass both, the client checks the fixed token and uses the provider for each call. If the provider fails, the call stops.
 
 ```typescript
 const purlClient = new SocketPurlClient({
@@ -92,89 +54,47 @@ const purlClient = new SocketPurlClient({
     authScheme: 'bearer',
   }),
 })
-
-const result = await purlClient.batchOrgPackageFetch('example-org', {
-  components: [{ purl: 'pkg:npm/example-package@1.0.0' }],
-})
 ```
 
-The provider function must be valid. If you also set `apiToken`, the client
-validates it even when the provider supplies request credentials.
+### Patch client
 
-`SocketPatchClient` supports searches by CVE, GHSA, and package; patch views;
-batch searches; free package download grants; blobs; and diffs. Binary methods
-return bytes. They do not extract or execute downloaded content.
+Use `SocketPatchClient` to find patches by package, CVE, or GHSA. It can read patch data, ask for free package downloads, and get patch files and diffs. File calls give you bytes. Your app decides what to do with them.
 
-`SocketPublicMalwareClient.checkPackages` posts package PURLs to the public v1
-malware check endpoint. It preserves input order and duplicate entries. Results
-use `confirmed_malware`, `no_known_malware`, `unknown`, `unsupported`, or
-`error`. `no_known_malware` reports complete observations for the request; it
-does not prove that a package is safe. The optional `candidateRevision` is
-request context only. Results use `reuse: 'none'` and do not establish a
-reusable revision.
+### Malware client
 
-This client rejects credential options and URLs with user information. It does
-not read credentials from the environment or keychain. The production route
-must be deployed and available before applications adopt this client; a
-disabled route returns an unsuccessful 404 result.
+`SocketPublicMalwareClient.checkPackages` keeps the order of the input list and keeps repeats. Check the result for each PURL. The states are `confirmed_malware`, `no_known_malware`, `unknown`, `unsupported`, and `error`. A package with `no_known_malware` can still pose risks. `candidateRevision` adds context to a call. Replies use `reuse: 'none'`.
 
-### Malware filtering
+This client rejects token options and URLs with login details. Check that the route is live before you use it. A disabled route gives a `404` failure result.
 
-`loadFilter()` downloads and caches the current malware filter. The filter
-currently supports npm package versions. Check a package by name and version,
-npm spec, or PURL. A `possible_match` is a candidate, not a malware verdict.
-Confirm possible matches with `checkPackages`.
+`loadFilter()` gets and saves the malware filter. It checks npm package versions. You can pass a name and version, an npm spec, or a PURL. Use `checkPackages` to check a `possible_match`.
 
 ```typescript
-const publicMalwareClient = new SocketPublicMalwareClient()
-const loadedFilter = await publicMalwareClient.loadFilter()
-if (!loadedFilter.success) throw new Error(loadedFilter.error)
+const malwareClient = new SocketPublicMalwareClient()
+const filter = await malwareClient.loadFilter()
+if (!filter.success) throw new Error(filter.error)
 
 const purl = 'pkg:npm/example-package@1.0.0'
-if (loadedFilter.data.checkPurl(purl) === 'possible_match') {
-  const result = await publicMalwareClient.checkPackages({
-    packages: [{ purl }],
-  })
+if (filter.data.checkPurl(purl) === 'possible_match') {
+  const result = await malwareClient.checkPackages({ packages: [{ purl }] })
   if (result.success) console.log(result.data.results[0]?.status)
 }
 ```
 
-`checkMalware` uses public PURL analysis and returns one entry per input,
-including duplicate inputs. Each entry has `inputPurl` and a status:
-`complete`, `pending`, `not_found`, or `error`. An empty alert list establishes
-completed analysis only when the status is `complete`.
+`SocketSdk.checkMalware` uses public package data. It gives one entry per input, even for repeats. Check `inputPurl` and `status` on each entry. The states are `complete`, `pending`, `not_found`, and `error`. An empty alert list only reflects done work when the status is `complete`.
 
-</details>
+## Auth and stopping a call
 
-## Authentication and cancellation
+`SocketSdk` uses Basic auth by default. Set `authScheme: 'bearer'` for a Bearer token. If your custom `baseUrl` does not end in `/v0/`, set `apiV1BaseUrl` for v1 calls.
 
-`SocketSdk` uses Basic authentication by default. Set `authScheme: 'bearer'`
-for a Bearer access token. Set `apiV1BaseUrl` when a custom deployment cannot
-derive its v1 URL from a trailing `/v0/` segment.
+Use `signal` to stop calls and retry waits. Batch streams and scan polling can also take a signal for just that call. Once a stream gives you records from a reply, it cannot retry that reply.
 
-The client `signal` cancels requests and retry waits. Batch streams and scan
-polling also accept a per-operation signal. A stream never retries a response
-after yielding records from that response.
+## More org calls
 
-## Advanced API contracts
+These calls have SDK types and are outside the public OpenAPI specs.
 
-These methods use contracts hidden from the public OpenAPI documents:
+- Use `startOrgFixComputation` to start work on a fix and `getOrgFixComputation` to check it.
+- Use `uploadBlobs` and `createFullScanFromManifest` to start a scan with file hashes.
+- Use `getOrgFullScanV1` to read a scan and `pollOrgFullScanV1` to wait for it. Read `data.status` to tell if a scan is `processing`, `complete`, or `failed`. A successful call can show a failed scan. A complete scan ends with a scores record. Read or close the record stream to free the connection.
+- Use `downloadOrgPatchVerificationBundle` to get a gzip bundle when your token has access to verify patches.
 
-- `startOrgFixComputation` and `getOrgFixComputation` expose asynchronous fixes.
-- `uploadBlobs` and `createFullScanFromManifest` create scans from hashed files.
-- `getOrgFullScanV1` and `pollOrgFullScanV1` expose processing and terminal states.
-- `downloadOrgPatchVerificationBundle` downloads an authorized gzip bundle.
-
-The scan result's `data.status` distinguishes `processing`, `complete`, and
-`failed`. A successful HTTP response can contain a failed scan. Complete scan
-records include the final scores record. Consume or close the records iterator
-to release the response. Polling stops on a complete or failed scan and has a
-cancellable deadline.
-
-Advanced methods require organization access and service eligibility. Patch
-routes use membership and entitlement checks. `getPatchPackages` and
-`streamPatchesFromScan` require organization-wide token access. Content routes
-can accept repository grants. Verification bundles require verification access.
-
-See [contract generation](openapi-contracts.md) for offline generation and
-freshness checks.
+These calls need org access and the right plan or grants. `getPatchPackages` and `streamPatchesFromScan` need org-wide access. Some patch file calls can use repo grants.

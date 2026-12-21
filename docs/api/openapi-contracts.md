@@ -1,15 +1,15 @@
-# OpenAPI contracts
+# OpenAPI types
 
-The SDK records both public API contracts:
+OpenAPI files describe what you can send to the API and what you can get back.
 
-| API | Snapshot          | Export                             |
+| API | Saved file        | Type import                        |
 | --- | ----------------- | ---------------------------------- |
 | v0  | `openapi.json`    | `@socketsecurity/sdk/types/api`    |
 | v1  | `openapi-v1.json` | `@socketsecurity/sdk/types/api-v1` |
 
-The v0 schema names operations. The v1 schema describes operations through path keys.
+Use operation names for v0 and paths for v1.
 
-```ts
+```typescript
 import type { paths } from '@socketsecurity/sdk/types/api-v1'
 import type { OpReturnType } from '@socketsecurity/sdk/types/api-helpers'
 
@@ -18,27 +18,15 @@ type VersionHistory = OpReturnType<
 >
 ```
 
-`OpReturnType` combines all successful response bodies, including NDJSON and binary responses.
-A response without content contributes `undefined`.
-`OpErrorType` combines the declared 4xx and 5xx response bodies.
-The transport still determines whether a response contains JSON, NDJSON, or bytes.
+`OpReturnType` lists the body types for success replies. A reply with no body adds `undefined`. `OpErrorType` lists the body types for `4xx` and `5xx` replies. The SDK still reads each reply based on its format, such as JSON, one JSON record per line, or bytes.
 
-Run `pnpm run generate-sdk` to download both schemas and regenerate their artifacts.
-The generator validates both inputs and renders all artifacts before writing files.
-External schema references must be bundled into the input document.
+## Update the types
 
-Run `pnpm run generate-sdk --offline` to regenerate from the recorded snapshots.
-Run `pnpm run check:api-contracts` to verify local artifacts without network access or file changes.
-Use `--v0-source PATH` and `--v1-source PATH` to read local upstream snapshots.
-The generator records no source paths in its artifacts.
+- Run `pnpm run generate-sdk` to get both specs and make new types.
+- Add `--offline` to use the saved specs. Use `--v0-source PATH` or `--v1-source PATH` to read a local spec. Bundle any links to other spec files into the input first.
+- Run `pnpm run check:api-contracts` to check the saved files without writing or using the network.
+- Run `pnpm run build` and `pnpm run check:package-artifact` to pack the SDK and check its public imports and types.
 
-Run `pnpm run build` followed by `pnpm run check:package-artifact` to verify the published entry points and declaration imports.
-The artifact check compiles a consumer from the package tarball with NodeNext resolution and library checks enabled.
+The generator checks both inputs and makes all output before it writes files. It leaves local source paths out of the files. It keeps `retryable` optional on PURL errors, and keeps named metadata types on file upload bodies.
 
-The shared contract registry declares the generated file set.
-The synchronization workflow validates both versions before opening or updating its pull request.
-The workflow stages only declared artifacts on a branch from the checked-out default branch commit.
-
-The PURL error schema permits an omitted `retryable` field.
-The generator normalizes that field because non-retryable backend errors can omit it.
-Multipart declarations retain named metadata types and allow those values in their index signature alongside file bytes.
+The [sync workflow](../../.github/workflows/chore-sync-openapi.yml) checks both specs. Its PR updates only the files on the shared contract list.

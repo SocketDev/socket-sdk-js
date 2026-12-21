@@ -1,38 +1,28 @@
-# Quota Management
+# Quota
 
-Each SDK method has a configured quota cost in units. The table below summarizes common values and examples; the [method metadata](../data/api-method-quota-and-permissions.json) is authoritative.
+Quota is how many units you can spend on API calls. Check the [cost list](../data/api-method-quota-and-permissions.json) or call `getQuotaCost` to find the cost of a call.
 
-| Cost  | Tier      | What's in it                                                                                                                                                                                       |
-| ----- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | Free      | Status and listing methods - `getQuota`, `listOrganizations`, `getEntitlements`, scan CRUD, repo management, triage, labels, exports.                                                              |
-| `10`  | Standard  | Per-package reads and analytics - `getScoreByNpmPackage`, `getIssuesByNpmPackage`, `getOrgAnalytics`, `getRepoAnalytics`, `getAuditLogEvents`, API-token operations.                               |
-| `100` | Expensive | Batch and scan creation - `batchPackageFetch`, `batchOrgPackageFetch`, `batchPackageStream`, `createDependenciesSnapshot`, `createScanFromFilepaths`, `searchDependencies`, `uploadManifestFiles`. |
+| Units | Example             |
+| ----- | ------------------- |
+| 0     | `getQuota`          |
+| 1     | `getOrgAnalytics`   |
+| 100   | `batchPackageFetch` |
 
-These values are examples, not an exhaustive set of costs. Use `getQuotaCost()` for a method or read its entry in the metadata file.
-
-The authoritative per-method table is [`data/api-method-quota-and-permissions.json`](../data/api-method-quota-and-permissions.json).
-
-## Check your quota
+## Check what you have
 
 ```typescript
 import { SocketSdk } from '@socketsecurity/sdk'
 
 const client = new SocketSdk('your-api-token')
 const quota = await client.getQuota()
-
 if (quota.success) {
-  console.log(`Available: ${quota.data.quota} units`)
+  console.log(quota.data.quota)
 }
 ```
 
-`getQuota()` itself is free.
+For a fresh count, leave the client cache off. It is off by default.
 
-## Helpers
-
-The SDK exports four helpers for planning quota usage:
-
-<details>
-<summary><b>Worked calls</b>: <code>getQuotaCost</code>, <code>calculateTotalQuotaCost</code>, <code>hasQuotaForMethods</code>, and <code>getMethodsByQuotaCost</code>, each with its returned value inline</summary>
+## Plan your calls
 
 ```typescript
 import {
@@ -45,35 +35,11 @@ import {
 getQuotaCost('batchPackageFetch') // 100
 getQuotaCost('getQuota') // 0
 
-calculateTotalQuotaCost([
-  // 110
-  'batchPackageFetch',
-  'getOrgAnalytics',
-])
+const planned = ['batchPackageFetch', 'getOrgAnalytics']
+calculateTotalQuotaCost(planned) // 101
+hasQuotaForMethods(50, planned) // false
 
-hasQuotaForMethods(50, ['batchPackageFetch']) // false — needs 100
-
-getMethodsByQuotaCost(0) // ['getQuota', 'listOrganizations', …]
+getMethodsByQuotaCost(0).includes('getQuota') // true
 ```
 
-</details>
-
-## Pre-flight check
-
-Before kicking off an expensive batch, confirm you can afford the whole job:
-
-```typescript
-const planned = ['batchPackageFetch', 'uploadManifestFiles']
-const required = calculateTotalQuotaCost(planned)
-
-const quota = await client.getQuota()
-if (!quota.success || !hasQuotaForMethods(quota.data.quota, planned)) {
-  throw new Error(`Need ${required} units, have ${quota.data?.quota ?? 0}`)
-}
-```
-
-## Practical tips
-
-- **Batch instead of looping.** `batchPackageFetch` is 100 units total for any number of packages; calling `getScoreByNpmPackage` in a loop is 10 units _per package_. Past 10 packages, batching is cheaper.
-- **Cache `getQuota()`.** Pass `{ cache: true }` to the SDK constructor - `getQuota` and `listOrganizations` will be cached for 5 minutes by default.
-- **Quota is per-organization, not per-token.** If you hit the limit, all tokens for that org hit it.
+List each call once per request. A stream can send more than one request, based on its chunk size. The helpers add up the method names you pass. They throw if a name has no cost entry.
