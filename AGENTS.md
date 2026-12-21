@@ -17,3 +17,8 @@ The SDK provides a TypeScript client for the Socket API.
 - Use `unknown` or a specific type instead of `any`.
 - Keep tests under `test/`, mirroring source paths where practical.
 - Keep platform-sensitive path behavior covered on Windows.
+
+## Bot updates
+
+- Use the same Conventional Commit subject for a bot's PR title and commit.
+  Use `fix(openapi): sync API contracts` for API syncs, `chore(release): prepare vX.Y.Z` for release PRs, and `chore(deps): ...` for dependency updates.

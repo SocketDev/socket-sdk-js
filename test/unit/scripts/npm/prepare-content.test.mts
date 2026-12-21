@@ -77,6 +77,7 @@ it('deduplicates release notes and omits maintenance entries', () => {
     },
     { sha: '9999999', subject: 'feat: update coverage badge (#9)' },
     { sha: 'aaaaaaa', subject: 'refactor(repo)!: require Node 24 (#10)' },
+    { sha: 'bbbbbbb', subject: 'Update the quick start (#11)' },
   ]
 
   expect(
@@ -84,10 +85,11 @@ it('deduplicates release notes and omits maintenance entries', () => {
       .split('\n')
       .filter(line => line.startsWith('-')),
   ).toEqual([
-    '- Updated the SDK API contracts.',
+    '- fix(openapi): sync API contracts',
     '- fix(openapi): preserve declared SDK fields (#6) (6666666)',
     '- feat(http): support custom Node request agents (#8) (8888888)',
     '- refactor(repo)!: require Node 24 (#10) (aaaaaaa)',
+    '- chore: Update the quick start (#11) (bbbbbbb)',
   ])
 })
 
