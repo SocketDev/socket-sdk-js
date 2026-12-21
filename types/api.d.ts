@@ -35758,6 +35758,14 @@ export interface operations {
           | 'OAuthManagementDefaultProvisioned'
           | 'OAuthManagementDefaultRestored'
         /**
+         * Only events performed by this API token ID.
+         */
+        actor_api_token_id?: string
+        /**
+         * Only lifecycle events for this API token group UUID.
+         */
+        group_uuid?: string
+        /**
          * Number of events per page.
          */
         per_page?: number
@@ -35832,6 +35840,15 @@ export interface operations {
                * @default
                */
               user_agent?: string | null
+              /**
+               * The authenticated actor, when recorded. API token actors
+               * include apiTokenId.
+               *
+               * @default null
+               */
+              actor?: {
+                [key: string]: unknown
+              } | null
               /**
                * @default
                */

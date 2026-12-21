@@ -213,6 +213,8 @@ export interface paths {
      * (`encodeURIComponent`); an unencoded `/` will not match this route.
      * Any version on the PURL is ignored — the full history always comes back.
      * The HuggingFace `type` qualifier (model, dataset, or space) is honored.
+     * A Maven `repository_url` qualifier lists that repository's versions;
+     * without it, Maven Central's are listed.
      *
      * A well-formed PURL for an ecosystem that does not support version
      * listing returns a 400 rather than a server error.
@@ -3822,6 +3824,8 @@ export interface operations {
    * (`encodeURIComponent`); an unencoded `/` will not match this route.
    * Any version on the PURL is ignored — the full history always comes back.
    * The HuggingFace `type` qualifier (model, dataset, or space) is honored.
+   * A Maven `repository_url` qualifier lists that repository's versions;
+   * without it, Maven Central's are listed.
    *
    * A well-formed PURL for an ecosystem that does not support version
    * listing returns a 400 rather than a server error.
