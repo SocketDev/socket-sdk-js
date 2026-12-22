@@ -201,6 +201,9 @@ catalogs:
     '@modelcontextprotocol/client':
       specifier: 2.3.1
       version: 2.3.1
+    '@noble/hashes':
+      specifier: 2.5.1
+      version: 2.5.1
     '@playwright/mcp':
       specifier: 0.0.83
       version: 0.0.83
@@ -415,6 +418,9 @@ importers:
       '@modelcontextprotocol/client':
         specifier: 'catalog:'
         version: 2.3.1
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 2.5.1
       '@playwright/mcp':
         specifier: 'catalog:'
         version: 0.0.83
@@ -798,6 +804,10 @@ packages:
   '@mswjs/interceptors@0.41.9':
     resolution: {integrity: sha512-VVPPgHyQ6ShqnrmDWuxjmUIsO9gWyOZFmuOfLd9LfBGQJwZfy0gvv9pbHSJuoFNIYC7ZDX9aoFwowjcdSC4E8w==}
     engines: {node: '>=18'}
+
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
+    engines: {node: '>= 20.19.0'}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -3217,6 +3227,8 @@ snapshots:
       is-node-process: 1.2.0
       outvariant: 1.4.3
       strict-event-emitter: 0.5.1
+
+  '@noble/hashes@2.5.1': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:

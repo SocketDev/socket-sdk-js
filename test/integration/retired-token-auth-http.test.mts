@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { describe, expect, it } from 'vitest'
 
 import { SdkAuthenticationError } from '../../src/auth.mts'
-import { SOCKET_PUBLIC_API_TOKEN } from '../../src/constants.mts'
+import { RETIRED_API_TOKEN } from '../utils/constants.mts'
 import FormData from '../../src/external/form-data.js'
 import { createUploadRequest } from '../../src/file-upload.mts'
 import {
@@ -91,17 +91,14 @@ function expectWrappedAuthenticationFailure(error: unknown): void {
     message: 'Unexpected Socket API error',
     cause: expect.objectContaining({ name: 'SdkAuthenticationError' }),
   })
-  expect(errorChainText(error)).not.toContain(SOCKET_PUBLIC_API_TOKEN)
+  expect(errorChainText(error)).not.toContain(RETIRED_API_TOKEN)
 }
 
 describe('retired public credential transport rejection', () => {
   it('rejects static SDK and public PURL credentials synchronously', async () => {
     await withLocalApi(async (baseUrl, requests) => {
       let providerCalls = 0
-      for (const token of [
-        SOCKET_PUBLIC_API_TOKEN,
-        ` \t${SOCKET_PUBLIC_API_TOKEN}\n`,
-      ]) {
+      for (const token of [RETIRED_API_TOKEN, ` \t${RETIRED_API_TOKEN}\n`]) {
         let failure: unknown
         try {
           new SocketSdk(token, {
@@ -115,18 +112,16 @@ describe('retired public credential transport rejection', () => {
           failure = error
         }
         expect(failure).toBeInstanceOf(TypeError)
-        expect(errorChainText(failure)).not.toContain(SOCKET_PUBLIC_API_TOKEN)
+        expect(errorChainText(failure)).not.toContain(RETIRED_API_TOKEN)
       }
       let purlClientFailure: unknown
       try {
-        new SocketPurlClient({ apiToken: SOCKET_PUBLIC_API_TOKEN, baseUrl })
+        new SocketPurlClient({ apiToken: RETIRED_API_TOKEN, baseUrl })
       } catch (error) {
         purlClientFailure = error
       }
       expect(purlClientFailure).toBeInstanceOf(TypeError)
-      expect(errorChainText(purlClientFailure)).not.toContain(
-        SOCKET_PUBLIC_API_TOKEN,
-      )
+      expect(errorChainText(purlClientFailure)).not.toContain(RETIRED_API_TOKEN)
       expect(providerCalls).toBe(0)
       expect(requests).toHaveLength(0)
     })
@@ -140,7 +135,7 @@ describe('retired public credential transport rejection', () => {
         headers: { Authorization: 'Basic synthetic-current-static-token' },
         authProvider: async () => {
           providerCalls += 1
-          return { token: SOCKET_PUBLIC_API_TOKEN, authScheme: 'bearer' }
+          return { token: RETIRED_API_TOKEN, authScheme: 'bearer' }
         },
         hooks: { onRequest: () => (requestHooks += 1) },
       }
@@ -167,7 +162,7 @@ describe('retired public credential transport rejection', () => {
         authScheme: 'basic',
         authProvider: async () => {
           providerCalls += 1
-          return { token: SOCKET_PUBLIC_API_TOKEN, authScheme: 'bearer' }
+          return { token: RETIRED_API_TOKEN, authScheme: 'bearer' }
         },
         baseUrl,
         retries: 4,
@@ -227,7 +222,7 @@ describe('retired public credential transport rejection', () => {
             token:
               providerCalls === 1
                 ? 'synthetic-rotated-token'
-                : SOCKET_PUBLIC_API_TOKEN,
+                : RETIRED_API_TOKEN,
             authScheme: 'bearer',
           }
         },

@@ -5,7 +5,7 @@
 import path from 'node:path'
 
 import { createNodeBuiltinShimPlugin } from './rolldown/browser-node-shims.mts'
-import { SDK_BUNDLE_COMMENTS } from './rolldown.config.mts'
+import { NOBLE_HASHES_NOTICE, SDK_BUNDLE_COMMENTS } from './rolldown.config.mts'
 import { REPO_ROOT } from '../scripts/paths/repo.mts'
 
 import type { OutputOptions, RolldownOptions } from 'rolldown'
@@ -32,6 +32,7 @@ export const browserBuildConfig: RolldownOptions & { output: OutputOptions } = {
     defaultHandler(level, log)
   },
   output: {
+    banner: NOBLE_HASHES_NOTICE,
     comments: SDK_BUNDLE_COMMENTS,
     dir: distPath,
     entryFileNames: '[name].js',

@@ -19,6 +19,18 @@ export const SDK_BUNDLE_COMMENTS = {
   legal: true,
 }
 
+// The MIT license requires us to include Noble's copyright and permission
+// notice when we ship its SHA-256 code. The SHA-256 modules have no license
+// comment for Rolldown to keep, so both builds add the full notice as a banner.
+// Read LICENSE from the installed package so the notice follows the version we
+// bundle. A banner keeps the notice with the JavaScript when it is copied on
+// its own, such as when someone hosts the browser bundle separately.
+const nobleHashesLicense = readFileSync(
+  new URL('./LICENSE', import.meta.resolve('@noble/hashes/sha2.js')),
+  'utf8',
+)
+export const NOBLE_HASHES_NOTICE = `/*!\n${nobleHashesLicense.trimEnd()}\n*/`
+
 const rootPath = REPO_ROOT
 const srcPath = path.join(rootPath, 'src')
 const distPath = path.join(rootPath, 'dist')
@@ -80,7 +92,7 @@ export const buildConfig: RolldownOptions & { output: OutputOptions } = {
     entryFileNames: '[name].js',
     minify: false,
     sourcemap: envAsBoolean(process.env['COVERAGE']),
-    banner: '"use strict";',
+    banner: `"use strict";\n${NOBLE_HASHES_NOTICE}`,
   },
   platform: 'node',
   plugins: [createNodeProtocolPlugin()],

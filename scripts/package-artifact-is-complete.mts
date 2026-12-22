@@ -16,6 +16,8 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
+import { RETIRED_API_TOKEN } from '../test/utils/constants.mts'
+
 import { safeDelete } from './utils/files.mts'
 import { throwRejectedResults } from './utils/throw-rejected-results.mts'
 import { spawn } from './utils/child.mts'
@@ -136,6 +138,20 @@ export async function checkPackedSdk(
     packagePath,
     '--strip-components=1',
   ])
+  for (const entry of await readdir(packagePath, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) {
+      continue
+    }
+    const filePath = path.join(entry.parentPath, entry.name)
+    if ((await readFile(filePath)).includes(RETIRED_API_TOKEN)) {
+      throw new Error(
+        `Packed SDK file ${path.relative(packagePath, filePath)} contains the retired Socket API credential. Remove the credential from the published file.`,
+      )
+    }
+  }
   const manifest = JSON.parse(
     await readFile(path.join(packagePath, 'package.json'), 'utf8'),
   ) as ArtifactManifest
