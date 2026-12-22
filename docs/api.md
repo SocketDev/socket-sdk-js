@@ -5923,7 +5923,7 @@ Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L9994).
 
 #### `operations` (type)
 
-Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L37348).
+Canonical generated API declaration: [types/api.d.ts](../types/api.d.ts#L37349).
 
 #### `paths` (type)
 
