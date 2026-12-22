@@ -35629,6 +35629,7 @@ export interface operations {
           | 'ExpireAlertResolution'
           | 'FinalizeAlertPolicyMigration'
           | 'MoveToPolicies'
+          | 'OrganizationIpPolicyRecoveryDisabled'
           | 'OrganizationIpPolicyDenied'
           | 'CredentialNetworkPolicyDenied'
           | 'CredentialNetworkPolicyChanged'
