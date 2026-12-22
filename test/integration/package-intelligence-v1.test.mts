@@ -13,6 +13,7 @@ import { rolldown } from 'rolldown'
 import { safeDelete } from '../../scripts/utils/files.mts'
 
 import { SocketSdk } from '../../src/socket-sdk-class.mts'
+import { RETIRED_API_TOKEN } from '../utils/constants.mts'
 import { browserBuildConfig } from '../../.config/rolldown.browser.config.mts'
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
@@ -499,6 +500,9 @@ describe('package intelligence SDK transport', () => {
         await import(
           pathToFileURL(path.join(outputDirectory, 'browser.mjs')).href
         )
+      expect(
+        () => new browserSdkModule.SocketSdk(` ${RETIRED_API_TOKEN} `),
+      ).toThrow(TypeError)
       const sdk = new browserSdkModule.SocketSdk('browser-token', {
         apiV1BaseUrl: `${local.baseUrl}v1/`,
         baseUrl: `${local.baseUrl}v0/`,

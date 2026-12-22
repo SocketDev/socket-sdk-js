@@ -1,8 +1,14 @@
 /**
  * @file Socket API authentication resolved for each request.
  */
-import { SOCKET_PUBLIC_API_TOKEN } from './constants.mts'
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
+
 import type { HeadersRecord, RequestOptionsWithHooks } from './types/core.mts'
+
+// Deny the retired shared credential without shipping the original value.
+const RETIRED_API_TOKEN_SHA256 =
+  '9cab58b24140ee12c08e265729d246f9200f8ef9b1d884f90c06c4e6b69adf18'
 
 export class SdkAuthenticationError extends Error {
   constructor(cause: unknown) {
@@ -75,7 +81,9 @@ export function validateSdkApiToken(apiToken: string): string {
   if (/[\r\n]/.test(trimmedToken)) {
     throw new TypeError('Invalid "apiToken": remove newline characters')
   }
-  if (trimmedToken === SOCKET_PUBLIC_API_TOKEN) {
+  if (
+    bytesToHex(sha256(utf8ToBytes(trimmedToken))) === RETIRED_API_TOKEN_SHA256
+  ) {
     throw new TypeError(
       'The retired public Socket API credential cannot be used for authentication. Use a current credential or token-free SocketPurlClient.',
     )

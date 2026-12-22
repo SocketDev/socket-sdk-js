@@ -4505,7 +4505,7 @@ type ResponsibleDirectDependencies = Record<
 
 #### `SdkAuthenticationError` (value)
 
-Declared in [src/auth.mts](../src/auth.mts#L7).
+Declared in [src/auth.mts](../src/auth.mts#L13).
 
 ```typescript
 class SdkAuthenticationError extends Error {

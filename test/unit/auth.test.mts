@@ -9,12 +9,12 @@ import {
   SdkAuthenticationError,
   validateSdkApiToken,
 } from '../../src/auth.mts'
-import { SOCKET_PUBLIC_API_TOKEN } from '../../src/constants.mts'
+import { RETIRED_API_TOKEN } from '../utils/constants.mts'
 
 import type { RequestOptionsWithHooks } from '../../src/types/core.mts'
 
 describe('per-request authentication', () => {
-  it.each([SOCKET_PUBLIC_API_TOKEN, `\t ${SOCKET_PUBLIC_API_TOKEN} \n`])(
+  it.each([RETIRED_API_TOKEN, `\t ${RETIRED_API_TOKEN} \n`])(
     'rejects the retired public credential',
     token => {
       expect(() => validateSdkApiToken(token)).toThrow(TypeError)
@@ -24,9 +24,9 @@ describe('per-request authentication', () => {
   it.each(['basic', 'bearer'] as const)(
     'rejects the retired public credential with %s authorization',
     authScheme => {
-      expect(() =>
-        getSdkAuthorization(SOCKET_PUBLIC_API_TOKEN, authScheme),
-      ).toThrow(TypeError)
+      expect(() => getSdkAuthorization(RETIRED_API_TOKEN, authScheme)).toThrow(
+        TypeError,
+      )
     },
   )
 
@@ -38,7 +38,7 @@ describe('per-request authentication', () => {
         await resolveSdkRequestHeaders({
           headers: { Authorization: 'synthetic-valid-static-token' },
           authProvider: async () => ({
-            token: ` ${SOCKET_PUBLIC_API_TOKEN}\t`,
+            token: ` ${RETIRED_API_TOKEN}\t`,
             authScheme,
           }),
         })
@@ -49,8 +49,8 @@ describe('per-request authentication', () => {
       if (!(failure instanceof SdkAuthenticationError)) {
         throw new Error('Expected SDK authentication failure')
       }
-      expect(String(failure)).not.toContain(SOCKET_PUBLIC_API_TOKEN)
-      expect(String(failure.cause)).not.toContain(SOCKET_PUBLIC_API_TOKEN)
+      expect(String(failure)).not.toContain(RETIRED_API_TOKEN)
+      expect(String(failure.cause)).not.toContain(RETIRED_API_TOKEN)
     },
   )
 

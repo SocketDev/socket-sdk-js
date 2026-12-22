@@ -86,6 +86,7 @@
     "@bcoe/v8-coverage": "catalog:",
     "@mdn/browser-compat-data": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
+    "@noble/hashes": "catalog:",
     "@playwright/mcp": "catalog:",
     "@shadscan/cli": "catalog:",
     "@sinclair/typebox": "catalog:",
