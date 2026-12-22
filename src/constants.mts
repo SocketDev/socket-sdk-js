@@ -49,7 +49,9 @@ export const DEFAULT_POLL_INTERVAL = 2000
 // Public blob store URL for patch downloads
 export const SOCKET_PUBLIC_BLOB_STORE_URL = 'https://socketusercontent.com'
 
-// Retired compatibility value. Authentication rejects it.
+// Retired shared credential. Never use it in code, docs, or examples. The
+// SDK refuses to send it (see validateSdkApiToken); that client-side check is
+// not server-side revocation.
 export const SOCKET_PUBLIC_API_TOKEN =
   'sktsec_t_--RAN5U4ivauy4w37-6aoKyYPDt5ZbaT5JBVMqiwKo_api'
 
