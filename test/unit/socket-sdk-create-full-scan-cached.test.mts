@@ -9,7 +9,13 @@
  *   `socket-sdk-create-full-scan-cached-params.test.mts`.
  */
 import crypto from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -76,6 +82,88 @@ describe('SocketSdk#createFullScan cache-aware v1 path', () => {
       ]
       expect(unmatchedFiles).toEqual(['ignored.min.js'])
     }
+  })
+
+  it('hashes the validated file if a linked project root changes', async () => {
+    const project = path.join(tempDir, 'project')
+    const alias = path.join(tempDir, 'alias')
+    mkdirSync(project)
+    symlinkSync(project, alias, 'junction')
+    writeFileSync(path.join(project, 'package.json'), FILE_CONTENT)
+    writeFileSync(filePath, 'OUTSIDE')
+    let body = ''
+    nock('https://api.socket.dev')
+      .post('/v1/orgs/test-org/full-scans', data => {
+        body = JSON.stringify(data)
+        return true
+      })
+      .reply(201, buildV1CreatedBody())
+    const client = createTestClient('test-api-token', {
+      onFileValidation: () => {
+        unlinkSync(alias)
+        symlinkSync(tempDir, alias, 'junction')
+        return { shouldContinue: true }
+      },
+      retries: 0,
+    })
+    const result = await client.createFullScan(
+      'test-org',
+      ['package.json', 'missing.json'],
+      {
+        pathsRelativeTo: alias,
+        repo: 'test-repo',
+      },
+    )
+    expect(result.success).toBe(true)
+    expect(body).toContain(fileHash)
+  })
+
+  it('stops both upload paths if a hashed file turns into an outside link', async () => {
+    const project = path.join(tempDir, 'project')
+    const manifest = path.join(project, 'package.json')
+    mkdirSync(project)
+    writeFileSync(manifest, FILE_CONTENT)
+    const scope = nock('https://api.socket.dev')
+    scope.post('/v1/orgs/test-org/full-scans').reply(() => {
+      unlinkSync(manifest)
+      symlinkSync(filePath, manifest)
+      return [
+        202,
+        {
+          algo: 'sha256',
+          missing: [
+            { hash: fileHash, path: 'package.json', size: FILE_CONTENT.length },
+          ],
+          present: [],
+          unsupported: [],
+        },
+      ]
+    })
+    let uploads = 0
+    for (const endpoint of [
+      '/v1/orgs/test-org/blobs',
+      '/v0/orgs/test-org/full-scans',
+    ]) {
+      scope
+        .post(endpoint)
+        .query(true)
+        .optionally()
+        .reply(() => {
+          uploads += 1
+          return [400, {}]
+        })
+    }
+    const client = createTestClient('test-api-token', { retries: 0 })
+    const result = await client.createFullScan('test-org', [manifest], {
+      pathsRelativeTo: project,
+      repo: 'test-repo',
+    })
+    expect(result).toMatchObject({
+      error: expect.stringContaining('Manifest path changed'),
+      status: 400,
+      success: false,
+    })
+    expect(uploads).toBe(0)
   })
 
   it('emits exactly the v0 CreateOrgFullScan key set on the transparent v1 success path', async () => {

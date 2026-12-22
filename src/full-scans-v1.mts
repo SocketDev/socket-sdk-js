@@ -8,7 +8,12 @@ import crypto from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import path from 'node:path'
 
-import { isAbsolute, normalizePath } from './utils/file-paths.mts'
+import {
+  checkedReadPath,
+  isPathOutsideBase,
+  normalizePath,
+  tryRealpath,
+} from './utils/file-paths.mts'
 
 import type { FilePath } from './types/keys.mts'
 import type { CreateFullScanOptions } from './types/strict.mts'
@@ -141,6 +146,21 @@ export async function assembleManifest(
   basePath: string,
   filepaths: string[],
 ): Promise<AssembledManifest> {
+  return await assembleManifestFromPaths(
+    basePath,
+    filepaths,
+    tryRealpath(basePath),
+  )
+}
+
+// For SDK uploads, reuse the base and targets checked before the caller's
+// validation callback. A project link can change while we wait for it.
+export async function assembleManifestFromPaths(
+  basePath: string,
+  filepaths: string[],
+  realBase: string | undefined,
+  readPaths?: ReadonlyMap<string, string>,
+): Promise<AssembledManifest> {
   const entries: ManifestLocalEntry[] = []
   const files: Record<FilePath, FullScanManifestEntry> = {}
   const seen = new Set<string>()
@@ -148,18 +168,28 @@ export async function assembleManifest(
 
   for (let i = 0, { length } = filepaths; i < length; i += 1) {
     const absPath = filepaths[i]!
-    const relPath = normalizePath(path.relative(basePath, absPath))
+    const relative = path.relative(basePath, absPath)
 
+    if (!relative || relative === '.' || isPathOutsideBase(relative)) {
+      skipped.push({
+        path: absPath,
+        reason: `resolves outside the manifest base "${basePath}" (relative path: "${relative}")`,
+      })
+      continue
+    }
+
+    const relPath = normalizePath(relative)
+    const readPath = readPaths
+      ? checkedReadPath(readPaths.get(absPath))
+      : tryRealpath(absPath)
     if (
-      relPath === '' ||
-      relPath === '.' ||
-      relPath === '..' ||
-      relPath.startsWith('../') ||
-      isAbsolute(relPath)
+      !realBase ||
+      !readPath ||
+      isPathOutsideBase(path.relative(realBase, readPath))
     ) {
       skipped.push({
         path: absPath,
-        reason: `resolves outside the manifest base "${basePath}" (relative path: "${relPath}")`,
+        reason: `cannot resolve inside the manifest base "${basePath}"`,
       })
       continue
     }
@@ -173,8 +203,8 @@ export async function assembleManifest(
     }
     seen.add(relPath)
 
-    const { hash, size } = await hashFile(absPath)
-    entries.push({ absPath, hash, relPath, size })
+    const { hash, size } = await hashFile(readPath)
+    entries.push({ absPath: readPath, hash, relPath, size })
     files[relPath] = { hash, size }
   }
 
