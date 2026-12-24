@@ -2,11 +2,18 @@
  * @file Utility tests for URL, path, promise, query, and user-agent behavior.
  */
 
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { normalizePath } from '../../src/utils/file-paths.mts'
+import {
+  hasProjectParent,
+  isPathOutsideBase,
+  normalizePath,
+  trimTrailingSeparator,
+} from '../../src/utils/file-paths.mts'
 
 import { createUserAgentFromPkgJson } from '../../src/user-agent.mts'
 import {
@@ -54,6 +61,54 @@ describe('URL Normalization', () => {
 // =============================================================================
 
 describe('Path Resolution', () => {
+  describe('isPathOutsideBase', () => {
+    it.each([
+      '..',
+      '../package.json',
+      '..\\package.json',
+      '../dir\\package.json',
+      '..\\dir/package.json',
+      '/project/package.json',
+      'D:\\project\\package.json',
+      'D:/project/package.json',
+      '\\\\server\\share\\package.json',
+    ])('rejects %s', relative => {
+      expect(isPathOutsideBase(relative)).toBe(true)
+    })
+
+    it.each(['', '.', '..foo', '..foo/package.json', 'dir\\package.json'])(
+      'keeps %s inside the base',
+      relative => {
+        expect(isPathOutsideBase(relative)).toBe(false)
+      },
+    )
+  })
+
+  it('finds the project among a manifest path’s ancestors', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'sdk-path-base-'))
+    try {
+      const project = path.join(fixture, 'project')
+      const sibling = path.join(fixture, 'project-sibling')
+      const nested = path.join(project, 'nested')
+      mkdirSync(nested, { recursive: true })
+      mkdirSync(sibling)
+      const base = realpathSync.native(project)
+      expect(hasProjectParent(path.join(nested, 'package.json'), base)).toBe(
+        true,
+      )
+      expect(hasProjectParent(path.join(sibling, 'package.json'), base)).toBe(
+        false,
+      )
+    } finally {
+      rmSync(fixture, { force: true, recursive: true })
+    }
+  })
+
+  it('trims a trailing separator and keeps the root', () => {
+    expect(trimTrailingSeparator('/project/')).toBe('/project')
+    expect(trimTrailingSeparator('/')).toBe('/')
+  })
+
   describe('resolveBasePath', () => {
     it('should resolve relative path to absolute', () => {
       const result = resolveBasePath('.')

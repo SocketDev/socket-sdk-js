@@ -67,7 +67,7 @@ import { getAbortSignal } from './utils/lifecycle.mts'
 import { logHeapUsage } from './utils/diagnostics.mts'
 import { debugLog } from './utils/diagnostics.mts'
 import { errorMessage as getErrorMessage } from './utils/values.mts'
-import { validateFiles } from './utils/file-paths.mts'
+import { ManifestPathError, validateFiles } from './utils/file-paths.mts'
 import { parseJson } from './utils/values.mts'
 import { getDefaultLogger } from './utils/diagnostics.mts'
 import { isObject } from './utils/values.mts'
@@ -112,7 +112,7 @@ import {
   createUploadRequest,
 } from './file-upload.mts'
 import {
-  assembleManifest,
+  assembleManifestFromPaths,
   deriveApiV1BaseUrl,
   hashFile,
 } from './full-scans-v1.mts'
@@ -482,6 +482,9 @@ export class SocketSdk {
   async #handleApiError<T extends SocketSdkOperations>(
     error: unknown,
   ): Promise<SocketSdkErrorResult<T>> {
+    if (error instanceof ManifestPathError) {
+      return { success: false, error: error.message, status: 400 }
+    }
     return await handleSdkApiError(error)
   }
 
@@ -890,7 +893,10 @@ export class SocketSdk {
     const absFilepaths = resolveAbsPaths(filepaths, basePath)
 
     // Validate file readability before upload.
-    const { invalidPaths, validPaths } = validateFiles(absFilepaths)
+    const { invalidPaths, readPaths, validPaths } = validateFiles(
+      absFilepaths,
+      basePath,
+    )
 
     // If callback provided and files were invalid, invoke it.
     if (this.#onFileValidation && invalidPaths.length > 0) {
@@ -963,7 +969,7 @@ export class SocketSdk {
             await createUploadRequest(
               this.#baseUrl,
               `dependencies/upload?${queryToSearchParams(queryParams)}`,
-              createRequestBodyForFilepaths(validPaths, basePath),
+              createRequestBodyForFilepaths(validPaths, basePath, readPaths),
               this.#reqOptionsWithHooks,
             ),
           ),
@@ -1031,7 +1037,8 @@ export class SocketSdk {
     const absFilepaths = resolveAbsPaths(filepaths, basePath)
 
     // Validate file readability before upload.
-    const { invalidPaths, validPaths } = validateFiles(absFilepaths)
+    const files = validateFiles(absFilepaths, basePath)
+    const { invalidPaths, readPaths, validPaths } = files
 
     // If callback provided and files were invalid, invoke it.
     if (this.#onFileValidation && invalidPaths.length > 0) {
@@ -1102,7 +1109,7 @@ export class SocketSdk {
     // to the v0 multipart upload below rather than surfacing to the caller.
     const v1Result = await this.#tryCreateFullScanViaManifest(
       orgSlug,
-      validPaths,
+      files,
       basePath,
       scanOptions,
     )
@@ -1118,7 +1125,7 @@ export class SocketSdk {
             await createUploadRequest(
               this.#baseUrl,
               `orgs/${encodeURIComponent(orgSlug)}/full-scans?${queryToSearchParams(scanOptions)}`,
-              createRequestBodyForFilepaths(validPaths, basePath),
+              createRequestBodyForFilepaths(validPaths, basePath, readPaths),
               this.#reqOptionsWithHooks,
             ),
           ),
@@ -1152,7 +1159,7 @@ export class SocketSdk {
    */
   async #tryCreateFullScanViaManifest(
     orgSlug: string,
-    validPaths: string[],
+    files: ReturnType<typeof validateFiles>,
     basePath: string,
     scanOptions: CreateFullScanOptions,
   ): Promise<FullScanResult | undefined> {
@@ -1174,7 +1181,12 @@ export class SocketSdk {
     }
 
     try {
-      const assembled = await assembleManifest(basePath, validPaths)
+      const assembled = await assembleManifestFromPaths(
+        basePath,
+        files.validPaths,
+        files.realBase,
+        files.readPaths,
+      )
       if (assembled.skipped.length > 0 || assembled.entries.length === 0) {
         debugLog(
           'createFullScan:v1',
@@ -1263,7 +1275,7 @@ export class SocketSdk {
         missingEntries.push(entry)
       }
 
-      const uploadResult = await this.uploadBlobs(
+      const uploadResult = await this.#uploadBlobs(
         orgSlug,
         missingEntries.map(entry => ({
           __proto__: null,
@@ -1271,6 +1283,7 @@ export class SocketSdk {
           localPath: entry.absPath,
           name: entry.relPath,
         })),
+        true,
       )
       if (!uploadResult.success) {
         debugLog(
@@ -1542,7 +1555,10 @@ export class SocketSdk {
     // not invoke the onFileValidation callback: that callback's operation union
     // is scoped to the manifest-upload methods, and widening a shared type for
     // one method would be the wrong boundary. All-invalid still fails clearly.
-    const { invalidPaths, validPaths } = validateFiles(absFilepaths)
+    const { invalidPaths, readPaths, validPaths } = validateFiles(
+      absFilepaths,
+      basePath,
+    )
     if (validPaths.length === 0) {
       return {
         cause: `All ${invalidPaths.length} manifest files failed validation`,
@@ -1560,7 +1576,7 @@ export class SocketSdk {
             await createUploadRequest(
               this.#baseUrl,
               `orgs/${encodeURIComponent(orgSlug)}/diff-scans/from-repo/${encodeURIComponent(repoSlug)}?${queryToSearchParams(queryParams as QueryParams)}`,
-              createRequestBodyForFilepaths(validPaths, basePath),
+              createRequestBodyForFilepaths(validPaths, basePath, readPaths),
               this.#reqOptionsWithHooks,
             ),
           ),
@@ -5749,6 +5765,14 @@ export class SocketSdk {
     orgSlug: string,
     entries: BlobUploadEntry[],
   ): Promise<UploadBlobsResult | StrictErrorResult> {
+    return await this.#uploadBlobs(orgSlug, entries, false)
+  }
+
+  async #uploadBlobs(
+    orgSlug: string,
+    entries: BlobUploadEntry[],
+    fromManifest: boolean,
+  ): Promise<UploadBlobsResult | StrictErrorResult> {
     let v1BaseUrl: string
     try {
       v1BaseUrl = this.#requireApiV1BaseUrl()
@@ -5800,7 +5824,7 @@ export class SocketSdk {
             await createUploadRequest(
               v1BaseUrl,
               `orgs/${encodeURIComponent(orgSlug)}/blobs`,
-              createRequestBodyForBlobs(resolvedEntries),
+              createRequestBodyForBlobs(resolvedEntries, fromManifest),
               this.#reqOptionsWithHooks,
             ),
           ),
@@ -5848,7 +5872,10 @@ export class SocketSdk {
     const absFilepaths = resolveAbsPaths(filepaths, basePath)
 
     // Validate file readability before upload.
-    const { invalidPaths, validPaths } = validateFiles(absFilepaths)
+    const { invalidPaths, readPaths, validPaths } = validateFiles(
+      absFilepaths,
+      basePath,
+    )
 
     // If callback provided and files were invalid, invoke it.
     if (this.#onFileValidation && invalidPaths.length > 0) {
@@ -5921,7 +5948,7 @@ export class SocketSdk {
             await createUploadRequest(
               this.#baseUrl,
               `orgs/${encodeURIComponent(orgSlug)}/upload-manifest-files`,
-              createRequestBodyForFilepaths(validPaths, basePath),
+              createRequestBodyForFilepaths(validPaths, basePath, readPaths),
               this.#reqOptionsWithHooks,
             ),
           ),

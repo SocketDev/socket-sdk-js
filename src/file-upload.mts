@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { isErrnoException } from './utils/values.mts'
 import { httpRequest } from './transport/request.mts'
-import { normalizePath } from './utils/file-paths.mts'
+import { checkedReadPath, normalizePath } from './utils/file-paths.mts'
 
 import { resolveSdkRequestHeaders } from './auth.mts'
 import { MAX_RESPONSE_SIZE } from './constants.mts'
@@ -42,7 +42,13 @@ export type MultipartFormConstructor = new () => MultipartForm
 
 export function createRequestBodyForBlobs(
   entries: Array<{ absPath: string; hash: string; name: string }>,
+  fromManifest = false,
 ): MultipartForm {
+  if (fromManifest) {
+    for (const entry of entries) {
+      checkedReadPath(entry.absPath)
+    }
+  }
   const FormDataCtor = getFormData()
   const form = new FormDataCtor()
   for (let i = 0, { length } = entries; i < length; i += 1) {
@@ -59,14 +65,18 @@ export function createRequestBodyForBlobs(
 export function createRequestBodyForFilepaths(
   filepaths: string[],
   basePath: string,
+  readPaths?: ReadonlyMap<string, string>,
 ): MultipartForm {
+  const targets = readPaths
+    ? filepaths.map(filepath => checkedReadPath(readPaths.get(filepath)))
+    : filepaths
   const FormDataCtor = getFormData()
   const form = new FormDataCtor()
   for (let i = 0, { length } = filepaths; i < length; i += 1) {
     const absPath = filepaths[i]!
     const relPath = normalizePath(path.relative(basePath, absPath))
     const filename = path.basename(absPath)
-    const stream = openFileReadStreamOrThrow(absPath)
+    const stream = openFileReadStreamOrThrow(targets[i]!)
     form.append(relPath, stream, {
       contentType: 'application/octet-stream',
       filename,

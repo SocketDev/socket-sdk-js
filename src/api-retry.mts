@@ -6,6 +6,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { SdkAuthenticationError } from './auth.mts'
 import { DEFAULT_RETRIES, DEFAULT_RETRY_DELAY } from './constants.mts'
 import { ResponseError } from './http-client.mts'
+import { ManifestPathError } from './utils/file-paths.mts'
 
 export async function executeSdkWithRetry<T>(
   operation: () => Promise<T>,
@@ -50,7 +51,10 @@ export async function executeSdkWithRetry<T>(
 }
 
 export function getSdkRetryDelay(error: unknown): number | undefined {
-  if (error instanceof SdkAuthenticationError) {
+  if (
+    error instanceof SdkAuthenticationError ||
+    error instanceof ManifestPathError
+  ) {
     throw error
   }
   if (!(error instanceof ResponseError)) {

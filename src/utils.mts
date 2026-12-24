@@ -6,7 +6,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { memoize } from './utils/cache.mts'
-import { normalizePath } from './utils/file-paths.mts'
+import { toUnixPath } from './utils/file-paths.mts'
 import { SetCtor } from './utils/primitives.mts'
 import { PromiseWithResolvers } from './utils/primitives.mts'
 import {
@@ -226,7 +226,7 @@ export function resolveAbsPaths(
   // it creates a valid absolute path. So if `pathsRelativeTo` is an absolute
   // path, process.cwd() is not used, which is the common expectation. If none
   // of the paths resolve then it defaults to process.cwd().
-  return filepaths.map(p => normalizePath(path.resolve(basePath, p)))
+  return filepaths.map(p => toUnixPath(path.resolve(basePath, p)))
 }
 
 /**
@@ -238,7 +238,7 @@ export function resolveBasePath(pathsRelativeTo = '.'): string {
   // it creates a valid absolute path. So if `pathsRelativeTo` is an absolute
   // path, process.cwd() is not used, which is the common expectation. If none
   // of the paths resolve then it defaults to process.cwd().
-  return normalizePath(path.resolve(process.cwd(), pathsRelativeTo))
+  return toUnixPath(path.resolve(process.cwd(), pathsRelativeTo))
 }
 
 /**

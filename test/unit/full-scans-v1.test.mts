@@ -4,7 +4,14 @@
  *   them (createFullScanFromManifest, uploadBlobs).
  */
 import crypto from 'node:crypto'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -16,6 +23,7 @@ import {
   deriveApiV1BaseUrl,
   hashFile,
 } from '../../src/full-scans-v1.mts'
+import { validateFiles } from '../../src/utils/file-paths.mts'
 import {
   createTestClient,
   setupNockEnvironment,
@@ -111,6 +119,68 @@ describe('full-scans-v1', () => {
       expect(result.manifest.files).toEqual({})
       expect(result.skipped).toHaveLength(1)
       expect(result.skipped[0]!.path).toBe(outsideFile)
+    })
+
+    it('skips an in-base symlink that resolves outside basePath', async () => {
+      const basePath = path.join(tempDir, 'base')
+      mkdirSync(basePath, { recursive: true })
+      const outsideFile = path.join(tempDir, 'outside.txt')
+      writeFileSync(outsideFile, 'outside')
+      const linkPath = path.join(basePath, 'package.json')
+      symlinkSync(outsideFile, linkPath)
+
+      const result = await assembleManifest(basePath, [linkPath])
+
+      expect(result.entries).toEqual([])
+      expect(result.manifest.files).toEqual({})
+      expect(result.skipped).toHaveLength(1)
+      expect(result.skipped[0]!.path).toBe(linkPath)
+    })
+
+    it('keeps an in-base symlink that resolves inside basePath', async () => {
+      const targetFile = path.join(tempDir, 'real-package.json')
+      writeFileSync(targetFile, '{}')
+      const linkPath = path.join(tempDir, 'package.json')
+      symlinkSync(targetFile, linkPath)
+
+      const result = await assembleManifest(tempDir, [linkPath])
+
+      expect(result.skipped).toEqual([])
+      expect(Object.keys(result.manifest.files)).toEqual(['package.json'])
+      expect(result.entries[0]?.absPath).toBe(realpathSync.native(targetFile))
+    })
+
+    it('follows the filesystem case rules when checking a linked manifest', async () => {
+      const base = path.join(tempDir, 'Project')
+      const alternate = path.join(tempDir, 'project')
+      mkdirSync(base)
+      const sameDirectory = existsSync(alternate)
+      if (!sameDirectory) {
+        mkdirSync(alternate)
+      }
+      const target = path.join(alternate, 'real.json')
+      const link = path.join(base, 'package.json')
+      writeFileSync(target, '{}')
+      symlinkSync(target, link)
+
+      const result = await assembleManifest(base, [link])
+      expect(result.entries).toHaveLength(sameDirectory ? 1 : 0)
+      expect(validateFiles([link], base).validPaths).toEqual(
+        sameDirectory ? [link] : [],
+      )
+    })
+
+    it('skips missing files and unresolved links without reading a fallback', async () => {
+      const missing = path.join(tempDir, 'missing.json')
+      const dangling = path.join(tempDir, 'dangling.json')
+      const loop = path.join(tempDir, 'loop.json')
+      symlinkSync(missing, dangling)
+      symlinkSync(loop, loop)
+      const paths = [missing, dangling, loop]
+      const result = await assembleManifest(tempDir, paths)
+      expect(result.entries).toEqual([])
+      expect(result.skipped.map(item => item.path)).toEqual(paths)
+      expect(validateFiles(paths, tempDir).invalidPaths).toEqual(paths)
     })
 
     it('skips a duplicate relative path', async () => {
