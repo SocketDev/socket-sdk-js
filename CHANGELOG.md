@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.6.2](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.6.2) - 2026-12-24
+
+- fix(upload): skip manifests that resolve outside the base path (#754) (fc55ae3)
+- fix(openapi): sync API contracts
+
 ## [4.6.1](https://github.com/SocketDev/socket-sdk-js/releases/tag/v4.6.1) - 2026-12-22
 
 - fix(auth): keep the retired Socket key out of SDK bundles (#755) (1cba5a7)
