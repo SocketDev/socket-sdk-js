@@ -192,7 +192,7 @@ catalog:
   # carries a dated minimumReleaseAgeExclude entry above.
   'typebox': 1.3.37
   '@socketsecurity/registry': 2.0.5
-  '@socketsecurity/sdk': 4.2.0
+  '@socketsecurity/sdk': 4.6.2
   '@types/node': 26.6.4
   'compromise': 14.18.0
   # fast-check — property-based testing for SDK utilities and HTTP behavior.
